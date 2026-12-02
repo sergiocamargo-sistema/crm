@@ -34,21 +34,30 @@ export class CachedCitizenSearch implements CitizenSearchRepository {
   private ready: Promise<void> = Promise.resolve();
   private syncing: Promise<void> | undefined;
   private remote = false;
+  private cacheAllowed = true;
   private generation = 0;
 
   constructor() {
     effect(() => {
-      const owner = this.session.profile()?.actor.id ?? null;
-      if (owner === this.owner) return;
+      const profile = this.session.profile();
+      const canRead = profile?.access?.permissions.includes('records.read') ?? true;
+      const cacheAllowed =
+        canRead && (profile?.access?.permissions.includes('search.sync') ?? true);
+      const owner = canRead ? (profile?.actor.id ?? null) : null;
+      if (owner === this.owner && cacheAllowed === this.cacheAllowed) return;
       const previous = this.owner;
       this.owner = owner;
+      this.cacheAllowed = cacheAllowed;
       const generation = ++this.generation;
       this.index.set([]);
       this.meta = null;
-      this.remote = false;
+      this.remote = !cacheAllowed;
       this.syncing = undefined;
-      if (previous) void this.erase(previous);
-      this.ready = owner ? this.initialize(owner, generation) : Promise.resolve();
+      const cleared = previous ? this.erase(previous) : Promise.resolve();
+      this.ready = cleared.then(() => {
+        if (generation !== this.generation || !owner) return;
+        return cacheAllowed ? this.initialize(owner, generation) : this.erase(owner);
+      });
       void this.ready.catch(() => {});
     });
     effect(() => {
@@ -114,7 +123,7 @@ export class CachedCitizenSearch implements CitizenSearchRepository {
   }
   private synchronize(): Promise<void> {
     if (this.syncing) return this.syncing;
-    if (!this.owner || this.remote) return Promise.resolve();
+    if (!this.owner || this.remote || !this.cacheAllowed) return Promise.resolve();
     const owner = this.owner;
     const generation = this.generation;
     this.syncing = this.sync(owner, generation).finally(() => {

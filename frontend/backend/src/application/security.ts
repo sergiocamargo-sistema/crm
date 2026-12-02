@@ -3,18 +3,13 @@ import type { BackendOperation } from '../../../src/app/domain/contracts/backend
 import type { DocumentDatabase, DatabaseTransaction } from '../ports/document-database';
 import type { MemberAccess, RequestContext } from './access';
 import { ApplicationError } from './error';
+import {
+  ACCESS_PERMISSIONS,
+  type AccessPermission,
+} from '../../../src/app/domain/contracts/user-management';
 
-export const permissions = [
-  'records.read',
-  'records.write',
-  'catalogs.manage',
-  'automations.manage',
-  'labels.manage',
-  'labels.print',
-  'files.upload',
-  'search.sync',
-] as const;
-export type Permission = (typeof permissions)[number];
+export const permissions = ACCESS_PERMISSIONS;
+export type Permission = AccessPermission;
 export const memberPermissions: readonly Permission[] = [
   'records.read',
   'records.write',
@@ -24,7 +19,32 @@ export const memberPermissions: readonly Permission[] = [
 
 export function grantedPermissions(member: MemberAccess): readonly Permission[] {
   // Uma lista explícita substitui o perfil, inclusive para um administrador.
-  return member.permissions ?? (member.role === 'admin' ? permissions : memberPermissions);
+  const granted =
+    member.permissions === undefined
+      ? member.role === 'admin'
+        ? permissions
+        : memberPermissions
+      : Array.isArray(member.permissions)
+        ? member.permissions
+        : [];
+  return permissions.filter(
+    (permission) =>
+      granted.includes(permission) &&
+      (permission !== 'access.manage' || member.role === 'admin') &&
+      (permission !== 'search.sync' || granted.includes('records.read')),
+  );
+}
+export function canManageUsers(member: MemberAccess): boolean {
+  return (
+    member.active === true &&
+    member.role === 'admin' &&
+    typeof member.email === 'string' &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(member.email.trim()) &&
+    (member.permissions === undefined ||
+      (Array.isArray(member.permissions) &&
+        member.permissions.every((p) => permissions.includes(p)))) &&
+    grantedPermissions(member).includes('access.manage')
+  );
 }
 export function requirePermission(member: MemberAccess, permission: Permission): void {
   if (!grantedPermissions(member).includes(permission))
@@ -66,6 +86,7 @@ export interface AuditEntry {
   readonly count?: number;
   readonly revision?: number;
   readonly resourceIds?: readonly string[];
+  readonly authenticationMethod?: import('../ports/identity-provider').VerifiedIdentity['authenticationMethod'];
 }
 export function auditEntry(
   context: RequestContext,
@@ -82,6 +103,9 @@ export function auditEntry(
     expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
     ...details,
     ...(context.resourceIds?.length ? { resourceIds: context.resourceIds } : {}),
+    ...(context.identity.authenticationMethod
+      ? { authenticationMethod: context.identity.authenticationMethod }
+      : {}),
   };
 }
 export function appendAudit(transaction: DatabaseTransaction, entry: AuditEntry): void {
@@ -120,6 +144,8 @@ export function operationPermission(operation: BackendOperation): Permission {
 
 // A lista fechada abaixo é verificada pelo TypeScript ao adicionar uma operação à API.
 const operationPermissions = {
+  loadUserManagement: 'access.manage',
+  saveUserAccess: 'access.manage',
   loadCitizenRegistration: 'records.read',
   createCitizen: 'records.write',
   loadCitizenForEdit: 'records.read',

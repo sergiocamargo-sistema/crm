@@ -54,9 +54,11 @@ export function taskHistoryEvent(
             .join(', ') || 'Sem etiquetas'
         );
       case 'assigneeIds':
-        return item.assigneeIds
-          .map((id) => users.find((user) => user.id === id)?.name ?? id)
-          .join(', ');
+        return (
+          item.assigneeIds
+            .map((id) => users.find((user) => user.id === id)?.name ?? id)
+            .join(', ') || 'Sem responsáveis'
+        );
       case 'status':
         return taskStatusLabel(item.status);
       case 'priority':

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { LabelPrintService } from './features/labels/services/label-print.service';
 import type { Routes } from '@angular/router';
 import { authGuard, signOutGuard } from './core/guards/auth.guard';
+import { userManagementGuard } from './core/guards/user-management.guard';
 
 const loadReferralTree = () =>
   import('./features/referral-tree/pages/referral-tree/referral-tree.component').then(
@@ -16,6 +17,16 @@ const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<bo
   component.canLeave();
 
 const workspaceRoutes: Routes = [
+  { path: 'configuracoes', pathMatch: 'full', redirectTo: 'configuracoes/usuarios' },
+  {
+    path: 'configuracoes/usuarios',
+    title: 'Usuários e permissões · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () =>
+      import('./features/settings/pages/user-management/user-management.component').then(
+        (module) => module.UserManagementComponent,
+      ),
+  },
   {
     path: 'arvore',
     title: 'Árvore · Gabinete Sérgio Camargo',

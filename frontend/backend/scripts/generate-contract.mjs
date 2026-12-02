@@ -8,6 +8,7 @@ const methods = [];
 for (const [filename, interfaceName] of [
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
   ['../src/app/domain/contracts/automation-operations.ts', 'AutomationOperations'],
+  ['../src/app/domain/contracts/user-management.ts', 'UserManagementOperations'],
   ['../src/app/domain/contracts/backend-api.ts', 'BackendApi'],
 ]) {
   const source = ts.createSourceFile(

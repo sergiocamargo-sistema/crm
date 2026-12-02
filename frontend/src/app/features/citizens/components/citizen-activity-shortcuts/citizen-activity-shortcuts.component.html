@@ -1,65 +1,11 @@
 <div class="layout-stack">
-  <div class="icon-toolbar icon-toolbar--badged" role="group" aria-label="Atividades do munícipe">
-    <button
-      id="citizen-requests-trigger"
-      type="button"
-      class="icon-button"
-      [attr.aria-label]="requestsLabel()"
-      [attr.title]="requestsLabel()"
-      [attr.aria-expanded]="selected() === 'requests'"
-      aria-controls="citizen-activity-summary"
-      (click)="toggle('requests')"
-    >
-      <app-icon name="clipboard" />
-      <span class="icon-button__badge icon-button__badge--danger" aria-hidden="true">{{
-        pendingRequests()
-      }}</span>
-      <span
-        class="icon-button__badge icon-button__badge--success icon-button__badge--lower"
-        aria-hidden="true"
-        >{{ completedRequests() }}</span
-      >
-    </button>
-    <button
-      id="citizen-interactions-trigger"
-      type="button"
-      class="icon-button"
-      [attr.aria-label]="'Interações: ' + citizen().interactions.length"
-      [attr.title]="'Interações: ' + citizen().interactions.length"
-      [attr.aria-expanded]="selected() === 'interactions'"
-      aria-controls="citizen-activity-summary"
-      (click)="toggle('interactions')"
-    >
-      <app-icon name="history" />
-      <span class="icon-button__badge" aria-hidden="true">{{ citizen().interactions.length }}</span>
-    </button>
-    <button
-      id="citizen-conversations-trigger"
-      type="button"
-      class="icon-button"
-      [attr.aria-label]="'Conversas: ' + conversations().length"
-      [attr.title]="'Conversas: ' + conversations().length"
-      [attr.aria-expanded]="selected() === 'conversations'"
-      aria-controls="citizen-activity-summary"
-      (click)="toggle('conversations')"
-    >
-      <app-icon name="message" />
-      <span class="icon-button__badge" aria-hidden="true">{{ conversations().length }}</span>
-    </button>
-    <button
-      id="citizen-appointments-trigger"
-      type="button"
-      class="icon-button"
-      [attr.aria-label]="'Agendamentos: ' + citizen().appointments.length"
-      [attr.title]="'Agendamentos: ' + citizen().appointments.length"
-      [attr.aria-expanded]="selected() === 'appointments'"
-      aria-controls="citizen-activity-summary"
-      (click)="toggle('appointments')"
-    >
-      <app-icon name="calendar" />
-      <span class="icon-button__badge" aria-hidden="true">{{ citizen().appointments.length }}</span>
-    </button>
-  </div>
+  <app-activity-shortcuts
+    [items]="shortcuts()"
+    idPrefix="citizen"
+    panelId="citizen-activity-summary"
+    label="Atividades do munícipe"
+    [(selected)]="selected"
+  />
 
   <section
     id="citizen-activity-summary"

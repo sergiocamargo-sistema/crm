@@ -20,7 +20,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -43,7 +47,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -66,7 +74,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -95,7 +107,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -114,7 +130,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -137,7 +157,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -155,7 +179,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
@@ -166,7 +193,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -189,7 +220,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -212,7 +247,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -231,7 +270,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -249,7 +292,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
@@ -260,7 +306,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -283,7 +333,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -309,14 +363,21 @@
                   "title": "text"
                 },
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "parentId"
                 }
               ],
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -348,7 +409,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -367,7 +432,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -396,7 +465,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -422,14 +495,21 @@
                   "title": "target"
                 },
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "beforeId"
                 }
               ],
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -451,14 +531,21 @@
                   "title": "id"
                 },
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "columnId"
                 }
               ],
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -481,7 +568,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -504,7 +595,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -530,7 +625,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -553,7 +652,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -582,7 +685,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -600,7 +707,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
@@ -611,7 +721,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -629,7 +743,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "citizenId"
                 },
                 {
@@ -640,7 +757,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -663,7 +784,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -681,7 +806,10 @@
               "minItems": 1,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "patternId"
                 },
                 {
@@ -692,7 +820,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -721,7 +853,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -744,7 +880,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -763,7 +903,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -786,7 +930,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -804,7 +952,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
@@ -815,7 +966,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -838,7 +993,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -857,7 +1016,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -880,7 +1043,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -898,7 +1065,10 @@
               "minItems": 2,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
@@ -909,7 +1079,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -932,7 +1106,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -961,7 +1139,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -990,7 +1172,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1012,14 +1198,21 @@
                   "title": "requestId"
                 },
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "patternId"
                 }
               ],
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1048,7 +1241,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1077,7 +1274,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1109,7 +1310,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1138,7 +1343,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1167,7 +1376,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1196,7 +1409,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1229,7 +1446,11 @@
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1258,7 +1479,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1287,7 +1512,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1323,7 +1552,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1342,7 +1575,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1365,7 +1602,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1394,7 +1635,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1423,7 +1668,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1446,7 +1695,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1464,11 +1717,17 @@
               "minItems": 3,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
-                  "type": ["number", "null"],
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "title": "version"
                 },
                 {
@@ -1479,7 +1738,11 @@
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1508,7 +1771,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1526,11 +1793,17 @@
               "minItems": 3,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
-                  "type": ["number", "null"],
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "title": "version"
                 },
                 {
@@ -1541,7 +1814,11 @@
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1570,7 +1847,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1588,11 +1869,17 @@
               "minItems": 3,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "id"
                 },
                 {
-                  "type": ["number", "null"],
+                  "type": [
+                    "number",
+                    "null"
+                  ],
                   "title": "version"
                 },
                 {
@@ -1603,7 +1890,11 @@
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1632,7 +1923,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1655,7 +1950,81 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadUserManagement"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "query"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "saveUserAccess"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "title": "id"
+                },
+                {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "title": "version"
+                },
+                {
+                  "$ref": "#/definitions/UserAccessDraft",
+                  "title": "draft"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1684,7 +2053,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1703,7 +2076,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1722,7 +2099,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1741,7 +2122,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1770,7 +2155,11 @@
               "maxItems": 2
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1793,7 +2182,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1809,14 +2202,21 @@
             "args": {
               "type": "array",
               "items": {
-                "type": ["string", "null"],
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "title": "id"
               },
               "minItems": 1,
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1835,7 +2235,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1858,7 +2262,11 @@
               "maxItems": 1
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1877,7 +2285,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1896,7 +2308,11 @@
               "maxItems": 0
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         },
         {
@@ -1914,7 +2330,10 @@
               "minItems": 3,
               "items": [
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "epoch"
                 },
                 {
@@ -1922,14 +2341,21 @@
                   "title": "revision"
                 },
                 {
-                  "type": ["string", "null"],
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "title": "page"
                 }
               ],
               "maxItems": 3
             }
           },
-          "required": ["operation", "requestId", "args"],
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
           "additionalProperties": false
         }
       ]
@@ -1959,11 +2385,18 @@
               "type": "string"
             }
           },
-          "required": ["token", "reason"],
+          "required": [
+            "token",
+            "reason"
+          ],
           "additionalProperties": false
         }
       },
-      "required": ["requestId", "draft", "photos"],
+      "required": [
+        "requestId",
+        "draft",
+        "photos"
+      ],
       "additionalProperties": false
     },
     "CitizenRegistrationDraft": {
@@ -2005,7 +2438,12 @@
                 "type": "boolean"
               }
             },
-            "required": ["key", "number", "label", "whatsapp"],
+            "required": [
+              "key",
+              "number",
+              "label",
+              "whatsapp"
+            ],
             "additionalProperties": false
           }
         },
@@ -2024,7 +2462,11 @@
                 "type": "string"
               }
             },
-            "required": ["key", "address", "label"],
+            "required": [
+              "key",
+              "address",
+              "label"
+            ],
             "additionalProperties": false
           }
         },
@@ -2052,7 +2494,12 @@
                 "type": "string"
               }
             },
-            "required": ["key", "type", "value", "issuer"],
+            "required": [
+              "key",
+              "type",
+              "value",
+              "issuer"
+            ],
             "additionalProperties": false
           }
         },
@@ -2139,7 +2586,13 @@
     },
     "CabinetRating": {
       "type": "number",
-      "enum": [1, 2, 3, 4, 5]
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
     },
     "CitizenPhoto": {
       "type": "object",
@@ -2154,7 +2607,10 @@
           "type": "string"
         }
       },
-      "required": ["src", "label"],
+      "required": [
+        "src",
+        "label"
+      ],
       "additionalProperties": false
     },
     "CitizenUpdateCommand": {
@@ -2182,11 +2638,17 @@
               "type": "string"
             }
           },
-          "required": ["token", "reason"],
+          "required": [
+            "token",
+            "reason"
+          ],
           "additionalProperties": false
         }
       },
-      "required": ["requestId", "changes"],
+      "required": [
+        "requestId",
+        "changes"
+      ],
       "additionalProperties": false
     },
     "Partial<CitizenRegistrationDraft>": {
@@ -2228,7 +2690,12 @@
                 "type": "boolean"
               }
             },
-            "required": ["key", "number", "label", "whatsapp"],
+            "required": [
+              "key",
+              "number",
+              "label",
+              "whatsapp"
+            ],
             "additionalProperties": false
           }
         },
@@ -2247,7 +2714,11 @@
                 "type": "string"
               }
             },
-            "required": ["key", "address", "label"],
+            "required": [
+              "key",
+              "address",
+              "label"
+            ],
             "additionalProperties": false
           }
         },
@@ -2275,7 +2746,12 @@
                 "type": "string"
               }
             },
-            "required": ["key", "type", "value", "issuer"],
+            "required": [
+              "key",
+              "type",
+              "value",
+              "issuer"
+            ],
             "additionalProperties": false
           }
         },
@@ -2317,7 +2793,10 @@
           "type": "string"
         }
       },
-      "required": ["name", "color"],
+      "required": [
+        "name",
+        "color"
+      ],
       "additionalProperties": false
     },
     "RequestListQuery": {
@@ -2328,7 +2807,11 @@
         },
         "status": {
           "type": "string",
-          "enum": ["", "pending", "completed"]
+          "enum": [
+            "",
+            "pending",
+            "completed"
+          ]
         },
         "includedDepartmentIds": {
           "type": "array",
@@ -2344,10 +2827,19 @@
         },
         "order": {
           "type": "string",
-          "enum": ["recent", "oldest"]
+          "enum": [
+            "recent",
+            "oldest"
+          ]
         }
       },
-      "required": ["text", "status", "includedDepartmentIds", "excludedDepartmentIds", "order"],
+      "required": [
+        "text",
+        "status",
+        "includedDepartmentIds",
+        "excludedDepartmentIds",
+        "order"
+      ],
       "additionalProperties": false
     },
     "TaskDraft": {
@@ -2402,11 +2894,20 @@
     },
     "TaskStatus": {
       "type": "string",
-      "enum": ["todo", "in-progress", "waiting", "completed"]
+      "enum": [
+        "todo",
+        "in-progress",
+        "waiting",
+        "completed"
+      ]
     },
     "TaskPriority": {
       "type": "string",
-      "enum": ["low", "normal", "high"]
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ]
     },
     "RequestAttachment": {
       "type": "object",
@@ -2422,13 +2923,20 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["photo", "document", "audio"]
+          "enum": [
+            "photo",
+            "document",
+            "audio"
+          ]
         },
         "mimeType": {
           "type": "string"
         },
         "size": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "url": {
           "type": "string"
@@ -2440,10 +2948,22 @@
           "type": "string"
         },
         "taskId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": ["id", "name", "kind", "mimeType", "size", "url", "createdAt", "author"],
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "mimeType",
+        "size",
+        "url",
+        "createdAt",
+        "author"
+      ],
       "additionalProperties": false
     },
     "KanbanMoveTarget": {
@@ -2459,7 +2979,10 @@
               "$ref": "#/definitions/TaskStatus"
             }
           },
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "additionalProperties": false
         },
         {
@@ -2470,10 +2993,16 @@
               "const": "custom"
             },
             "columnId": {
-              "type": ["string", "null"]
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
-          "required": ["kind", "columnId"],
+          "required": [
+            "kind",
+            "columnId"
+          ],
           "additionalProperties": false
         }
       ]
@@ -2534,7 +3063,10 @@
         },
         "categoryMatch": {
           "type": "string",
-          "enum": ["all", "any"]
+          "enum": [
+            "all",
+            "any"
+          ]
         },
         "includedDepartmentIds": {
           "type": "array",
@@ -2550,7 +3082,11 @@
         },
         "order": {
           "type": "string",
-          "enum": ["name-asc", "name-desc", "recent"]
+          "enum": [
+            "name-asc",
+            "name-desc",
+            "recent"
+          ]
         }
       },
       "required": [
@@ -2572,13 +3108,21 @@
     },
     "ActivityKind": {
       "type": "string",
-      "enum": ["interaction", "request", "conversation", "appointment"]
+      "enum": [
+        "interaction",
+        "request",
+        "conversation",
+        "appointment"
+      ]
     },
     "RequestEditorDraft": {
       "type": "object",
       "properties": {
         "citizenId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "title": {
           "type": "string"
@@ -2590,7 +3134,10 @@
           "type": "string"
         },
         "patternId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "dueAt": {
           "type": "string"
@@ -2600,7 +3147,10 @@
         },
         "status": {
           "type": "string",
-          "enum": ["pending", "completed"]
+          "enum": [
+            "pending",
+            "completed"
+          ]
         }
       },
       "required": [
@@ -2619,7 +3169,10 @@
       "type": "object",
       "properties": {
         "patternId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "dueAt": {
           "type": "string"
@@ -2629,7 +3182,10 @@
         },
         "status": {
           "type": "string",
-          "enum": ["pending", "completed"]
+          "enum": [
+            "pending",
+            "completed"
+          ]
         },
         "departmentId": {
           "type": "string"
@@ -2648,10 +3204,19 @@
         },
         "direction": {
           "type": "string",
-          "enum": ["active", "passive"]
+          "enum": [
+            "active",
+            "passive"
+          ]
         }
       },
-      "required": ["title", "description", "department", "occurredAt", "direction"],
+      "required": [
+        "title",
+        "description",
+        "department",
+        "occurredAt",
+        "direction"
+      ],
       "additionalProperties": false
     },
     "DepartmentDraft": {
@@ -2664,10 +3229,16 @@
           "type": "string"
         },
         "parentId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": ["name", "parentId"],
+      "required": [
+        "name",
+        "parentId"
+      ],
       "additionalProperties": false
     },
     "RequestPatternDraft": {
@@ -2686,7 +3257,10 @@
           "type": "string"
         }
       },
-      "required": ["name", "departmentId"],
+      "required": [
+        "name",
+        "departmentId"
+      ],
       "additionalProperties": false
     },
     "NewRequestComment": {
@@ -2696,13 +3270,23 @@
           "type": "string"
         },
         "taskId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "parentId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": ["text", "taskId", "parentId"],
+      "required": [
+        "text",
+        "taskId",
+        "parentId"
+      ],
       "additionalProperties": false
     },
     "NewRequestTask": {
@@ -2736,10 +3320,19 @@
           "$ref": "#/definitions/TaskPriority"
         },
         "customColumnId": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": ["title", "description", "assigneeIds", "labelIds", "dueAt"],
+      "required": [
+        "title",
+        "description",
+        "assigneeIds",
+        "labelIds",
+        "dueAt"
+      ],
       "additionalProperties": false
     },
     "NewCitizenInteraction": {
@@ -2756,7 +3349,10 @@
         },
         "direction": {
           "type": "string",
-          "enum": ["active", "passive"]
+          "enum": [
+            "active",
+            "passive"
+          ]
         },
         "occurredAt": {
           "type": "string"
@@ -2774,7 +3370,14 @@
           "$ref": "#/definitions/InteractionChannel"
         }
       },
-      "required": ["type", "direction", "occurredAt", "title", "description", "department"],
+      "required": [
+        "type",
+        "direction",
+        "occurredAt",
+        "title",
+        "description",
+        "department"
+      ],
       "additionalProperties": false
     },
     "InteractionType": {
@@ -2791,7 +3394,15 @@
     },
     "InteractionChannel": {
       "type": "string",
-      "enum": ["in-person", "whatsapp", "phone", "email", "instagram", "facebook", "other"]
+      "enum": [
+        "in-person",
+        "whatsapp",
+        "phone",
+        "email",
+        "instagram",
+        "facebook",
+        "other"
+      ]
     },
     "TaskTemplateDraft": {
       "type": "object",
@@ -2818,10 +3429,20 @@
           "$ref": "#/definitions/TaskPriority"
         },
         "dueInDays": {
-          "type": ["number", "null"]
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
-      "required": ["title", "description", "assigneeIds", "labelIds", "priority", "dueInDays"],
+      "required": [
+        "title",
+        "description",
+        "assigneeIds",
+        "labelIds",
+        "priority",
+        "dueInDays"
+      ],
       "additionalProperties": false
     },
     "TaskSetDraft": {
@@ -2837,7 +3458,10 @@
           }
         }
       },
-      "required": ["name", "steps"],
+      "required": [
+        "name",
+        "steps"
+      ],
       "additionalProperties": false
     },
     "TaskSetStep": {
@@ -2856,7 +3480,11 @@
           }
         }
       },
-      "required": ["id", "templateId", "dependsOn"],
+      "required": [
+        "id",
+        "templateId",
+        "dependsOn"
+      ],
       "additionalProperties": false
     },
     "AutomationRuleDraft": {
@@ -2875,7 +3503,12 @@
           "type": "boolean"
         }
       },
-      "required": ["name", "trigger", "setId", "enabled"],
+      "required": [
+        "name",
+        "trigger",
+        "setId",
+        "enabled"
+      ],
       "additionalProperties": false
     },
     "AutomationTrigger": {
@@ -2888,7 +3521,9 @@
               "const": "request-created"
             }
           },
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "additionalProperties": false
         },
         {
@@ -2902,7 +3537,10 @@
               "type": "string"
             }
           },
-          "required": ["kind", "patternId"],
+          "required": [
+            "kind",
+            "patternId"
+          ],
           "additionalProperties": false
         },
         {
@@ -2913,7 +3551,9 @@
               "const": "interaction-created"
             }
           },
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "additionalProperties": false
         },
         {
@@ -2937,7 +3577,11 @@
               ]
             }
           },
-          "required": ["kind", "interactionType", "channel"],
+          "required": [
+            "kind",
+            "interactionType",
+            "channel"
+          ],
           "additionalProperties": false
         }
       ]
@@ -2947,7 +3591,74 @@
     },
     "Exclude<InteractionType,\"request\">": {
       "type": "string",
-      "enum": ["conversation", "attendance", "office-visit", "meeting", "announcement", "call"]
+      "enum": [
+        "conversation",
+        "attendance",
+        "office-visit",
+        "meeting",
+        "announcement",
+        "call"
+      ]
+    },
+    "UserAccessDraft": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/AccessRole"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "permissions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/AccessPermission"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null herda o perfil; [] remove todas as permissões."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "role",
+        "active",
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "AccessRole": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "member"
+      ]
+    },
+    "AccessPermission": {
+      "type": "string",
+      "enum": [
+        "records.read",
+        "records.write",
+        "catalogs.manage",
+        "automations.manage",
+        "labels.manage",
+        "labels.print",
+        "files.upload",
+        "search.sync",
+        "access.manage"
+      ]
     },
     "LabelTemplate": {
       "type": "object",
@@ -2963,14 +3674,22 @@
         },
         "font": {
           "type": "string",
-          "enum": ["helvetica", "times", "courier"]
+          "enum": [
+            "helvetica",
+            "times",
+            "courier"
+          ]
         },
         "fontSize": {
           "type": "number"
         },
         "align": {
           "type": "string",
-          "enum": ["left", "center", "right"]
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
         },
         "padding": {
           "type": "number"
@@ -2982,7 +3701,16 @@
           }
         }
       },
-      "required": ["id", "version", "name", "font", "fontSize", "align", "padding", "blocks"],
+      "required": [
+        "id",
+        "version",
+        "name",
+        "font",
+        "fontSize",
+        "align",
+        "padding",
+        "blocks"
+      ],
       "additionalProperties": false
     },
     "LabelBlock": {
@@ -3004,7 +3732,13 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "field", "text", "bold", "joinPrevious"],
+      "required": [
+        "id",
+        "field",
+        "text",
+        "bold",
+        "joinPrevious"
+      ],
       "additionalProperties": false
     },
     "LabelField": {
@@ -3038,7 +3772,10 @@
         },
         "origin": {
           "type": "string",
-          "enum": ["pimaco", "custom"]
+          "enum": [
+            "pimaco",
+            "custom"
+          ]
         },
         "source": {
           "type": "string"

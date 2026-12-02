@@ -1,0 +1,57 @@
+export const ACCESS_PERMISSIONS = [
+  'records.read',
+  'records.write',
+  'catalogs.manage',
+  'automations.manage',
+  'labels.manage',
+  'labels.print',
+  'files.upload',
+  'search.sync',
+  'access.manage',
+] as const;
+export type AccessPermission = (typeof ACCESS_PERMISSIONS)[number];
+export type AccessRole = 'admin' | 'member';
+export interface UserAccessDraft {
+  readonly name: string;
+  readonly email: string;
+  readonly role: AccessRole;
+  readonly active: boolean;
+  /** null herda o perfil; [] remove todas as permissões. */
+  readonly permissions: readonly AccessPermission[] | null;
+}
+export interface UserAccessRecord extends UserAccessDraft {
+  readonly id: string;
+  readonly version: number;
+  readonly uid: string | null;
+  readonly status: 'pending' | 'linked';
+  readonly effectivePermissions: readonly AccessPermission[];
+}
+export interface AccessPermissionOption {
+  readonly id: AccessPermission;
+  readonly name: string;
+  readonly description: string;
+  readonly adminOnly: boolean;
+}
+export interface AccessRoleOption {
+  readonly id: AccessRole;
+  readonly name: string;
+  readonly description: string;
+  readonly permissions: readonly AccessPermission[];
+}
+export interface UserAccessHistory {
+  readonly id: string;
+  readonly actorId: string;
+  readonly actorName: string;
+  readonly subjectId: string;
+  readonly occurredAt: string;
+  readonly before: UserAccessDraft | null;
+  readonly after: UserAccessDraft;
+}
+export interface UserManagementResult {
+  readonly actorId: string;
+  readonly users: readonly UserAccessRecord[];
+  readonly total: number;
+  readonly permissions: readonly AccessPermissionOption[];
+  readonly roles: readonly AccessRoleOption[];
+  readonly history: readonly UserAccessHistory[];
+}

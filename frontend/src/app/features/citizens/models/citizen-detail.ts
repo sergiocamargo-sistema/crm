@@ -186,6 +186,12 @@ export interface CitizenDetail extends CitizenSummary {
   readonly appointments: readonly CitizenAppointment[];
   readonly registeredAt: string;
   readonly responsible: string;
+  /** ID real do acesso de origem, inclusive pré-cadastro ainda sem login Google. */
+  readonly responsibleAccessId?: string;
+  readonly createdByAccessId?: string;
+  /** UID Google somente quando o acesso de origem já está vinculado; ausente nos pendentes. */
+  readonly responsibleUserId?: string;
+  readonly createdByUserId?: string;
 }
 
 export interface TimelineFilters {

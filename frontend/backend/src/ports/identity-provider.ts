@@ -4,6 +4,8 @@ export interface VerifiedIdentity {
   readonly name: string;
   readonly provider: string;
   readonly emailVerified: boolean;
+  /** Diferencia a sessão do app da identidade Google verificada pelas credenciais IAM locais. */
+  readonly authenticationMethod?: 'firebase-session' | 'google-iam';
   readonly authenticatedAt?: number;
 }
 

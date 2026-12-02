@@ -13,7 +13,7 @@ import type {
 } from '../ports/document-database';
 
 const operators = { equals: '==', 'greater-than': '>', 'at-most': '<=' } as const;
-const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit']);
+const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory']);
 
 /** Datas de expiração nativas ficam restritas ao adaptador; o domínio usa ISO portátil. */
 export function encodeDocument(collection: string, value: unknown): Record<string, unknown> {

@@ -1,0 +1,9 @@
+<label class="checkbox-option">
+  <input
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    (change)="onChange($event)"
+  />
+  <ng-content />
+</label>

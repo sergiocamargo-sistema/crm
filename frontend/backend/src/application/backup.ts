@@ -21,11 +21,23 @@ export interface PortableBackup {
 /** Exportação administrativa: não exposta à aplicação ou aos membros do gabinete. */
 export async function exportBackup(database: DocumentDatabase): Promise<PortableBackup> {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const before = await database.get('crmMeta', 'head');
+    const before = await Promise.all([
+      database.get('crmMeta', 'head'),
+      database.get('crmAccessMeta', 'head'),
+    ]);
     const content: Record<string, readonly DatabaseDocument[]> = {};
-    for (const name of [...collections, 'crmSecurityAudit'])
+    for (const name of [
+      ...collections,
+      'crmSecurityAudit',
+      'crmAccessInvitations',
+      'crmAccessHistory',
+      'crmAccessMeta',
+    ])
       content[name] = await database.find(name);
-    const after = await database.get('crmMeta', 'head');
+    const after = await Promise.all([
+      database.get('crmMeta', 'head'),
+      database.get('crmAccessMeta', 'head'),
+    ]);
     if (JSON.stringify(before) !== JSON.stringify(after)) continue;
     const envelope = {
       format: 'gabinete-crm' as const,

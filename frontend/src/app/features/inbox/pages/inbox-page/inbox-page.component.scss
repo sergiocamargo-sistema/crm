@@ -191,45 +191,6 @@ h1 > span {
   background: #152d225e;
   backdrop-filter: blur(2px);
 }
-.toast-region {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  width: max-content;
-  max-width: calc(100vw - 30px);
-}
-.toast {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 14px;
-  color: #35533a;
-  background: white;
-  border: 1px solid #cddfc5;
-  border-radius: 9px;
-  box-shadow: 0 6px 28px #1f3c2826;
-  font-size: 12px;
-  max-width: 520px;
-}
-.toast > span {
-  color: #66874f;
-  display: flex;
-}
-.toast p {
-  line-height: 1.6;
-}
-.toast > button {
-  border: 0;
-  background: none;
-  padding: 5px;
-  display: flex;
-}
-.toast > button app-icon {
-  width: 14px;
-  height: 14px;
-}
 .skip-link {
   position: fixed;
   z-index: 100;
@@ -414,12 +375,6 @@ h1 > span {
   .connection-alert button app-icon {
     display: none;
   }
-  .toast {
-    font-size: 11px;
-  }
-  .toast-region {
-    bottom: 14px;
-  }
 }
 @media (max-width: 360px) {
   .page-heading h1 {
@@ -432,12 +387,4 @@ h1 > span {
   .page-footer > span:first-child {
     font-size: 6px;
   }
-}
-
-.toast--error {
-  border-color: #e5b6a6;
-  color: #8b3d2b;
-}
-.toast--error > span {
-  color: #a94c32;
 }

@@ -95,11 +95,6 @@ export class TaskEditorComponent {
     validate(schema.title, ({ value }) =>
       !value().trim() ? { kind: 'required', message: 'Informe o título.' } : undefined,
     );
-    validate(schema.assigneeIds, ({ value }) =>
-      !value().length
-        ? { kind: 'required', message: 'Selecione pelo menos um responsável.' }
-        : undefined,
-    );
     maxLength(schema.description, 1500);
     validate(schema.dueAt, ({ value }) =>
       value() && !Number.isFinite(Date.parse(value()))

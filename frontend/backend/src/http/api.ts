@@ -113,13 +113,16 @@ export function createApi(
           );
         }
       }
-      const context = { ...(await access.authorize(bearer)), traceId };
+      const context = { ...(await access.authorize(bearer, traceId)), traceId };
       await quotas.consume(context.identity.id, 'requests', 240);
       if (path === '/v1/session')
         return {
           status: 200,
           headers,
-          body: { role: context.role, profile: { actor: context.actor, users: context.users } },
+          body: {
+            role: context.role,
+            profile: { actor: context.actor, users: context.users, access: context.access },
+          },
         };
       if (path === '/v1/files') {
         requirePermission(context.member, 'files.upload');
@@ -154,6 +157,8 @@ export function createApi(
       )
         throw new ApplicationError(400, 'INVALID_INPUT', 'Confira os dados enviados.');
       const entry = invocation as ApiInvocation;
+      if (entry.operation === 'saveUserAccess')
+        await quotas.consume(context.identity.id, 'access-changes', 20);
       try {
         requirePermission(context.member, operationPermission(entry.operation));
       } catch (error) {
@@ -178,6 +183,7 @@ export function createApi(
         auditEntry(actionContext, entry.operation, 'attempt'),
       );
       const body = await dispatcher.execute(actionContext, entry);
+      if (entry.operation === 'saveUserAccess') access.invalidateTeamCache();
       if (isQuery(entry.operation))
         await recordAudit(
           dependencies.database,

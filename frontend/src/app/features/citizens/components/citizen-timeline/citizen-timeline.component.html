@@ -9,7 +9,7 @@
         (click)="expanded.set(!expanded())"
       >
         <app-icon name="chevron" [class.timeline-chevron--open]="expanded()" />
-        Linha do tempo <span class="timeline-count">{{ interactions().length }}</span>
+        {{ title() }} <span class="timeline-count">{{ interactions().length }}</span>
       </button>
     </h2>
     <div class="icon-toolbar" role="group" aria-label="Ações da linha do tempo">

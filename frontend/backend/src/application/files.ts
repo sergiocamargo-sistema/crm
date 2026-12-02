@@ -20,6 +20,20 @@ export interface StoredFile {
   readonly attached: boolean;
   readonly deleting?: boolean;
 }
+
+export function validateFileUpload(name: string, mime: string, data: Uint8Array): string {
+  if (
+    !name.trim() ||
+    name.length > 255 ||
+    /[\u0000-\u001f/\\]/u.test(name) ||
+    !attachmentType(name, mime) ||
+    !data.length ||
+    data.length > MAX_ATTACHMENT_SIZE
+  )
+    throw new ApplicationError(400, 'INVALID_FILE', 'Escolha um arquivo válido de até 20 MB.');
+  return verifiedContentType(name, data);
+}
+
 export class FilesService {
   private readonly urls = new Map<string, { url: string; expires: number }>();
   constructor(
@@ -32,19 +46,9 @@ export class FilesService {
     mime: string,
     data: Uint8Array,
   ): Promise<{ reference: string; name: string; mimeType: string; size: number }> {
-    const type = attachmentType(name, mime);
-    if (
-      !name.trim() ||
-      name.length > 255 ||
-      /[\u0000-\u001f/\\]/u.test(name) ||
-      !type ||
-      !data.length ||
-      data.length > MAX_ATTACHMENT_SIZE
-    )
-      throw new ApplicationError(400, 'INVALID_FILE', 'Escolha um arquivo válido de até 20 MB.');
+    const verifiedMime = validateFileUpload(name, mime, data);
     const id = randomUUID();
     requirePermission(context.member, 'files.upload');
-    const verifiedMime = verifiedContentType(name, data);
     const metadata: StoredFile = {
       path: `crm/${id}`,
       ownerId: context.identity.id,

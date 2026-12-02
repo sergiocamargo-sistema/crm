@@ -16,12 +16,19 @@ import type { TaskLabel } from '../../../core/models/task-label';
 import { IconComponent } from '../icon/icon.component';
 import { TaskLabelChipComponent } from '../task-label-chip/task-label-chip.component';
 import { TaskLabelsComponent } from '../task-labels/task-labels.component';
+import { CheckboxOptionComponent } from '../checkbox-option/checkbox-option.component';
 
 const normalize = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
 @Component({
-  imports: [FormField, IconComponent, TaskLabelChipComponent, TaskLabelsComponent],
+  imports: [
+    FormField,
+    IconComponent,
+    TaskLabelChipComponent,
+    TaskLabelsComponent,
+    CheckboxOptionComponent,
+  ],
   selector: 'app-task-label-picker',
   styleUrl: './task-label-picker.component.scss',
   templateUrl: './task-label-picker.component.html',
@@ -63,8 +70,8 @@ export class TaskLabelPickerComponent implements FormValueControl<readonly strin
     });
   }
 
-  protected toggle(id: string, event: Event): void {
-    this.setSelected(id, (event.target as HTMLInputElement).checked);
+  protected toggle(id: string, selected: boolean): void {
+    this.setSelected(id, selected);
   }
 
   protected remove(id: string): void {

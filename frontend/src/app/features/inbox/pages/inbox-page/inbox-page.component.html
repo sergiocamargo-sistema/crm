@@ -12,7 +12,7 @@
       <div class="page-heading">
         <div>
           <div class="page-eyebrow"><span class="eyebrow-mark"></span>ATENDIMENTO AO MUNÍCIPE</div>
-          <h1>Caixa de atendimento<span>.</span></h1>
+          <h1 #pageHeading tabindex="-1">Caixa de atendimento<span>.</span></h1>
           <p>Boas conversas aproximam o gabinete das pessoas.</p>
         </div>
         <div class="heading-actions">
@@ -306,14 +306,10 @@
     }
   </div>
 </dialog>
-<div class="toast-region" aria-live="polite" aria-atomic="true">
-  @if (toast()) {
-    <div class="toast" [class.toast--error]="toastTone() === 'error'">
-      <span><app-icon [name]="toastTone() === 'error' ? 'help' : 'circleCheck'" /></span>
-      <p>{{ toast() }}</p>
-      <button type="button" (click)="toast.set('')" aria-label="Fechar aviso">
-        <app-icon name="close" />
-      </button>
-    </div>
-  }
-</div>
+<app-toast
+  [message]="toast()"
+  [messageId]="toastId()"
+  [tone]="toastTone()"
+  [returnFocus]="pageHeading"
+  (dismissed)="toast.set('')"
+/>

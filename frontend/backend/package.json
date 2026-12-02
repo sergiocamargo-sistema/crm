@@ -12,13 +12,18 @@
     "check": "tsc --noEmit",
     "serve": "firebase emulators:start --only functions,firestore,auth,storage --project sergio-6ceff",
     "backup": "node lib/backup.cjs",
+    "citizen:create": "node scripts/create-citizen.mjs",
+    "citizen:avatar": "node scripts/set-citizen-avatar.mjs",
+    "request:create": "node scripts/create-request.mjs",
     "test": "node scripts/test.mjs",
-    "dev:local": "node scripts/start-local.mjs"
+    "dev:local": "node scripts/start-local.mjs",
+    "action:run": "node scripts/run-administrative-action.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",
     "firebase-admin": "14.5.1",
-    "firebase-functions": "7.4.0"
+    "firebase-functions": "7.4.0",
+    "google-auth-library": "11.3.4"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

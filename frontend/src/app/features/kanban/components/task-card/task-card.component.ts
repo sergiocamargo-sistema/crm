@@ -69,10 +69,11 @@ export class TaskCardComponent {
       return user ? [user] : [];
     }),
   );
-  protected readonly assigneeLabel = computed(() =>
-    this.assignees()
-      .map((user) => user.name)
-      .join(', '),
+  protected readonly assigneeLabel = computed(
+    () =>
+      this.assignees()
+        .map((user) => user.name)
+        .join(', ') || 'Sem responsáveis',
   );
   private blockedDragOrigin = false;
   private suppressClickUntil = 0;

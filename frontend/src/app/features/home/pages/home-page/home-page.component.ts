@@ -1,4 +1,5 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { SessionContext } from '../../../../core/backend/session-context';
 import { NgOptimizedImage } from '@angular/common';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
 import { HomeMessageStore } from '../../stores/home-message.store';
@@ -22,11 +23,12 @@ interface HomeModule {
 export class HomePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(HomeMessageService);
+  private readonly session = inject(SessionContext);
   protected readonly homeMessage = inject(HomeMessageStore).message;
   protected readonly firstName = inject(TeamCollaborationService).actor.name.split(' ')[0];
   protected readonly selectedModule = signal('');
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
-  protected readonly modules: readonly HomeModule[] = [
+  private readonly moduleCatalog: readonly HomeModule[] = [
     { id: 'municipes', label: 'Munícipes', icon: 'users', route: '/municipes' },
     { id: 'kanban', label: 'Tarefas', icon: 'kanban', route: '/kanban' },
     { id: 'solicitacoes', label: 'Solicitações', icon: 'clipboard', route: '/solicitacoes' },
@@ -39,10 +41,21 @@ export class HomePageComponent {
       icon: 'chart',
       route: '/relatorios/horas-trabalhadas',
     },
-    { id: 'configuracoes', label: 'Configurações', icon: 'settings' },
+    {
+      id: 'configuracoes',
+      label: 'Configurações',
+      icon: 'settings',
+      route: '/configuracoes/usuarios',
+    },
     { id: 'automacoes', label: 'Automações', icon: 'workflow', route: '/automacoes' },
     { id: 'arvore', label: 'Árvore', icon: 'tree', route: '/arvore' },
   ];
+  protected readonly modules = computed(() =>
+    this.moduleCatalog.filter(
+      (module) =>
+        module.id !== 'configuracoes' || this.session.profile()?.access?.canManageUsers === true,
+    ),
+  );
 
   constructor() {
     this.messages.load();

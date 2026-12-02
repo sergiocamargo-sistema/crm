@@ -1,0 +1,335 @@
+<div class="management-page layout-stack">
+  <header class="page-heading">
+    <a
+      class="icon-button"
+      routerLink="/"
+      aria-label="Voltar para o início"
+      title="Voltar para o início"
+      ><app-icon name="back"
+    /></a>
+    <h1 #title tabindex="-1">Usuários e permissões</h1>
+    @if (allowed()) {
+      <button
+        #create
+        type="button"
+        class="icon-button icon-button--primary create-button"
+        aria-label="Autorizar usuário"
+        title="Autorizar usuário"
+        aria-haspopup="dialog"
+        aria-controls="user-access-editor"
+        [disabled]="state.loading() || !!state.loadError() || state.saving()"
+        (click)="open(null, create)"
+      >
+        <app-icon name="plus" />
+      </button>
+    }
+  </header>
+  @if (!allowed()) {
+    <section class="directory layout-stack" aria-labelledby="user-access-denied-title">
+      <h2 id="user-access-denied-title">Acesso restrito</h2>
+      <p>Somente administradores com permissão para gerenciar usuários podem abrir esta página.</p>
+      <a class="button" routerLink="/">Voltar para o início</a>
+    </section>
+  } @else {
+    <section
+      class="directory layout-stack"
+      aria-label="Usuários do sistema"
+      [attr.aria-busy]="state.loading()"
+    >
+      <label
+        ><span class="form-label">Buscar usuário</span
+        ><input
+          type="search"
+          class="form-input"
+          [formField]="searchForm.text"
+          placeholder="Nome ou e-mail"
+      /></label>
+      <p class="muted" role="status" aria-atomic="true">
+        @if (state.loading()) {
+          Carregando usuários...
+        } @else if (!state.loadError()) {
+          {{ state.users().length }} de {{ state.total() }} usuários
+        }
+      </p>
+      @if (state.loadError()) {
+        <p class="form-error" role="alert">{{ state.loadError() }}</p>
+        <button type="button" class="text-button" (click)="reload()">Tentar novamente</button>
+      } @else if (!state.loading()) {
+        <ul class="users" aria-label="Usuários encontrados">
+          @for (user of state.users(); track user.id) {
+            <li class="user-row">
+              <div class="user-copy">
+                <strong>{{ user.name }}</strong>
+                <span class="muted">{{ user.email }}</span>
+                <span class="user-meta"
+                  >{{ roleName(user.role) }} · {{ user.active ? 'Ativo' : 'Desativado' }} ·
+                  {{ user.status === 'pending' ? 'Aguardando primeiro login' : 'Conta vinculada' }}
+                  @if (user.uid === state.actorId()) {
+                    · Você
+                  }
+                </span>
+                <span class="muted">{{
+                  user.permissions === null ? 'Permissões do perfil' : 'Permissões personalizadas'
+                }}</span>
+              </div>
+              <button
+                #edit
+                type="button"
+                class="text-button"
+                aria-haspopup="dialog"
+                aria-controls="user-access-editor"
+                [attr.aria-label]="'Editar acesso de ' + user.name"
+                [disabled]="state.saving()"
+                (click)="open(user, edit)"
+              >
+                Editar acesso
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">
+              {{
+                state.search().text.trim()
+                  ? 'Nenhum usuário corresponde à busca.'
+                  : 'Nenhum usuário cadastrado.'
+              }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+    <section class="directory layout-stack" aria-labelledby="access-history-title">
+      <h2 id="access-history-title">Histórico de alterações</h2>
+      <p class="muted">Últimas alterações de usuários e permissões.</p>
+      <ol class="history">
+        @for (event of state.history(); track event.id) {
+          <li class="history-event layout-stack">
+            <div>
+              <strong>{{ event.after.name }}</strong>
+              <p class="muted">
+                {{ event.actorName }} ·
+                <time [attr.datetime]="event.occurredAt">{{
+                  event.occurredAt | date: 'dd/MM/yyyy HH:mm' : '-0300'
+                }}</time>
+              </p>
+            </div>
+            <p>{{ historyDescription(event) }}</p>
+            <details>
+              <summary>Ver alterações</summary>
+              <div class="history-comparison">
+                @if (event.before; as before) {
+                  <div>
+                    <strong>Antes</strong>
+                    <p>
+                      {{ before.name }} · {{ roleName(before.role) }} ·
+                      {{ before.active ? 'Ativo' : 'Desativado' }}
+                    </p>
+                    <p class="muted">{{ permissionSummary(before.permissions) }}</p>
+                  </div>
+                }
+                <div>
+                  <strong>Depois</strong>
+                  <p>
+                    {{ event.after.name }} · {{ roleName(event.after.role) }} ·
+                    {{ event.after.active ? 'Ativo' : 'Desativado' }}
+                  </p>
+                  <p class="muted">{{ permissionSummary(event.after.permissions) }}</p>
+                </div>
+              </div>
+            </details>
+          </li>
+        } @empty {
+          <li class="muted">Nenhuma alteração registrada.</li>
+        }
+      </ol>
+    </section>
+  }
+</div>
+
+<app-management-dialog
+  #editorDialog
+  dialogId="user-access-editor"
+  [heading]="dialogTitle()"
+  [busy]="state.saving() || refreshing()"
+  [fallbackFocus]="title"
+  [initialFocus]="confirming() ? '[data-dialog-cancel]' : '[data-dialog-first]'"
+  (closed)="onEditorClosed()"
+>
+  <form novalidate (submit)="save($event)" [attr.aria-busy]="state.saving() || refreshing()">
+    <div class="dialog__body layout-stack">
+      @if (confirming()) {
+        <p>
+          Confirmar a alteração de acesso de <strong>{{ draft().name }}</strong>?
+        </p>
+        @if (!draft().active) {
+          <p>Esta conta ficará sem acesso ao sistema.</p>
+        }
+        @if (removedPermissions().length) {
+          <p>Permissões que serão removidas:</p>
+          <ul>
+            @for (permission of removedPermissions(); track permission) {
+              <li>{{ permissionName(permission) }}</li>
+            }
+          </ul>
+        }
+        <p class="muted">O histórico e os registros existentes serão preservados.</p>
+      } @else {
+        <label
+          ><span class="form-label">Nome</span
+          ><input
+            #nameInput
+            data-dialog-first
+            class="form-input"
+            autocomplete="name"
+            [formField]="editorForm.name"
+            [attr.aria-describedby]="nameError() ? 'access-name-error' : null"
+        /></label>
+        @if (nameError()) {
+          <p id="access-name-error" class="form-error">Informe um nome com até 120 caracteres.</p>
+        }
+        <label
+          ><span class="form-label">E-mail da conta Google</span
+          ><input
+            #emailInput
+            type="email"
+            class="form-input"
+            autocomplete="email"
+            [formField]="editorForm.email"
+            [attr.aria-describedby]="emailError() ? 'access-email-error' : 'access-email-hint'"
+        /></label>
+        @if (emailError()) {
+          <p id="access-email-error" class="form-error">
+            Informe um e-mail válido com até 254 caracteres.
+          </p>
+        }
+        <p id="access-email-hint" class="muted">
+          {{
+            editing()
+              ? 'O e-mail identifica a conta autorizada e não pode ser alterado aqui.'
+              : 'O acesso será vinculado a essa conta no primeiro login Google. Nenhum convite por e-mail será enviado.'
+          }}
+        </p>
+        <label
+          ><span class="form-label">Perfil</span
+          ><select class="form-select" [formField]="editorForm.role" (change)="changeRole()">
+            @for (role of state.roles(); track role.id) {
+              <option [value]="role.id">{{ role.name }}</option>
+            }
+          </select></label
+        >
+        @for (role of state.roles(); track role.id) {
+          @if (role.id === draft().role) {
+            <p class="muted">{{ role.description }}</p>
+          }
+        }
+        <app-checkbox-option
+          [checked]="draft().active"
+          [disabled]="state.saving() || refreshing() || ownUser()"
+          (checkedChange)="setActive($event)"
+          ><span>Acesso ativo</span></app-checkbox-option
+        >
+        @if (ownUser()) {
+          <p class="muted">
+            Peça a outro administrador para alterar seu perfil ou desativar seu acesso.
+          </p>
+        }
+        <fieldset class="permission-mode">
+          <legend class="form-label">Permissões</legend>
+          <label
+            ><input type="radio" value="profile" [formField]="editorForm.mode" /> Usar permissões do
+            perfil</label
+          >
+          <label
+            ><input
+              type="radio"
+              value="custom"
+              [formField]="editorForm.mode"
+              (change)="useCustomPermissions()"
+            />
+            Personalizar permissões</label
+          >
+        </fieldset>
+        <div role="group" aria-label="Permissões do usuário" class="permission-list">
+          @for (permission of state.permissions(); track permission.id) {
+            <app-checkbox-option
+              [checked]="selectedPermissions().includes(permission.id)"
+              [disabled]="
+                draft().mode === 'profile' ||
+                state.saving() ||
+                refreshing() ||
+                (permission.adminOnly &&
+                  draft().role !== 'admin' &&
+                  !selectedPermissions().includes(permission.id)) ||
+                (ownUser() && permission.id === 'access.manage') ||
+                (permission.id === 'search.sync' &&
+                  !selectedPermissions().includes('records.read') &&
+                  !selectedPermissions().includes('search.sync'))
+              "
+              (checkedChange)="togglePermission(permission.id, $event)"
+            >
+              <span class="permission-copy"
+                ><strong>{{ permission.name }}</strong
+                ><span class="muted">{{ permission.description }}</span>
+                @if (permission.adminOnly) {
+                  <span class="muted">Exclusiva de administradores</span>
+                }
+              </span>
+            </app-checkbox-option>
+          }
+        </div>
+      }
+      @if (state.actionError()) {
+        <p class="form-error" role="alert">{{ state.actionError() }}</p>
+      }
+      @if (state.conflict()) {
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="refreshing()"
+          (click)="refreshDraft()"
+        >
+          {{ refreshing() ? 'Recarregando...' : 'Recarregar dados atuais e preservar rascunho' }}
+        </button>
+      }
+      <p class="muted" role="status" aria-atomic="true">{{ status() }}</p>
+    </div>
+    <div class="dialog__footer">
+      @if (confirming()) {
+        <button
+          data-dialog-cancel
+          type="button"
+          class="button"
+          [disabled]="state.saving()"
+          (click)="backToEdit()"
+        >
+          Voltar
+        </button>
+      } @else {
+        <button
+          data-dialog-cancel
+          type="button"
+          class="button"
+          [disabled]="state.saving() || refreshing()"
+          (click)="close()"
+        >
+          Cancelar
+        </button>
+      }
+      <button
+        type="submit"
+        class="button button--primary"
+        [disabled]="state.saving() || refreshing() || state.conflict() || state.forbidden()"
+      >
+        {{
+          state.saving() ? 'Salvando...' : confirming() ? 'Confirmar alteração' : 'Salvar acesso'
+        }}
+      </button>
+    </div>
+  </form>
+</app-management-dialog>
+
+<app-toast
+  [message]="toastMessage()"
+  tone="success"
+  [returnFocus]="title"
+  (dismissed)="toastMessage.set('')"
+/>

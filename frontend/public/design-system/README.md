@@ -51,7 +51,7 @@ Não combinar `--compact` com `--with-count` ou `--floating`. Não combinar core
 
 `.icon-toolbar` organiza grupos com espaçamento de 4 px. `.icon-toolbar--badged` reserva 20 px entre controles e 8 px de espaço vertical para os contadores, sem alterar os botões. `.icon-button__badge` posiciona o contador no canto superior direito. Contadores não redefinem a geometria ou a cor do botão.
 
-Contadores de solicitações usam `icon-button__badge--danger` para pendentes e `icon-button__badge--success` para finalizadas. Quando houver os dois no mesmo botão, aplicar também `icon-button__badge--lower` ao segundo contador, colocando-o no canto inferior direito. O rótulo acessível e o `title` devem informar os dois números e seus estados por extenso; os números visuais usam `aria-hidden="true"` para evitar repetição. Interações e agendamentos usam o contador azul padrão. Manter inclusive os valores zero.
+Contadores de solicitações usam `icon-button__badge--danger` para pendentes e `icon-button__badge--success` para finalizadas. Quando houver os dois no mesmo botão, aplicar também `icon-button__badge--lower` ao segundo contador, colocando-o no canto inferior direito. O rótulo acessível e o `title` devem informar os dois números e seus estados por extenso; os números visuais usam `aria-hidden="true"` para evitar repetição. Na solicitação, tarefas reutilizam os dois contadores: pendentes em vermelho e concluídas em verde. Comentários, anexos, interações e agendamentos usam o contador azul padrão. Manter inclusive os valores zero.
 
 ```html
 <a
@@ -95,6 +95,18 @@ Margens continuam apropriadas para centralização (`margin-inline: auto`) e aju
   <div class="detail-columns">...</div>
 </div>
 ```
+
+## Toasts e modais
+
+Preferência do usuário registrada em 30/11/2026: a comunicação deve usar preferencialmente toasts e modais. Usar toast para confirmar ações e avisos breves, e modal para decisões, confirmações e correções que exigem interação. Erros de campo continuam associados ao campo; erros de gravação permanecem no modal com o rascunho preservado.
+
+O componente Angular único é `shared/components/toast/ToastComponent`, com `message`, `tone` (`info`, `success`, `error`), `returnFocus` opcional e evento `dismissed`. O toast desaparece automaticamente após **5 segundos**; o botão de fechar permite dispensá-lo antes. `durationMs` tem padrão `5000` e `0` desativa o prazo. Fornecer um destino de foco válido em `returnFocus` para o fechamento por teclado.
+
+O temporizador é único no componente compartilhado. Cada novo aviso reinicia a contagem; para texto repetido, incrementar o input `messageId` a cada ocorrência. Pausar durante hover ou foco dentro do aviso e retomar com o prazo completo ao sair. Limpar o temporizador ao trocar a mensagem, fechar ou destruir o componente; não replicar essa lógica nas telas. A tela limpa a mensagem ao receber `dismissed`, emitido tanto pelo botão quanto ao terminar o prazo. A região de status continua anunciando mudanças sem roubar foco.
+
+`.toast-region` posiciona o aviso no rodapé, respeitando a área segura do celular; `.toast`, `.toast__icon`, `.toast--success` e `.toast--error` implementam a aparência compartilhada com os tokens existentes. O botão Fechar aviso reutiliza `.icon-button`. Não duplicar essa base em SCSS de telas. Manter a região `role="status"` montada para anunciar mudanças sem roubar foco. O [guia visual](index.html#comunicacao) mostra exemplos com a mesma base.
+
+Modais de gestão reutilizam `ManagementDialogComponent`: `close()` respeita o bloqueio de gravação; `closeAfterSuccess()` é exclusivo para operações já confirmadas e evita que um input `busy` ainda não renderizado bloqueie o fechamento.
 
 ## Regras para agentes e manutenção
 

@@ -78,11 +78,6 @@ export class RequestComposerComponent {
     validate(schema.title, ({ value }) =>
       !value().trim() ? { kind: 'required', message: 'Informe o título.' } : undefined,
     );
-    validate(schema.assigneeIds, ({ value }) =>
-      !value().length
-        ? { kind: 'required', message: 'Selecione pelo menos um responsável.' }
-        : undefined,
-    );
     validate(schema.dueAt, ({ value }) =>
       !Number.isFinite(Date.parse(value()))
         ? { kind: 'date', message: 'Informe um prazo válido.' }

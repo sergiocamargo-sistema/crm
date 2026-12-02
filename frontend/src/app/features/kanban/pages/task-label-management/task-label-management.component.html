@@ -104,36 +104,22 @@
   </section>
 </div>
 
-<dialog
+<app-management-dialog
   #editorDialog
-  id="task-label-editor"
-  class="dialog"
-  aria-labelledby="task-label-editor-title"
-  (cancel)="onCancel($event)"
-  (close)="restoreFocus()"
+  dialogId="task-label-editor"
+  [heading]="
+    editor().kind === 'create'
+      ? 'Cadastrar etiqueta'
+      : editor().kind === 'edit'
+        ? 'Editar etiqueta'
+        : 'Excluir etiqueta'
+  "
+  [busy]="state.saving()"
+  [initialFocus]="editor().kind === 'remove' ? '[data-dialog-cancel]' : '[data-dialog-first]'"
+  [fallbackFocus]="title"
 >
   @let action = editor();
   <form novalidate (submit)="save($event)" [attr.aria-busy]="state.saving()">
-    <div class="dialog__header">
-      <h2 id="task-label-editor-title">
-        {{
-          action.kind === 'create'
-            ? 'Cadastrar etiqueta'
-            : action.kind === 'edit'
-              ? 'Editar etiqueta'
-              : 'Excluir etiqueta'
-        }}
-      </h2>
-      <button
-        type="button"
-        class="icon-button"
-        aria-label="Fechar"
-        [disabled]="state.saving()"
-        (click)="close()"
-      >
-        <app-icon name="close" />
-      </button>
-    </div>
     <div class="dialog__body layout-stack">
       @if (action.kind === 'remove') {
         <p>
@@ -149,6 +135,7 @@
           <span class="form-label">Nome</span>
           <input
             #editorName
+            data-dialog-first
             class="form-input"
             [formField]="editorForm.name"
             [attr.aria-describedby]="showNameError() ? 'label-name-error' : null"
@@ -181,7 +168,7 @@
     </div>
     <div class="dialog__footer">
       <button
-        #cancelButton
+        data-dialog-cancel
         type="button"
         class="button"
         [disabled]="state.saving()"
@@ -204,4 +191,4 @@
       }
     </div>
   </form>
-</dialog>
+</app-management-dialog>

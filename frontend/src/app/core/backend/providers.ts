@@ -17,6 +17,7 @@ import { WORKSPACE_SYNC_REPOSITORY } from '../repositories/workspace-sync.reposi
 import { FILES_REPOSITORY } from '../repositories/files.repository';
 import { NOTIFICATIONS_REPOSITORY } from '../repositories/notifications.repository';
 import { CachedCitizenSearch } from './citizen-search-cache';
+import { USER_MANAGEMENT_REPOSITORY } from '../../features/settings/repositories/user-management.repository';
 
 function apiRepository(): AsyncRepository<BackendApi> {
   const client = inject(ApiClient);
@@ -33,6 +34,7 @@ function apiRepository(): AsyncRepository<BackendApi> {
 }
 /** A aplicação escolhe os contratos aqui; nenhum componente conhece o provedor do banco. */
 export const BACKEND_PROVIDERS: Provider[] = [
+  { provide: USER_MANAGEMENT_REPOSITORY, useFactory: apiRepository },
   {
     provide: WORKSPACE_SYNC_REPOSITORY,
     useFactory: () => {

@@ -7,16 +7,13 @@ import type {
 import { createCrmEngine } from '../../../src/app/domain/crm-engine';
 import { LabelPrintEngine } from '../../../src/app/domain/label-print';
 import { referralBranch } from '../../../src/app/domain/referral-tree';
-import {
-  userMentionPattern,
-  type MentionNotification,
-} from '../../../src/app/core/models/collaboration';
-import type { TeamContext } from '../../../src/app/domain/team-context';
+import type { MentionNotification } from '../../../src/app/core/models/collaboration';
+import { workspaceTeam } from './workspace-team';
 import {
   labelFormatError,
   labelTemplateError,
 } from '../../../src/app/features/labels/models/label-layout';
-import type { DocumentDatabase } from '../ports/document-database';
+import type { DatabaseReader, DocumentDatabase } from '../ports/document-database';
 import { validateAccess, type MemberAccess, type RequestContext } from './access';
 import { WorkspaceRepository } from './workspace-repository';
 import { ApplicationError, RevisionConflict } from './error';
@@ -24,18 +21,26 @@ import { SearchCache, matchesSearch } from './search-cache';
 import { attachmentType } from '../../../src/app/features/requests/models/attachment-files';
 import type { FilesService } from './files';
 import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
+import { UserManagement } from './user-management';
+import { validateBusinessInput } from './business-input';
 
 export const isQuery = (operation: BackendOperation): boolean =>
   /^(load|list|prepare|search|sync)/u.test(operation);
 export class Dispatcher {
   private readonly workspaces: WorkspaceRepository;
   private readonly search: SearchCache;
+  private readonly userManagement: UserManagement;
   constructor(
     private readonly database: DocumentDatabase,
     private readonly files: FilesService,
+    private readonly validateAdditionalAccess?: (
+      reader: DatabaseReader,
+      context: RequestContext,
+    ) => Promise<void>,
   ) {
     this.workspaces = new WorkspaceRepository(database);
     this.search = new SearchCache(database);
+    this.userManagement = new UserManagement(database);
   }
 
   async execute(context: RequestContext, invocation: ApiInvocation): Promise<ApiResult<unknown>> {
@@ -50,6 +55,10 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     validateBusinessInput(args);
+    if (operation === 'loadUserManagement')
+      return { result: await this.userManagement.load(context, args[0]), revision: 0 };
+    if (operation === 'saveUserAccess')
+      return { result: await this.userManagement.save(context, ...args, requestId), revision: 0 };
     if (operation === 'loadWorkspaceVersion')
       return {
         result: (await this.database.get('crmMeta', 'head')) ?? {
@@ -59,7 +68,10 @@ export class Dispatcher {
         revision: 0,
       };
     if (operation === 'loadTeam')
-      return { result: { actor: context.actor, users: context.users }, revision: 0 };
+      return {
+        result: { actor: context.actor, users: context.users, access: context.access },
+        revision: 0,
+      };
     if (operation === 'loadHomeMessage') return { result: '', revision: 0 };
     if (operation === 'loadNotifications') {
       const items = await this.database.find<MentionNotification>('crmNotifications', {
@@ -116,8 +128,17 @@ export class Dispatcher {
     const fingerprint = createHash('sha256')
       .update(JSON.stringify({ operation, args }))
       .digest('hex');
+    const validateAdditionalAccess = this.validateAdditionalAccess;
+    const validateTransaction = validateAdditionalAccess
+      ? (reader: DatabaseReader) => validateAdditionalAccess(reader, context)
+      : undefined;
     if (!isQuery(operation)) {
-      const previous = await this.workspaces.receipt(context, requestId, fingerprint);
+      const previous = await this.workspaces.receipt(
+        context,
+        requestId,
+        fingerprint,
+        validateTransaction,
+      );
       if (previous) return { ...previous, result: await this.files.hydrate(previous.result) };
     }
     const fileLinks = isQuery(operation) ? [] : await this.files.authorizeReferences(context, args);
@@ -138,45 +159,7 @@ export class Dispatcher {
         return { result: await this.search.sync(snapshot, ...args), revision: snapshot.revision };
       const state = structuredClone(snapshot.state);
       const notifications: MentionNotification[] = [];
-      const team: TeamContext = {
-        actor: context.actor,
-        users: context.users,
-        validateAssignees: (ids) => {
-          const unique = [...new Set(ids)];
-          if (!unique.length || unique.some((id) => !context.users.some((user) => user.id === id)))
-            throw new Error('Selecione pelo menos um responsável da equipe.');
-          return unique;
-        },
-        notifyMentions: (previousText, text, record) => {
-          const handles = (value: string): Set<string> =>
-            new Set(
-              [
-                ...value
-                  .replace(
-                    /https?:\/\/\S+|\/(?:municipes|solicitacoes|interacoes|conversas|agendamentos)\/\S+|\/kanban\?\S+/giu,
-                    ' ',
-                  )
-                  .matchAll(userMentionPattern()),
-              ].map((match) => match[1]!.toLowerCase()),
-            );
-          const old = handles(previousText);
-          const current = handles(text);
-          context.users
-            .filter((user) => current.has(user.handle) && !old.has(user.handle))
-            .forEach((user) =>
-              notifications.push({
-                id: randomUUID(),
-                recipientId: user.id,
-                actor: context.actor.name,
-                taskId: record.taskId,
-                taskTitle: record.taskTitle,
-                commentId: record.commentId ?? null,
-                createdAt: new Date().toISOString(),
-                readAt: null,
-              }),
-            );
-        },
-      };
+      const team = workspaceTeam(context, notifications);
       const engine = createCrmEngine(state.crm, team);
       if (
         operation === 'addCategory' &&
@@ -250,6 +233,7 @@ export class Dispatcher {
           result,
           notifications,
           fileLinks.filter(({ id }) => linkedIds.has(id)),
+          validateTransaction,
         );
         return { ...committed, result: await this.files.hydrate(committed.result) };
       } catch (error) {
@@ -269,35 +253,4 @@ export class Dispatcher {
     } while (page);
     return records;
   }
-}
-
-function validateBusinessInput(value: unknown, key = '', depth = 0): void {
-  if (depth > 30)
-    throw new ApplicationError(400, 'INVALID_INPUT', 'O conteúdo informado é profundo demais.');
-  if (typeof value === 'string') {
-    const limit =
-      key === 'name'
-        ? 200
-        : key === 'title'
-          ? 120
-          : ['text', 'description', 'observations'].includes(key)
-            ? 5000
-            : 20_000;
-    if (value.length > limit)
-      throw new ApplicationError(
-        400,
-        'INVALID_INPUT',
-        `O campo ${key || 'texto'} excede o limite permitido.`,
-      );
-    if (['title', 'name'].includes(key) && !value.trim())
-      throw new ApplicationError(400, 'INVALID_INPUT', 'Informe o nome ou título.');
-    if (['occurredAt', 'createdAt'].includes(key) && !Number.isFinite(Date.parse(value)))
-      throw new ApplicationError(400, 'INVALID_DATE', 'Informe uma data válida.');
-  } else if (Array.isArray(value)) {
-    if (value.length > 10_000)
-      throw new ApplicationError(413, 'TOO_MANY_ITEMS', 'Divida esta operação em lotes menores.');
-    value.forEach((item) => validateBusinessInput(item, key, depth + 1));
-  } else if (value && typeof value === 'object')
-    for (const [field, item] of Object.entries(value))
-      validateBusinessInput(item, field, depth + 1);
 }

@@ -1,0 +1,21 @@
+<div class="toast-region" role="status" aria-atomic="true">
+  @if (message()) {
+    <div
+      class="toast"
+      [class.toast--error]="tone() === 'error'"
+      [class.toast--success]="tone() === 'success'"
+      (mouseenter)="setHovered(true)"
+      (mouseleave)="setHovered(false)"
+      (focusin)="onFocusIn()"
+      (focusout)="onFocusOut($event)"
+    >
+      <span class="toast__icon">
+        <app-icon [name]="tone() === 'error' ? 'help' : 'circleCheck'" />
+      </span>
+      <p>{{ message() }}</p>
+      <button type="button" class="icon-button" (click)="dismiss()" aria-label="Fechar aviso">
+        <app-icon name="close" />
+      </button>
+    </div>
+  }
+</div>

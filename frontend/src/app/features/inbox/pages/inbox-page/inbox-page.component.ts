@@ -2,7 +2,6 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -20,6 +19,7 @@ import { AppHeaderComponent } from '../../../../layout/app-header/app-header.com
 import { InboxSummaryComponent } from '../../components/inbox-summary/inbox-summary.component';
 import { SidebarComponent } from '../../../../layout/sidebar/sidebar.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { CitizenContextComponent } from '../../components/citizen-context/citizen-context.component';
 import { ConversationListComponent } from '../../components/conversation-list/conversation-list.component';
 import { ConversationPanelComponent } from '../../components/conversation-panel/conversation-panel.component';
@@ -45,6 +45,7 @@ const TITLES: Record<DialogType, string> = {
     InboxSummaryComponent,
     SidebarComponent,
     IconComponent,
+    ToastComponent,
     CitizenContextComponent,
     ConversationListComponent,
     ConversationPanelComponent,
@@ -57,7 +58,6 @@ const TITLES: Record<DialogType, string> = {
 export class InboxPageComponent {
   protected readonly inbox = inject(InboxService);
   private readonly injector = inject(Injector);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly mobileConversationOpen = signal(false);
   protected readonly dialogType = signal<DialogType | null>(null);
   protected readonly dialogTitle = computed(() => {
@@ -65,6 +65,7 @@ export class InboxPageComponent {
     return type ? TITLES[type] : 'Atendimento';
   });
   protected readonly toast = signal('');
+  protected readonly toastId = signal(0);
   protected readonly toastTone = signal<'info' | 'error'>('info');
   protected readonly composerRevision = signal(0);
   protected readonly selectedAttachment = signal<MessageAttachment | null>(null);
@@ -77,11 +78,6 @@ export class InboxPageComponent {
   private readonly navigationDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('navigationDialog');
   private readonly staffSelect = viewChild<ElementRef<HTMLSelectElement>>('staffSelect');
-  private toastTimer: ReturnType<typeof setTimeout> | undefined;
-
-  constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.toastTimer));
-  }
 
   protected draftFor(id: string): ComposerDraft {
     return this.drafts.get(id) ?? EMPTY_DRAFT;
@@ -219,9 +215,8 @@ export class InboxPageComponent {
     }
   }
   private notify(message: string, tone: 'info' | 'error' = 'info'): void {
-    clearTimeout(this.toastTimer);
     this.toastTone.set(tone);
     this.toast.set(message);
-    this.toastTimer = setTimeout(() => this.toast.set(''), 5000);
+    this.toastId.update((value) => value + 1);
   }
 }

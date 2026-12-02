@@ -37,15 +37,13 @@
     />
     <div class="label-options">
       @for (label of options(); track label.id) {
-        <label class="label-option">
-          <input
-            type="checkbox"
-            [checked]="selectedIds().has(label.id)"
-            [disabled]="disabled()"
-            (change)="toggle(label.id, $event)"
-          />
+        <app-checkbox-option
+          [checked]="selectedIds().has(label.id)"
+          [disabled]="disabled()"
+          (checkedChange)="toggle(label.id, $event)"
+        >
           <app-task-label-chip [label]="label" />
-        </label>
+        </app-checkbox-option>
       } @empty {
         <p class="empty-labels" role="status">Nenhuma etiqueta encontrada.</p>
       }

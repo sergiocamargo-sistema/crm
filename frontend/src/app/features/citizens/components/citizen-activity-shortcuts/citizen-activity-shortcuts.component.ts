@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal } from '@angular/core';
-import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import {
+  ActivityShortcutsComponent,
+  type ActivityShortcut,
+} from '../../../../shared/components/activity-shortcuts/activity-shortcuts.component';
 import type { CitizenDetail } from '../../models/citizen-detail';
 import { RouterLink } from '@angular/router';
 import { interactionDetailRoute } from '../../../activities/models/activity-detail';
 
-type ActivitySection = 'requests' | 'interactions' | 'conversations' | 'appointments';
-
 @Component({
-  imports: [DatePipe, IconComponent, RouterLink],
+  imports: [DatePipe, ActivityShortcutsComponent, RouterLink],
   selector: 'app-citizen-activity-shortcuts',
   styleUrl: './citizen-activity-shortcuts.component.scss',
   templateUrl: './citizen-activity-shortcuts.component.html',
@@ -21,7 +22,7 @@ export class CitizenActivityShortcutsComponent {
   );
   protected readonly selected = linkedSignal({
     source: () => this.citizen().id,
-    computation: (): ActivitySection | null => null,
+    computation: (): string | null => null,
   });
   protected readonly pendingRequests = computed(
     () => this.citizen().requests.filter((request) => request.status === 'pending').length,
@@ -29,12 +30,33 @@ export class CitizenActivityShortcutsComponent {
   protected readonly completedRequests = computed(
     () => this.citizen().requests.filter((request) => request.status === 'completed').length,
   );
-  protected readonly requestsLabel = computed(
-    () =>
-      `Solicitações: ${this.pendingRequests()} pendentes e ${this.completedRequests()} finalizadas`,
-  );
-
-  protected toggle(section: ActivitySection): void {
-    this.selected.update((current) => (current === section ? null : section));
-  }
+  protected readonly shortcuts = computed<readonly ActivityShortcut[]>(() => [
+    {
+      id: 'requests',
+      icon: 'clipboard',
+      label: `Solicitações: ${this.pendingRequests()} pendentes e ${this.completedRequests()} finalizadas`,
+      badges: [
+        { count: this.pendingRequests(), tone: 'danger' },
+        { count: this.completedRequests(), tone: 'success' },
+      ],
+    },
+    {
+      id: 'interactions',
+      icon: 'history',
+      label: `Interações: ${this.citizen().interactions.length}`,
+      badges: [{ count: this.citizen().interactions.length }],
+    },
+    {
+      id: 'conversations',
+      icon: 'message',
+      label: `Conversas: ${this.conversations().length}`,
+      badges: [{ count: this.conversations().length }],
+    },
+    {
+      id: 'appointments',
+      icon: 'calendar',
+      label: `Agendamentos: ${this.citizen().appointments.length}`,
+      badges: [{ count: this.citizen().appointments.length }],
+    },
+  ]);
 }

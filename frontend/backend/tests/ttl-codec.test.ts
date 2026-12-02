@@ -9,7 +9,7 @@ test('TTL usa timestamp no Firestore e mant√©m ISO nos contratos e backups port√
     createdAt: '2026-11-27T12:00:00.000Z',
     count: 1,
   };
-  for (const collection of ['crmRateLimits', 'crmSecurityAudit']) {
+  for (const collection of ['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory']) {
     const stored = encodeDocument(collection, value);
     assert.ok(stored['expiresAt'] instanceof Timestamp);
     assert.deepEqual(decodeDocument(collection, stored), value);

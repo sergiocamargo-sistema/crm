@@ -1,0 +1,279 @@
+import { DatePipe } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { disabled, email, form, FormField, maxLength, required } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
+import { SessionContext } from '../../../../core/backend/session-context';
+import type {
+  AccessPermission,
+  AccessRole,
+  UserAccessDraft,
+  UserAccessHistory,
+  UserAccessRecord,
+} from '../../../../domain/contracts/user-management';
+import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
+import { ToastComponent } from '../../../../shared/components/toast/toast.component';
+import { UserManagementService } from '../../services/user-management.service';
+
+interface EditorDraft {
+  name: string;
+  email: string;
+  role: AccessRole;
+  active: boolean;
+  mode: 'profile' | 'custom';
+  permissions: readonly AccessPermission[];
+}
+const emptyEditorDraft = (): EditorDraft => ({
+  name: '',
+  email: '',
+  role: 'member',
+  active: true,
+  mode: 'profile',
+  permissions: [],
+});
+@Component({
+  selector: 'app-user-management',
+  imports: [
+    DatePipe,
+    RouterLink,
+    FormField,
+    IconComponent,
+    ManagementDialogComponent,
+    CheckboxOptionComponent,
+    ToastComponent,
+  ],
+  templateUrl: './user-management.component.html',
+  styleUrl: './user-management.component.scss',
+})
+export class UserManagementComponent {
+  private readonly service = inject(UserManagementService);
+  private readonly session = inject(SessionContext);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly state = this.service.store;
+  protected readonly allowed = computed(
+    () => this.session.profile()?.access?.canManageUsers === true && !this.state.forbidden(),
+  );
+  protected readonly searchForm = form(this.state.search);
+  protected readonly editing = signal<UserAccessRecord | null>(null);
+  protected readonly draft = signal<EditorDraft>(emptyEditorDraft());
+  protected readonly confirming = signal(false);
+  protected readonly attempted = signal(false);
+  protected readonly refreshing = signal(false);
+  protected readonly status = signal('');
+  protected readonly toastMessage = signal('');
+  protected readonly ownUser = computed(() => this.editing()?.uid === this.state.actorId());
+  protected readonly editorForm = form(this.draft, (schema) => {
+    required(schema.name);
+    maxLength(schema.name, 120);
+    required(schema.email);
+    email(schema.email);
+    maxLength(schema.email, 254);
+    required(schema.role);
+    disabled(schema.name, () => this.state.saving() || this.refreshing());
+    disabled(
+      schema.email,
+      () => this.state.saving() || this.refreshing() || this.editing() !== null,
+    );
+    disabled(schema.role, () => this.state.saving() || this.refreshing() || this.ownUser());
+    disabled(schema.mode, () => this.state.saving() || this.refreshing());
+  });
+  protected readonly nameError = computed(
+    () =>
+      this.editorForm.name().invalid() && (this.attempted() || this.editorForm.name().touched()),
+  );
+  protected readonly emailError = computed(
+    () =>
+      this.editorForm.email().invalid() && (this.attempted() || this.editorForm.email().touched()),
+  );
+  protected readonly selectedPermissions = computed(() =>
+    this.draft().mode === 'profile'
+      ? (this.state.roles().find((role) => role.id === this.draft().role)?.permissions ?? [])
+      : this.draft().permissions,
+  );
+  protected readonly removedPermissions = computed(() =>
+    (this.editing()?.effectivePermissions ?? []).filter(
+      (permission) => !this.selectedPermissions().includes(permission),
+    ),
+  );
+  protected readonly dialogTitle = computed(() =>
+    this.confirming()
+      ? 'Confirmar alteração de acesso'
+      : this.editing()
+        ? 'Editar usuário'
+        : 'Autorizar usuário',
+  );
+  private readonly dialog = viewChild<ManagementDialogComponent>('editorDialog');
+  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('title');
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
+
+  constructor() {
+    afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
+    effect(() => {
+      if (!this.allowed()) {
+        this.status.set('');
+        this.toastMessage.set('');
+        this.dialog()?.close();
+      }
+    });
+  }
+  protected reload(): void {
+    this.service.reload();
+  }
+  protected open(user: UserAccessRecord | null, trigger: HTMLElement): void {
+    if (this.state.saving()) return;
+    this.editing.set(user);
+    this.attempted.set(false);
+    this.confirming.set(false);
+    this.status.set('');
+    this.toastMessage.set('');
+    this.service.clearActionError();
+    this.editorForm().reset({
+      name: user?.name ?? '',
+      email: user?.email ?? '',
+      role: user?.role ?? 'member',
+      active: user?.active ?? true,
+      mode: user?.permissions === null || !user ? 'profile' : 'custom',
+      permissions: [...(user?.permissions ?? user?.effectivePermissions ?? [])],
+    });
+    this.dialog()?.open(trigger);
+  }
+  protected close(): void {
+    this.dialog()?.close();
+  }
+  protected onEditorClosed(): void {
+    this.editing.set(null);
+    this.editorForm().reset(emptyEditorDraft());
+    this.confirming.set(false);
+    this.attempted.set(false);
+    this.status.set('');
+    this.service.clearActionError();
+  }
+  protected backToEdit(): void {
+    this.confirming.set(false);
+    this.dialog()?.focusInitial();
+  }
+  protected setActive(active: boolean): void {
+    this.draft.update((draft) => ({ ...draft, active }));
+  }
+  protected togglePermission(permission: AccessPermission, checked: boolean): void {
+    this.draft.update((draft) => {
+      const permissions = checked
+        ? [...new Set([...draft.permissions, permission])]
+        : draft.permissions.filter((value) => value !== permission);
+      return {
+        ...draft,
+        permissions: permissions.includes('records.read')
+          ? permissions
+          : permissions.filter((value) => value !== 'search.sync'),
+      };
+    });
+  }
+  protected changeRole(): void {
+    if (this.draft().role === 'member')
+      this.draft.update((draft) => ({
+        ...draft,
+        permissions: draft.permissions.filter(
+          (permission) =>
+            !this.state.permissions().find((option) => option.id === permission)?.adminOnly,
+        ),
+      }));
+  }
+  protected useCustomPermissions(): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      permissions: [
+        ...(this.state.roles().find((role) => role.id === draft.role)?.permissions ?? []),
+      ],
+    }));
+  }
+  protected permissionName(permission: AccessPermission): string {
+    return this.state.permissions().find((option) => option.id === permission)?.name ?? permission;
+  }
+  protected roleName(role: AccessRole): string {
+    return this.state.roles().find((option) => option.id === role)?.name ?? role;
+  }
+  protected historyDescription(event: UserAccessHistory): string {
+    const changes: string[] = [];
+    if (!event.before) return 'Acesso autorizado';
+    if (event.before.name !== event.after.name) changes.push('Nome atualizado');
+    if (event.before.active !== event.after.active)
+      changes.push(event.after.active ? 'Acesso ativado' : 'Acesso desativado');
+    if (event.before.role !== event.after.role)
+      changes.push(
+        `Perfil: ${this.roleName(event.before.role)} → ${this.roleName(event.after.role)}`,
+      );
+    if (JSON.stringify(event.before.permissions) !== JSON.stringify(event.after.permissions))
+      changes.push('Permissões atualizadas');
+    return changes.join(' · ') || 'Acesso atualizado';
+  }
+  protected permissionSummary(permissions: readonly AccessPermission[] | null): string {
+    return permissions === null
+      ? 'Padrão do perfil'
+      : permissions.length
+        ? permissions.map((permission) => this.permissionName(permission)).join(', ')
+        : 'Nenhuma permissão';
+  }
+  protected async refreshDraft(): Promise<void> {
+    const current = this.editing();
+    if (!current || this.refreshing()) return;
+    this.refreshing.set(true);
+    const latest = await this.service.latest(current.id, current.email);
+    if (!this.destroyRef.destroyed && latest) {
+      this.editing.set(latest);
+      this.status.set(
+        'Dados atuais recarregados. Seu rascunho foi preservado; revise antes de salvar.',
+      );
+    }
+    if (!this.destroyRef.destroyed) this.refreshing.set(false);
+  }
+  protected async save(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    if (this.state.saving() || this.refreshing() || this.state.conflict()) return;
+    this.attempted.set(true);
+    if (this.editorForm().invalid()) {
+      (this.editorForm.name().invalid()
+        ? this.nameInput()
+        : this.emailInput()
+      )?.nativeElement.focus();
+      return;
+    }
+    if (
+      !this.confirming() &&
+      this.editing()?.active &&
+      (!this.draft().active || this.removedPermissions().length > 0)
+    ) {
+      this.confirming.set(true);
+      this.dialog()?.focusInitial();
+      return;
+    }
+    const editing = this.editing();
+    const draft = this.draft();
+    const command: UserAccessDraft = {
+      name: draft.name,
+      email: draft.email,
+      role: draft.role,
+      active: draft.active,
+      permissions: draft.mode === 'profile' ? null : draft.permissions,
+    };
+    const saved = await this.service.save(editing?.id ?? null, editing?.version ?? null, command);
+    if (this.destroyRef.destroyed || !saved) return;
+    this.dialog()?.closeAfterSuccess();
+    this.toastMessage.set(
+      editing
+        ? `Acesso de ${saved.name} atualizado com sucesso.`
+        : `${saved.name} cadastrado com sucesso.`,
+    );
+  }
+}

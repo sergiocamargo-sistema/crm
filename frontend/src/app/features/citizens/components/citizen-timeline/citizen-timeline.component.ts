@@ -54,6 +54,7 @@ export class CitizenTimelineComponent {
   readonly contextKey = input('timeline');
   readonly allowReplies = input(false);
   readonly showCardFooter = input(true);
+  readonly title = input('Linha do tempo');
   readonly replyRequested = output<string>();
   readonly contactRequested = output<HTMLElement>();
   protected readonly expanded = linkedSignal({ source: this.contextKey, computation: () => false });
@@ -112,5 +113,9 @@ export class CitizenTimelineComponent {
 
   protected clearFilters(): void {
     this.filters.set(emptyFilters());
+  }
+
+  setExpanded(expanded: boolean): void {
+    this.expanded.set(expanded);
   }
 }

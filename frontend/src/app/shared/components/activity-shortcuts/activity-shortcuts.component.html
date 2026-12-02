@@ -1,0 +1,26 @@
+<div class="icon-toolbar icon-toolbar--badged" role="group" [attr.aria-label]="label()">
+  @for (item of items(); track item.id) {
+    <button
+      [id]="idPrefix() + '-' + item.id + '-trigger'"
+      type="button"
+      class="icon-button"
+      [attr.aria-label]="item.label"
+      [attr.title]="item.label"
+      [attr.aria-expanded]="selected() === item.id"
+      [attr.aria-controls]="panelId()"
+      (click)="toggle(item.id)"
+    >
+      <app-icon [name]="item.icon" />
+      @for (badge of item.badges; track $index; let index = $index) {
+        <span
+          class="icon-button__badge"
+          [class.icon-button__badge--danger]="badge.tone === 'danger'"
+          [class.icon-button__badge--success]="badge.tone === 'success'"
+          [class.icon-button__badge--lower]="index > 0"
+          aria-hidden="true"
+          >{{ badge.count }}</span
+        >
+      }
+    </button>
+  }
+</div>

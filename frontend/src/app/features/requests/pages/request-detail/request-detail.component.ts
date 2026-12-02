@@ -10,6 +10,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -26,6 +27,11 @@ import { RequestDetailService } from '../../services/request-detail.service';
 import { TeamCollaborationService } from '../../../../core/services/team-collaboration.service';
 import { taskStatusLabel } from '../../../../core/models/task';
 import { TaskLabelsComponent } from '../../../../shared/components/task-labels/task-labels.component';
+import {
+  ActivityShortcutsComponent,
+  type ActivityShortcut,
+} from '../../../../shared/components/activity-shortcuts/activity-shortcuts.component';
+import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 
 @Component({
   imports: [
@@ -39,6 +45,7 @@ import { TaskLabelsComponent } from '../../../../shared/components/task-labels/t
     RequestAttachmentsComponent,
     RequestAwarenessComponent,
     TaskLabelsComponent,
+    ActivityShortcutsComponent,
   ],
   selector: 'app-request-detail',
   styleUrl: './request-detail.component.scss',
@@ -56,9 +63,66 @@ export class RequestDetailComponent {
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('pageTitle');
   private readonly tasksHeading = viewChild<ElementRef<HTMLHeadingElement>>('tasksHeading');
   private readonly composer = viewChild(RequestComposerComponent);
+  private readonly timeline = viewChild(CitizenTimelineComponent);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   protected readonly requestState = this.service.observeRequest(this.id);
   protected readonly workspace = this.requestState.state;
+  protected readonly selectedActivity = linkedSignal({
+    source: this.id,
+    computation: (): string | null => null,
+  });
+  protected readonly interactions = computed(() =>
+    (this.workspace()?.timeline ?? []).filter(
+      (entry) =>
+        entry.type !== 'request' && INTERACTION_TYPES.some((type) => type.value === entry.type),
+    ),
+  );
+  protected readonly activityTimeline = computed(() => {
+    const timeline = this.workspace()?.timeline ?? [];
+    if (this.selectedActivity() === 'comments')
+      return timeline.filter((entry) => entry.type === 'comment');
+    if (this.selectedActivity() === 'interactions') return this.interactions();
+    return timeline;
+  });
+  protected readonly activityTitle = computed(() => {
+    if (this.selectedActivity() === 'comments') return 'Comentários';
+    if (this.selectedActivity() === 'interactions') return 'Interações';
+    return 'Linha do tempo';
+  });
+  protected readonly activityShortcuts = computed<readonly ActivityShortcut[]>(() => {
+    const extras = this.workspace()?.extras;
+    const completed = this.completedTasks();
+    const pending = (extras?.tasks.length ?? 0) - completed;
+    return [
+      {
+        id: 'comments',
+        icon: 'message',
+        label: `Comentários: ${extras?.comments.length ?? 0}`,
+        badges: [{ count: extras?.comments.length ?? 0 }],
+      },
+      {
+        id: 'attachments',
+        icon: 'attachment',
+        label: `Anexos: ${extras?.attachments.length ?? 0}`,
+        badges: [{ count: extras?.attachments.length ?? 0 }],
+      },
+      {
+        id: 'tasks',
+        icon: 'circleCheck',
+        label: `Tarefas: ${pending} pendentes e ${completed} concluídas`,
+        badges: [
+          { count: pending, tone: 'danger' },
+          { count: completed, tone: 'success' },
+        ],
+      },
+      {
+        id: 'interactions',
+        icon: 'history',
+        label: `Interações: ${this.interactions().length}`,
+        badges: [{ count: this.interactions().length }],
+      },
+    ];
+  });
   private readonly automationPlans = this.service.observeAutomationPlans(
     computed(() => this.workspace()?.extras.patternId),
     this.id,
@@ -79,16 +143,28 @@ export class RequestDetailComponent {
   protected readonly status = signal('');
   protected readonly failure = signal('');
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private lastNavigation: string | undefined;
 
   constructor() {
     effect(() => {
-      this.requestState.loading();
-      this.id();
+      const loading = this.requestState.loading();
+      const id = this.id();
       const fragment = this.fragment();
+      const workspace = this.workspace();
+      const navigation = JSON.stringify([id, fragment]);
+      if (loading || navigation === this.lastNavigation) return;
+      this.lastNavigation = navigation;
+      if (fragment === 'request-attachments') this.selectedActivity.set('attachments');
+      else if (
+        fragment === 'request-tasks' ||
+        workspace?.extras.tasks.some((task) => task.id === fragment)
+      )
+        this.selectedActivity.set('tasks');
       this.status.set('');
       this.failure.set('');
       afterNextRender(
         () => {
+          if (fragment === 'request-timeline') this.timeline()?.setExpanded(true);
           const target = fragment ? this.document.getElementById(fragment) : null;
           if (target) {
             if (target.tagName === 'DETAILS') (target as HTMLDetailsElement).open = true;
@@ -100,6 +176,13 @@ export class RequestDetailComponent {
       );
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+  protected selectActivity(section: string | null): void {
+    this.selectedActivity.set(section);
+    afterNextRender(
+      () => this.timeline()?.setExpanded(section === 'comments' || section === 'interactions'),
+      { injector: this.injector },
+    );
   }
   protected reply(id: string, trigger: HTMLElement): void {
     const comment = this.workspace()?.extras.comments.find((item) => item.id === id);

@@ -1,5 +1,9 @@
 import { randomUUID, createHash } from 'node:crypto';
-import type { DocumentDatabase } from '../ports/document-database';
+import type {
+  DatabaseReader,
+  DatabaseTransaction,
+  DocumentDatabase,
+} from '../ports/document-database';
 import type { RequestContext, MemberAccess } from './access';
 import { validateAccess } from './access';
 import { ApplicationError, RevisionConflict } from './error';
@@ -85,19 +89,24 @@ export class WorkspaceRepository {
     context: RequestContext,
     requestId: string,
     fingerprint: string,
+    validateTransaction?: (transaction: DatabaseTransaction) => Promise<void>,
   ): Promise<{ result: unknown; revision: number } | null> {
-    const receipt = await this.database.get<Receipt>(
-      'crmReceipts',
-      this.receiptId(context, requestId),
-    );
-    if (!receipt) return null;
-    if (receipt.fingerprint !== fingerprint)
-      throw new ApplicationError(
-        409,
-        'IDEMPOTENCY_CONFLICT',
-        'A identificação desta operação já foi usada com outros dados.',
-      );
-    return receipt;
+    const read = async (reader: DatabaseReader) => {
+      const receipt = await reader.get<Receipt>('crmReceipts', this.receiptId(context, requestId));
+      if (!receipt) return null;
+      if (receipt.fingerprint !== fingerprint)
+        throw new ApplicationError(
+          409,
+          'IDEMPOTENCY_CONFLICT',
+          'A identificação desta operação já foi usada com outros dados.',
+        );
+      return receipt;
+    };
+    if (!validateTransaction) return read(this.database);
+    return this.database.atomic(async (transaction) => {
+      await validateTransaction(transaction);
+      return read(transaction);
+    });
   }
 
   async commit(
@@ -109,6 +118,7 @@ export class WorkspaceRepository {
     result: unknown,
     notifications: readonly MentionNotification[],
     fileLinks: readonly { id: string; metadata: import('./files').StoredFile }[],
+    validateTransaction?: (transaction: DatabaseTransaction) => Promise<void>,
   ): Promise<{ result: unknown; revision: number }> {
     const next = encodeState(state, previous.records);
     const changed = [...new Set([...previous.records.keys(), ...next.keys()])].filter(
@@ -139,6 +149,8 @@ export class WorkspaceRepository {
       if (context.operation) requirePermission(member!, operationPermission(context.operation));
       for (const permission of context.additionalPermissions ?? [])
         requirePermission(member!, permission);
+      // Entradas administrativas podem exigir vínculos adicionais no mesmo commit.
+      await validateTransaction?.(transaction);
       for (const file of fileLinks) {
         const stored = await transaction.get<import('./files').StoredFile>('crmFiles', file.id);
         if (

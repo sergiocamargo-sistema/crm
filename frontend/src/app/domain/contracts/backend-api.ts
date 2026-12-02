@@ -8,10 +8,15 @@ import type {
 import type { ReferralTreeBranch } from '../../features/referral-tree/models/referral-tree';
 import type { MentionNotification, TeamUser } from '../../core/models/collaboration';
 import type { CitizenSearchResult } from '../../core/models/citizen-summary';
+import type { UserManagementOperations, AccessPermission } from './user-management';
 
 export interface TeamProfile {
   readonly actor: TeamUser;
   readonly users: readonly TeamUser[];
+  readonly access?: {
+    readonly canManageUsers: boolean;
+    readonly permissions: readonly AccessPermission[];
+  };
 }
 
 export interface SearchCachePage {
@@ -23,7 +28,8 @@ export interface SearchCachePage {
   readonly nextPage: string | null;
 }
 
-export interface BackendApi extends CitizenDetailOperations, AutomationOperations {
+export interface BackendApi
+  extends CitizenDetailOperations, AutomationOperations, UserManagementOperations {
   searchCitizens(query: string, limit: number): readonly CitizenSearchResult[];
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };
   loadTeam(): TeamProfile;

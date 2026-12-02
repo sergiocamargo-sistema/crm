@@ -5,6 +5,7 @@ import { DestroyRef, effect, inject, Service, signal } from '@angular/core';
 import { RemoteReadStore } from '../stores/read-store';
 import { SessionContext } from '../backend/session-context';
 import { DataConnection } from '../backend/data-connection';
+import { validateTaskAssignees } from '../../domain/team-context';
 
 @Service()
 export class TeamCollaborationService {
@@ -47,10 +48,7 @@ export class TeamCollaborationService {
     });
   }
   validateAssignees(ids: readonly string[]): readonly string[] {
-    const unique = [...new Set(ids)];
-    if (!unique.length || unique.some((id) => !this.users.some((user) => user.id === id)))
-      throw new Error('Selecione pelo menos um responsável da equipe.');
-    return unique;
+    return validateTaskAssignees(ids, this.users);
   }
   async markRead(id: string): Promise<void> {
     try {
