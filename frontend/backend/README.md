@@ -2,6 +2,14 @@
 
 Implementação iniciada em 25/11/2026 na branch `homologacao`, autorizada para todos os módulos ativos existentes. Firestore é o primeiro provedor de persistência; o navegador usa uma API por ações de negócio. A `main` e sua publicação no GitHub Pages permanecem na versão anterior.
 
+## Publicação de todas as alterações — 02/12/2026
+
+Pedido do usuário: subir todas as alterações para homologação. Commit [658477f](https://github.com/sergiocamargo-sistema/crm/commit/658477f8eee39ca270a5c28c4e3abf5e4fda612d) enviado para `origin/homologacao`, incluindo a edição local do login. API `crmApi`, manutenção `crmMaintenance` e índices/TTL do Firestore publicados com sucesso pelo Firebase CLI no projeto existente. A URL pública da API permanece a mesma. Não houve importação, migração de registros ou provisionamento de acessos nesta publicação.
+
+O push foi confirmado na branch remota, mas nenhuma execução nova do GitHub Actions apareceu nas consultas feitas durante esta tarefa, apesar do workflow ativo. O frontend foi então compilado e publicado pelo procedimento manual de [HOMOLOGACAO.md](HOMOLOGACAO.md), somente no target `hosting:homologacao`: **https://sergio-6ceff-homologacao.web.app**. O CLI confirmou a liberação da versão. A ausência do disparo automático permanece sem causa identificada; não foi alterada a configuração do workflow.
+
+Compilação estrita/bundle do backend e compilação de produção do frontend concluídas. Corrigido o objeto de teste de identidade IAM para incluir `UserInfo.toJSON`, exigido pela tipagem do Firebase durante a compilação. O frontend apresentou somente o aviso CommonJS conhecido de `pako`/`pdf-lib`. Não foram executados testes, requisições HTTP de páginas/rotas/login, navegador ou CRUD autenticado; a validação funcional permanece com o usuário. `main` e GitHub Pages preservados. Este registro usa `[skip ci]` para não repetir a publicação por documentação.
+
 ## Homologação do frontend — 27/11/2026
 
 Publicação autorizada pelo usuário em endereço próprio: **https://sergio-6ceff-homologacao.web.app**. A branch `homologacao` é publicada automaticamente pelo GitHub Actions no Firebase Hosting; a main segue no GitHub Pages. Configuração e identidade de deploy em [HOMOLOGACAO.md](HOMOLOGACAO.md). O frontend usa o banco/API já existentes do projeto, sem criar outro banco.
