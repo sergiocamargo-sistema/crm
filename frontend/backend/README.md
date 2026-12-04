@@ -24,6 +24,8 @@ O login Google permanece como estava. Não há lista pública pré-login nem ati
 
 ## Estado atual
 
+Programação no Kanban, pedido de 04/12/2026: `TaskStatus` inclui `programming`, apresentado após Concluída na visão por status e disponível na criação/edição. É um estado aberto: não define `completedAt`, não libera tarefas dependentes de automações e não contabiliza horas; esses critérios continuam exclusivos de `completed` e `in-progress`, respectivamente. Contrato, histórico e persistência usam o mesmo modelo compartilhado, sem migração dos registros existentes.
+
 Avatar na importação: `setCitizenAvatarDirect` e `npm run citizen:avatar` aplicam a capa fotográfica ao munícipe já criado/reutilizado, como primeira foto, sem alterar autoria ou remover a galeria. Upload validado, recibo por hash e commit transacional; uso em [IMPORTACAO-MUNICIPES.md](IMPORTACAO-MUNICIPES.md). Em 01/12/2026, execução autorizada sem sessão CRM gravou e conferiu cadastro/avatar, solicitação com anexos, comentário e tarefas pelo fluxo administrativo IAM. Compilados somente os executáveis usados; sem build completo, testes de aplicação, navegador ou deploy nessa importação.
 
 Tarefas sem responsável, decisão de 30/11/2026: criação/edição de tarefas concretas no Kanban e em solicitações aceitam `assigneeIds:[]`. UIDs informados continuam validados; o mesmo helper de domínio é usado pela API e pelo frontend. Formulários, seletor, rótulos acessíveis e histórico representam “Sem responsáveis”. A receita Trello preserva comentários e também extrai ações concretas; execução continua por um único cartão. Casos de teste preparados, sem execução/build/deploy ou tarefas reais nesta alteração.

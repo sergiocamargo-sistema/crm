@@ -3,6 +3,7 @@ export const TASK_STATUSES = [
   { value: 'in-progress', label: 'Andamento' },
   { value: 'waiting', label: 'Aguardando' },
   { value: 'completed', label: 'Concluída' },
+  { value: 'programming', label: 'Programação' },
 ] as const;
 
 export const TASK_PRIORITIES = [

@@ -2898,7 +2898,8 @@
         "todo",
         "in-progress",
         "waiting",
-        "completed"
+        "completed",
+        "programming"
       ]
     },
     "TaskPriority": {
