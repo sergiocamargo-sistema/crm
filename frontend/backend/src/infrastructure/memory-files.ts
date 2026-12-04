@@ -14,6 +14,11 @@ export class MemoryFiles implements FileStorage {
   async remove(path: string): Promise<void> {
     this.files.delete(path);
   }
+  async readBytes(path: string, offset: number, length: number): Promise<Uint8Array> {
+    const file = this.files.get(path);
+    if (!file) throw new Error('Arquivo não encontrado.');
+    return file.content.subarray(offset, offset + length);
+  }
   async signedReadUrl(path: string, expiresAt: Date): Promise<string> {
     const expires = String(expiresAt.getTime());
     return `${this.origin}/local/files/${encodeURIComponent(path)}?expires=${expires}&signature=${this.signature(path, expires)}`;

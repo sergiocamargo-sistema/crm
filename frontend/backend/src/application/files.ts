@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { FileStorage } from '../ports/file-storage';
 import type { DocumentDatabase } from '../ports/document-database';
 import { validateAccess, type RequestContext, type MemberAccess } from './access';
@@ -19,6 +19,7 @@ export interface StoredFile {
   readonly createdAt: string;
   readonly attached: boolean;
   readonly deleting?: boolean;
+  readonly sha256?: string;
 }
 
 export function validateFileUpload(name: string, mime: string, data: Uint8Array): string {
@@ -57,6 +58,7 @@ export class FilesService {
       size: data.length,
       createdAt: new Date().toISOString(),
       attached: false,
+      sha256: createHash('sha256').update(data).digest('hex'),
     };
     await this.storage.write(metadata.path, data, verifiedMime);
     try {

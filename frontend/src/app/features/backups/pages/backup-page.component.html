@@ -1,0 +1,275 @@
+<div class="backup-page layout-stack">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/" aria-label="Voltar ao início"><app-icon name="back" /></a>
+    <h1>Backups locais</h1>
+    <a class="text-button" routerLink="/configuracoes/usuarios">Usuários e permissões</a>
+  </header>
+  <section class="backup-section layout-stack" aria-labelledby="backup-machine-title">
+    <h2 id="backup-machine-title">Esta máquina</h2>
+    @if (!service.supported) {
+      <p>
+        Para salvar backups em uma pasta desta máquina, abra o sistema no Chrome ou Edge em um
+        computador.
+      </p>
+    } @else if (state.loading() && !state.management()) {
+      <p role="status">Carregando máquinas…</p>
+    } @else if (!state.localActive()) {
+      <p>Cadastre esta máquina e escolha a pasta onde os backups serão salvos.</p>
+      <button
+        #registerButton
+        type="button"
+        class="button button--primary"
+        [disabled]="state.busy()"
+        (click)="enrollDialog.open(registerButton)"
+        aria-haspopup="dialog"
+        aria-controls="backup-enroll"
+      >
+        Cadastrar esta máquina
+      </button>
+    } @else {
+      <p>
+        <strong>{{ state.localDevice()!.name }}</strong> ·
+        {{ state.current() ? 'Atualizada' : 'Precisa de atualização' }}
+      </p>
+      @if (state.localDevice()!.lastCompletedAt; as completedAt) {
+        <p class="muted">Último backup: {{ completedAt | date: 'dd/MM/yyyy HH:mm' : '-0300' }}</p>
+      } @else {
+        <p class="muted">O primeiro backup ainda não foi concluído.</p>
+      }
+      <div class="backup-actions">
+        <button
+          #backupButton
+          type="button"
+          class="button button--primary"
+          [disabled]="state.busy()"
+          (click)="openBackup(backupButton)"
+          aria-haspopup="dialog"
+          aria-controls="backup-run"
+        >
+          {{ state.current() ? 'Fazer backup agora' : 'Atualizar backup' }}
+        </button>
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="state.busy()"
+          (click)="service.chooseFolder()"
+        >
+          Escolher pasta
+        </button>
+      </div>
+      @if (state.folderName()) {
+        <p class="muted">Pasta: {{ state.folderName() }}</p>
+      }
+    }
+    @if (state.busy()) {
+      <div class="backup-progress" role="status" aria-live="polite" aria-atomic="true">
+        <p>{{ state.progress()?.message || 'Salvando…' }}</p>
+        @if (state.progress(); as progress) {
+          <progress [value]="percent()" max="100" aria-label="Progresso do backup"></progress>
+          <p>
+            {{ progress.completedFiles }} de {{ progress.totalFiles }} arquivos ·
+            {{ bytes(progress.completedBytes) }} de {{ bytes(progress.totalBytes) }}
+          </p>
+        }
+      </div>
+    }
+  </section>
+  <section
+    class="backup-section layout-stack"
+    aria-labelledby="backup-devices-title"
+    [attr.aria-busy]="state.loading()"
+  >
+    <div class="backup-actions">
+      <h2 id="backup-devices-title">Máquinas cadastradas</h2>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="state.loading() || state.busy()"
+        (click)="service.load()"
+      >
+        Atualizar lista
+      </button>
+    </div>
+    @if (state.management()?.overdue) {
+      <p class="backup-warning" role="status">
+        {{
+          state.management()?.lastCompletedAt
+            ? 'O gabinete está há mais de uma semana sem concluir um backup local.'
+            : 'O gabinete ainda não tem um backup local concluído.'
+        }}
+      </p>
+    }
+    <ul class="backup-devices">
+      @for (device of state.management()?.devices ?? []; track device.id) {
+        <li>
+          <div class="layout-stack">
+            <strong
+              >{{ device.name
+              }}{{ device.id === state.deviceId() ? ' (esta máquina)' : '' }}</strong
+            >
+            <span>{{ status(device) }}</span>
+            @if (device.lastCompletedAt; as completedAt) {
+              <span class="muted"
+                >{{ completedAt | date: 'dd/MM/yyyy HH:mm' : '-0300' }} ·
+                {{ device.fileCount }} arquivos · {{ bytes(device.totalBytes) }}</span
+              >
+            }
+          </div>
+          @if (!device.revokedAt) {
+            <button
+              #revokeButton
+              type="button"
+              class="text-button"
+              [disabled]="state.busy()"
+              (click)="openRevoke(device, revokeButton)"
+              aria-haspopup="dialog"
+              aria-controls="backup-revoke"
+              [attr.aria-label]="'Desativar ' + device.name"
+            >
+              Desativar
+            </button>
+          }
+        </li>
+      } @empty {
+        <li>Nenhuma máquina cadastrada.</li>
+      }
+    </ul>
+  </section>
+</div>
+<app-management-dialog
+  #enrollDialog
+  dialogId="backup-enroll"
+  heading="Cadastrar esta máquina"
+  [busy]="state.busy()"
+>
+  <form class="dialog__body layout-stack" (submit)="enroll($event)">
+    <label class="layout-stack"
+      ><span class="form-label">Nome da máquina</span
+      ><input
+        class="form-input"
+        [formField]="enrollForm.name"
+        data-dialog-first
+        autocomplete="off"
+        placeholder="Ex.: Computador do gabinete"
+    /></label>
+    <p>
+      A pasta será escolhida na próxima etapa. O cadastro identifica este navegador nesta máquina.
+    </p>
+    @if (state.error()) {
+      <p class="form-error" role="alert">{{ state.error() }}</p>
+    }
+    <div class="backup-actions">
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="state.busy()"
+        (click)="enrollDialog.close()"
+      >
+        Cancelar</button
+      ><button
+        type="submit"
+        class="button button--primary"
+        [disabled]="state.busy() || enrollForm().invalid()"
+      >
+        Escolher pasta e cadastrar
+      </button>
+    </div>
+  </form>
+</app-management-dialog>
+<app-management-dialog
+  #runDialog
+  dialogId="backup-run"
+  heading="Salvar backup local"
+  [busy]="state.busy()"
+  (closed)="clearPassword()"
+>
+  <form class="dialog__body layout-stack" (submit)="run($event)">
+    <p>Inclui os dados do CRM, documentos, fotos, áudios e os demais arquivos anexados.</p>
+    <label class="layout-stack"
+      ><span class="form-label">Senha do backup</span
+      ><input
+        type="password"
+        class="form-input"
+        [formField]="backupForm.password"
+        data-dialog-first
+        autocomplete="off"
+        aria-describedby="backup-password-help"
+    /></label>
+    <p id="backup-password-help" class="muted">
+      Use pelo menos 12 caracteres. Guarde esta senha: ela será necessária para recuperar os
+      arquivos. Nas atualizações, use a mesma senha da pasta.
+    </p>
+    <label class="layout-stack"
+      ><span class="form-label">Repita a senha</span
+      ><input
+        type="password"
+        class="form-input"
+        [formField]="backupForm.confirmation"
+        autocomplete="off"
+    /></label>
+    <app-checkbox-option
+      [checked]="full()"
+      [disabled]="state.busy()"
+      (checkedChange)="full.set($event)"
+      >Baixar todos os arquivos novamente</app-checkbox-option
+    >
+    <p class="muted">
+      Por padrão, os arquivos já salvos são reaproveitados. A cópia anterior é preservada até a nova
+      cópia terminar.
+    </p>
+    @if (passwordError()) {
+      <p class="form-error" role="alert">{{ passwordError() }}</p>
+    }
+    @if (state.error()) {
+      <p class="form-error" role="alert">{{ state.error() }}</p>
+    }
+    @if (state.busy()) {
+      <p role="status">{{ state.progress()?.message || 'Preparando backup…' }}</p>
+    }
+    <div class="backup-actions">
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="state.busy()"
+        (click)="runDialog.close()"
+      >
+        Cancelar</button
+      ><button
+        type="submit"
+        class="button button--primary"
+        [disabled]="state.busy() || backupForm().invalid()"
+      >
+        {{ state.busy() ? 'Salvando…' : 'Salvar backup' }}
+      </button>
+    </div>
+  </form>
+</app-management-dialog>
+<app-management-dialog
+  #revokeDialog
+  dialogId="backup-revoke"
+  heading="Desativar máquina"
+  [busy]="state.busy()"
+>
+  <div class="dialog__body layout-stack">
+    <p>
+      Desativar <strong>{{ revoking()?.name }}</strong> para novos backups? As cópias que já estão
+      no disco permanecem disponíveis.
+    </p>
+    @if (state.error()) {
+      <p class="form-error" role="alert">{{ state.error() }}</p>
+    }
+    <div class="backup-actions">
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="state.busy()"
+        (click)="revokeDialog.close()"
+        data-dialog-first
+      >
+        Cancelar</button
+      ><button type="button" class="button" [disabled]="state.busy()" (click)="revoke()">
+        Desativar máquina
+      </button>
+    </div>
+  </div>
+</app-management-dialog>

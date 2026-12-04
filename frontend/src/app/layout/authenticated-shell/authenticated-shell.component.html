@@ -1,5 +1,6 @@
 @if (auth.authorized()) {
   <app-header />
+  <app-backup-prompt />
   <main class="app-main" id="main-content" tabindex="-1">
     @if (data.error()) {
       <div role="alert">

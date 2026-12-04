@@ -9,6 +9,9 @@
     /></a>
     <h1 #title tabindex="-1">Usuários e permissões</h1>
     @if (allowed()) {
+      <a class="text-button" routerLink="/configuracoes/backups">Backups locais</a>
+    }
+    @if (allowed()) {
       <button
         #create
         type="button"

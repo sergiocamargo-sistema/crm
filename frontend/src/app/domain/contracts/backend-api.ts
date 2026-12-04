@@ -9,6 +9,7 @@ import type { ReferralTreeBranch } from '../../features/referral-tree/models/ref
 import type { MentionNotification, TeamUser } from '../../core/models/collaboration';
 import type { CitizenSearchResult } from '../../core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from './user-management';
+import type { LocalBackupOperations } from './local-backup';
 
 export interface TeamProfile {
   readonly actor: TeamUser;
@@ -29,7 +30,11 @@ export interface SearchCachePage {
 }
 
 export interface BackendApi
-  extends CitizenDetailOperations, AutomationOperations, UserManagementOperations {
+  extends
+    CitizenDetailOperations,
+    AutomationOperations,
+    UserManagementOperations,
+    LocalBackupOperations {
   searchCitizens(query: string, limit: number): readonly CitizenSearchResult[];
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };
   loadTeam(): TeamProfile;

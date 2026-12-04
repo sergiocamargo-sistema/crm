@@ -24,6 +24,8 @@ import type { FilesService } from './files';
 import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
 import { UserManagement } from './user-management';
 import { validateBusinessInput } from './business-input';
+import { LocalBackups } from './local-backups';
+import type { FileStorage } from '../ports/file-storage';
 
 export const isQuery = (operation: BackendOperation): boolean =>
   /^(load|list|prepare|search|sync)/u.test(operation);
@@ -31,6 +33,7 @@ export class Dispatcher {
   private readonly workspaces: WorkspaceRepository;
   private readonly search: SearchCache;
   private readonly userManagement: UserManagement;
+  private readonly backups: LocalBackups | null;
   constructor(
     private readonly database: DocumentDatabase,
     private readonly files: FilesService,
@@ -38,10 +41,12 @@ export class Dispatcher {
       reader: DatabaseReader,
       context: RequestContext,
     ) => Promise<void>,
+    backupStorage?: FileStorage,
   ) {
     this.workspaces = new WorkspaceRepository(database);
     this.search = new SearchCache(database);
     this.userManagement = new UserManagement(database);
+    this.backups = backupStorage ? new LocalBackups(database, backupStorage) : null;
   }
 
   async execute(context: RequestContext, invocation: ApiInvocation): Promise<ApiResult<unknown>> {
@@ -56,6 +61,23 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     validateBusinessInput(args);
+    if (operation === 'loadBackupManagement' || operation === 'registerBackupDevice' ||
+      operation === 'revokeBackupDevice' || operation === 'prepareLocalBackup' ||
+      operation === 'loadLocalBackupFiles' || operation === 'loadLocalBackupChunk' ||
+      operation === 'completeLocalBackup') {
+      if (!this.backups) throw new ApplicationError(503, 'BACKUP_UNAVAILABLE', 'O armazenamento do backup não está disponível.');
+      let result: unknown;
+      switch (operation) {
+        case 'loadBackupManagement': result = await this.backups.loadBackupManagement(context); break;
+        case 'registerBackupDevice': result = await this.backups.registerBackupDevice(context, args[0]); break;
+        case 'revokeBackupDevice': result = await this.backups.revokeBackupDevice(context, args[0]); break;
+        case 'prepareLocalBackup': result = await this.backups.prepareLocalBackup(context, args[0], requestId); break;
+        case 'loadLocalBackupFiles': result = await this.backups.loadLocalBackupFiles(context, args[0]); break;
+        case 'loadLocalBackupChunk': result = await this.backups.loadLocalBackupChunk(context, args[0]); break;
+        case 'completeLocalBackup': result = await this.backups.completeLocalBackup(context, args[0]); break;
+      }
+      return { result: result ?? null, revision: 0 };
+    }
     if (operation === 'loadUserManagement')
       return { result: await this.userManagement.load(context, args[0]), revision: 0 };
     if (operation === 'saveUserAccess')

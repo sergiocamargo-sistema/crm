@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Backup local — 04/12/2026
+
+Implementação autorizada pelo usuário: `/configuracoes/backups`, cadastro/revogação de máquinas, aviso no login, revisão por instalação e notificação após uma semana sem cópia. Ler `BACKUP-LOCAL.md`. Contrato compartilhado `local-backup.ts`, API administrativa autenticada, exportação consistente JSON + SQLite e arquivos originais, cópia local cifrada e ferramenta de recuperação independente. Nunca avançar a revisão de sucesso antes da confirmação da gravação integral. A atualização reaproveita arquivos locais íntegros; o snapshot de dados é completo. Temporários privados expiram em 24h e são removidos por `crmMaintenance`; publicar API e manutenção ao alterar esse fluxo. Isso não autoriza exportar dados reais automaticamente, restaurar sobre o banco atual ou alterar agendas nativas de backup. A validação funcional é do usuário; executar somente compilação necessária ao deploy.
+
 Leia `README.md` deste diretório e `../AGENTS.md` antes de alterar os fluxos. A autorização atual, de 25/11/2026, abrange os módulos ativos existentes; as restrições antigas de adiar backend estão superadas nesse escopo.
 
 - Trabalhar na branch `homologacao`. Preservar `main` e seu GitHub Pages. Novo pedido explícito de 27/11/2026 autoriza publicar o frontend dessa branch no site Firebase Hosting já existente `sergio-6ceff-homologacao` e configurar o GitHub Actions; ver `HOMOLOGACAO.md`. Essa autorização supera a restrição anterior de não reativar outro site somente neste escopo.

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Recuperar backup — Gabinete CRM</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #162c4c; background: #f4f7fb }
+  body { margin: 0; padding: 24px } main { max-width: 720px; margin: auto; background: white; padding: 24px; border-radius: 16px }
+  h1 { font-size: 1.5rem; margin-top: 0 } label { display: block; font-weight: 600; margin-top: 20px }
+  input, button { font: inherit; border-radius: 8px; padding: 10px 14px; min-height: 44px }
+  input { box-sizing: border-box; width: 100%; border: 1px solid #7a8798 } button { cursor: pointer; border: 1px solid #1551a0; color: #123d78; background: #edf4ff; margin: 8px 8px 0 0 }
+  #start { color: white; background: #1551a0 } button:disabled { opacity: .65; cursor: default }
+  :focus-visible { outline: 3px solid #9b6600; outline-offset: 3px } #status { white-space: pre-wrap; overflow-wrap: anywhere }
+  small { display: block; margin-top: 16px } @media (max-width: 500px) { body { padding: 12px } main { padding: 16px } button { width: 100%; margin-right: 0 } }
+</style>
+<main>
+  <h1>Recuperar backup do Gabinete CRM</h1>
+  <p>Esta ferramenta funciona sem conexão. Ela abre a cópia criptografada e salva os dados, o banco SQLite e os arquivos originais em uma nova pasta.</p>
+  <p>Use o Chrome ou Edge no computador. A senha e os arquivos permanecem nesta máquina.</p>
+  <button id="source" type="button">1. Escolher pasta do backup</button>
+  <button id="destination" type="button">2. Escolher destino da recuperação</button>
+  <label for="password">Senha do backup</label>
+  <input id="password" type="password" autocomplete="off" minlength="12" required>
+  <label for="generation">Cópia anterior (opcional)</label>
+  <input id="generation" type="text" autocomplete="off" placeholder="ID da pasta em snapshots; vazio usa a última cópia">
+  <button id="start" type="button">3. Recuperar os arquivos</button>
+  <p id="status" role="status" aria-live="polite">Selecione a pasta que contém backup.json e current.json.</p>
+  <small>A recuperação cria arquivos locais. Ela não altera o CRM nem importa automaticamente os dados em outro banco. Guarde a pasta recuperada em um local protegido.</small>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+let source, destination, busy = false;
+const message = (text) => { $('status').textContent = text; };
+const base64 = (text) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+const safe = (part) => { if (!part || part === '.' || part === '..' || /[\\/\x00-\x1f]/.test(part)) throw new Error('Caminho inválido no backup.'); return part; };
+const originalName = (name) => String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 160).replace(/[. ]+$/, '') || 'arquivo';
+async function fileAt(folder, path, create = false) {
+  const parts = path.split('/').map(safe); const name = parts.pop();
+  for (const part of parts) folder = await folder.getDirectoryHandle(part, { create });
+  return folder.getFileHandle(name, { create });
+}
+async function jsonAt(folder, path) { return JSON.parse(await (await (await fileAt(folder, path)).getFile()).text()); }
+async function writeText(folder, name, text) { const stream = await (await fileAt(folder, name, true)).createWritable(); try { await stream.write(text); await stream.close(); } catch (error) { await stream.abort().catch(() => {}); throw error; } }
+async function decryptFrames(folder, key, path, consume) {
+  const file = await (await fileAt(folder, path)).getFile();
+  if (await file.slice(0, 9).text() !== 'GCRMENC1\n') throw new Error('Formato de arquivo desconhecido.');
+  let offset = 9, frame = 0;
+  while (offset < file.size) {
+    const header = await file.slice(offset, offset + 4).arrayBuffer();
+    if (header.byteLength !== 4) throw new Error('Arquivo criptografado incompleto.');
+    const length = new DataView(header).getUint32(0); offset += 4;
+    if (length < 28 || length > 4194304 + 28 || offset + length > file.size) throw new Error('Arquivo criptografado incompleto.');
+    const chunk = new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+    const value = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: chunk.slice(0, 12),
+      additionalData: encoder.encode(`gabinete-crm-local:1:${path}:${frame++}`) }, key, chunk.slice(12));
+    await consume(new Uint8Array(value)); offset += length;
+  }
+  if (!frame) throw new Error('Arquivo criptografado vazio.');
+}
+async function decryptJson(key, path) { const chunks = []; await decryptFrames(source, key, path, (bytes) => { chunks.push(bytes); }); return JSON.parse(await new Blob(chunks).text()); }
+async function unlock(header, password) {
+  if (header.format !== 'gabinete-crm-local' || header.version !== 1 || header.kdf.name !== 'PBKDF2' ||
+      header.kdf.hash !== 'SHA-256' || header.kdf.iterations < 210000 || header.kdf.iterations > 2000000) throw new Error('Formato ou versão do backup incompatível.');
+  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: base64(header.kdf.salt),
+    iterations: header.kdf.iterations }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  try {
+    const value = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64(header.verifier.iv),
+      additionalData: encoder.encode('gabinete-crm-local:verifier:1') }, key, base64(header.verifier.ciphertext));
+    if (decoder.decode(value) !== 'gabinete-crm-local:passphrase:1') throw new Error();
+  } catch { throw new Error('A senha do backup está incorreta ou o arquivo de configuração está danificado.'); }
+  return key;
+}
+async function restoreEntry(key, folder, entry, outputPath) {
+  const stream = await (await fileAt(folder, outputPath, true)).createWritable();
+  const hash = new Sha256(); let size = 0;
+  try {
+    await decryptFrames(source, key, entry.path, async (bytes) => { hash.update(bytes); size += bytes.length; await stream.write(bytes); });
+    if (size !== entry.size || hash.hex() !== entry.sha256) throw new Error(`Integridade inválida: ${entry.name}`);
+    await stream.close();
+  } catch (error) { await stream.abort().catch(() => {}); throw error; }
+}
+$('source').onclick = async () => { if (busy) return; try { source = await window.showDirectoryPicker({ mode: 'read' }); message(`Backup: ${source.name}`); } catch (error) { if (error.name !== 'AbortError') message(error.message); } };
+$('destination').onclick = async () => { if (busy) return; try { destination = await window.showDirectoryPicker({ mode: 'readwrite' }); message(`Destino: ${destination.name}`); } catch (error) { if (error.name !== 'AbortError') message(error.message); } };
+$('start').onclick = async () => {
+  if (busy) return;
+  if (!source || !destination) { message('Escolha as duas pastas antes de continuar.'); return; }
+  if (!$('password').reportValidity()) return;
+  busy = true; for (const id of ['source', 'destination', 'start']) $(id).disabled = true;
+  try {
+    if (await source.isSameEntry(destination)) throw new Error('Escolha um destino diferente da pasta do backup.');
+    message('Abrindo a cópia criptografada…');
+    const header = await jsonAt(source, 'backup.json');
+    const key = await unlock(header, $('password').value); $('password').value = '';
+    const requested = $('generation').value.trim();
+    const current = requested ? { generation: safe(requested), manifestPath: `snapshots/${safe(requested)}/manifest.json.enc` } : await jsonAt(source, 'current.json');
+    const manifest = await decryptJson(key, current.manifestPath);
+    if (manifest.format !== 'gabinete-crm-local' || manifest.version !== 1 || !Array.isArray(manifest.files) || !Array.isArray(manifest.artifacts)) throw new Error('Manifesto inválido.');
+    const manifestHash = new Sha256(); manifestHash.update(encoder.encode(JSON.stringify(manifest)));
+    const calculated = manifestHash.hex();
+    if (current.manifestHash && calculated !== current.manifestHash) throw new Error('A integridade do manifesto não confere.');
+    if (manifest.session.jobId !== current.generation) throw new Error('O manifesto pertence a outra cópia.');
+    const outputName = `recuperado-${safe(current.generation)}-${Date.now()}`;
+    const output = await destination.getDirectoryHandle(outputName, { create: true });
+    await writeText(output, 'STATUS.txt', 'RECUPERAÇÃO INCOMPLETA. Aguarde a conclusão na ferramenta.');
+    const mapping = [];
+    let count = 0; const total = manifest.artifacts.length + manifest.files.length;
+    for (const entry of manifest.artifacts) {
+      message(`Recuperando ${++count} de ${total}: ${entry.name}`);
+      await restoreEntry(key, output, entry, safe(entry.name));
+    }
+    for (const entry of manifest.files) {
+      message(`Recuperando ${++count} de ${total}: ${entry.name}`);
+      const path = `arquivos/${safe(entry.id)}/${originalName(entry.name)}`;
+      await restoreEntry(key, output, entry, path);
+      mapping.push({ id: entry.id, reference: `crm-file://${entry.id}`, name: entry.name, mimeType: entry.mimeType,
+        path, size: entry.size, sha256: entry.sha256 });
+    }
+    await writeText(output, 'arquivos.json', JSON.stringify(mapping, null, 2));
+    await writeText(output, 'manifest.json', JSON.stringify(manifest, null, 2));
+    await writeText(output, 'STATUS.txt', `RECUPERAÇÃO CONCLUÍDA\nCópia: ${current.generation}\nManifesto SHA-256: ${calculated}\nArquivos originais: ${manifest.files.length}\nOs dados foram recuperados localmente; nenhuma alteração foi feita no CRM.\n`);
+    message(`Recuperação concluída em ${outputName}.\nDados, SQLite e ${manifest.files.length} arquivos originais foram descriptografados e conferidos.`);
+  } catch (error) { message(`A recuperação não foi concluída. ${error.message}\nA cópia criptografada foi preservada.`); }
+  finally { busy = false; $('password').value = ''; for (const id of ['source', 'destination', 'start']) $(id).disabled = false; }
+};
+
+class Sha256 {
+  constructor() { this.state = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]); this.pending = new Uint8Array(64); this.pendingSize = 0; this.bytes = 0; }
+  update(input) { this.bytes += input.length; let offset = 0; while (offset < input.length) { const count = Math.min(64 - this.pendingSize,input.length - offset); this.pending.set(input.subarray(offset,offset + count),this.pendingSize); this.pendingSize += count; offset += count; if (this.pendingSize === 64) { this.block(this.pending); this.pendingSize = 0; } } }
+  hex() { const tail = new Uint8Array(this.pendingSize < 56 ? 64 : 128); tail.set(this.pending.subarray(0,this.pendingSize)); tail[this.pendingSize] = 128; const view = new DataView(tail.buffer); view.setUint32(tail.length-8,Math.floor(this.bytes/0x20000000)); view.setUint32(tail.length-4,(this.bytes*8)>>>0); for(let offset=0;offset<tail.length;offset+=64)this.block(tail.subarray(offset,offset+64)); return Array.from(this.state,value=>value.toString(16).padStart(8,'0')).join(''); }
+  block(input) { const words = new Uint32Array(64); const view = new DataView(input.buffer,input.byteOffset,input.byteLength); for(let i=0;i<16;i++)words[i]=view.getUint32(i*4); for(let i=16;i<64;i++){const a=words[i-15],b=words[i-2]; words[i]=words[i-16]+(rot(a,7)^rot(a,18)^(a>>>3))+words[i-7]+(rot(b,17)^rot(b,19)^(b>>>10));} let[a,b,c,d,e,f,g,h]=this.state; for(let i=0;i<64;i++){ const first=(h+(rot(e,6)^rot(e,11)^rot(e,25))+((e&f)^(~e&g))+K[i]+words[i])>>>0; const second=((rot(a,2)^rot(a,13)^rot(a,22))+((a&b)^(a&c)^(b&c)))>>>0; h=g;g=f;f=e;e=(d+first)>>>0;d=c;c=b;b=a;a=(first+second)>>>0;} const next=[a,b,c,d,e,f,g,h]; for(let i=0;i<8;i++)this.state[i]+=next[i]; }
+}
+const rot=(v,n)=>(v>>>n)|(v<<(32-n));
+const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+</script>
+</html>

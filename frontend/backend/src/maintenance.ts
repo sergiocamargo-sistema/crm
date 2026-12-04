@@ -2,6 +2,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import type { DocumentDatabase } from './ports/document-database';
 import type { FileStorage } from './ports/file-storage';
 import type { StoredFile } from './application/files';
+import { cleanupLocalBackups } from './application/local-backups';
 
 /** Limpa metadados temporários; não exclui cadastros, histórico de tarefas ou arquivos vinculados. */
 export function maintenance(database: DocumentDatabase, files: FileStorage) {
@@ -18,6 +19,7 @@ export function maintenance(database: DocumentDatabase, files: FileStorage) {
     },
     async () => {
       const now = new Date().toISOString();
+      await cleanupLocalBackups(database, files);
       for (const collection of [
         'crmJournal',
         'crmReceipts',

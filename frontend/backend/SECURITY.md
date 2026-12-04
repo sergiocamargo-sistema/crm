@@ -74,6 +74,8 @@ Novas URLs assinadas de imagens/documentos duram dez minutos; áudios preservam 
 
 ## Backups e resposta a incidentes
 
+Atualização de 04/12/2026: a API de backup local é exclusiva de administrador ativo com `access.manage`, verificado novamente em cada operação. Cadastro da instalação guarda somente hash SHA-256 do segredo aleatório; este segredo também não substitui Google/App Check e não entra no snapshot. Revogação bloqueia as próximas transferências. Exportação usa leitura consistente do banco; dados e SQLite ficam temporariamente em Storage privado, sob `local-backups/`, com sessão de 24 horas e limpeza pela manutenção diária. Transferência de conteúdo exige sessão, instalação, segredo e inventário da exportação, em blocos de até 4 MiB pela API, sem links permanentes ou credenciais administrativas no navegador. Preparação tem cota de duas por minuto por administrador. Conteúdo JSON é limitado a 64 MiB neste fluxo HTTP; acervos maiores usam o CLI administrativo. O recibo confere snapshot e contagens, mas não comprova fisicamente o disco remoto. Notificações de atraso e revisões de máquinas são derivadas do último recibo completo, sem avançar por tentativa incompleta. Ver [BACKUP-LOCAL.md](BACKUP-LOCAL.md).
+
 Em 27/11/2026 foram criados e conferidos no Firestore:
 
 - Diário: retenção `604800s` (sete dias), schedule `637868cd-ef03-4bfb-a3d5-5dc5c540cb3a`.

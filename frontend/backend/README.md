@@ -184,6 +184,8 @@ npm test
 
 ## Backups, cópia física e migração
 
+Atualização de 04/12/2026: o fluxo administrativo de backup local agora cadastra instalações, acompanha revisões por máquina e prepara snapshots consistentes com JSON e SQLite, além dos arquivos originais. Transferências usam a API autenticada em blocos; o navegador confirma a conclusão após gravar toda a geração. Formato, criptografia, reaproveitamento e limites em [BACKUP-LOCAL.md](BACKUP-LOCAL.md). Esta implementação não exporta dados reais por iniciativa do agente nem desativa os agendamentos nativos existentes. O estado de publicação é registrado na entrega desta tarefa.
+
 Política ativa desde 27/11/2026: backup nativo diário com retenção de sete dias e semanal/domingo com quatro semanas. O Google escolhe o horário exato. As cópias ficam no serviço gerenciado, na mesma região e projeto, separadas do banco ativo; restauram para um novo banco. São cobradas à parte e não são ativadas só por assinar Blaze. **Os dois agendamentos foram criados e conferidos; a primeira execução deve ser confirmada separadamente.**
 
 Configuração administrativa após Blaze, a partir da CLI autenticada:

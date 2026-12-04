@@ -55,7 +55,7 @@ export function createApi(
 ): (request: ApiRequest) => Promise<ApiReply> {
   const access = new AccessService(dependencies.identity, dependencies.database);
   const files = new FilesService(dependencies.database, dependencies.storage);
-  const dispatcher = new Dispatcher(dependencies.database, files);
+  const dispatcher = new Dispatcher(dependencies.database, files, undefined, dependencies.storage);
   if (dependencies.requireAppCheck && !dependencies.attestation)
     throw new Error('App Check obrigatório sem adaptador de verificação.');
   const admission = new AdmissionLimiter();
@@ -159,6 +159,8 @@ export function createApi(
       const entry = invocation as ApiInvocation;
       if (entry.operation === 'saveUserAccess')
         await quotas.consume(context.identity.id, 'access-changes', 20);
+      if (entry.operation === 'prepareLocalBackup')
+        await quotas.consume(context.identity.id, 'backup-exports', 2);
       try {
         requirePermission(context.member, operationPermission(entry.operation));
       } catch (error) {

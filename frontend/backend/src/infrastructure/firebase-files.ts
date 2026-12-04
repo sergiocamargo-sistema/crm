@@ -2,6 +2,14 @@ import { getStorage } from 'firebase-admin/storage';
 import type { FileStorage } from '../ports/file-storage';
 
 export class FirebaseFiles implements FileStorage {
+  async readBytes(path: string, offset: number, length: number): Promise<Uint8Array> {
+    const [content] = await getStorage().bucket().file(path).download({
+      start: offset,
+      end: offset + length - 1,
+      validation: false,
+    });
+    return content;
+  }
   async write(path: string, content: Uint8Array, contentType: string): Promise<void> {
     await getStorage()
       .bucket()

@@ -3,6 +3,7 @@ import { Component, computed, ElementRef, inject, viewChild } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
 import { IconComponent } from '../icon/icon.component';
+import { BackupService } from '../../../features/backups/services/backup.service';
 @Component({
   selector: 'app-notifications',
   imports: [DatePipe, RouterLink, IconComponent],
@@ -11,10 +12,16 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class NotificationsComponent {
   protected readonly team = inject(TeamCollaborationService);
+  protected readonly backups = inject(BackupService).store;
   protected readonly items = computed(() =>
     this.team.notifications().filter((item) => item.recipientId === this.team.recipient().userId),
   );
-  protected readonly unread = computed(() => this.items().filter((item) => !item.readAt).length);
+  protected readonly unreadMentions = computed(
+    () => this.items().filter((item) => !item.readAt).length,
+  );
+  protected readonly unread = computed(
+    () => this.unreadMentions() + (this.backups.management()?.overdue ? 1 : 0),
+  );
   protected readonly recipientName = computed(
     () => this.team.users.find((user) => user.id === this.team.recipient().userId)?.name ?? '',
   );

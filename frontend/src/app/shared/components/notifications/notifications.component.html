@@ -32,10 +32,30 @@
     </button>
   </div>
   <div class="dialog__body notification-content">
-    <button type="button" class="text-button" [disabled]="!unread()" (click)="team.markAllRead()">
+    <button
+      type="button"
+      class="text-button"
+      [disabled]="!unreadMentions()"
+      (click)="team.markAllRead()"
+    >
       Marcar todas como lidas
     </button>
     <ul class="notification-list">
+      @if (backups.management()?.overdue) {
+        <li class="is-unread">
+          <a routerLink="/configuracoes/backups" (click)="panel.close()">
+            <app-icon name="help" />
+            <span
+              ><strong>Backup local pendente</strong
+              ><span>{{
+                backups.management()?.lastCompletedAt
+                  ? 'Há mais de uma semana sem um backup concluído.'
+                  : 'Nenhum backup local foi concluído.'
+              }}</span></span
+            >
+          </a>
+        </li>
+      }
       @for (item of items(); track item.id) {
         <li [class.is-unread]="!item.readAt">
           <a
@@ -54,7 +74,9 @@
           </a>
         </li>
       } @empty {
-        <li class="empty-notifications">Nenhuma notificação por enquanto.</li>
+        @if (!backups.management()?.overdue) {
+          <li class="empty-notifications">Nenhuma notificação por enquanto.</li>
+        }
       }
     </ul>
   </div>

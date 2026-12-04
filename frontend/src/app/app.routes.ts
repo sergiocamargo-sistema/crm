@@ -17,6 +17,15 @@ const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<bo
   component.canLeave();
 
 const workspaceRoutes: Routes = [
+  {
+    path: 'configuracoes/backups',
+    title: 'Backups locais · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () =>
+      import('./features/backups/pages/backup-page.component').then(
+        (module) => module.BackupPageComponent,
+      ),
+  },
   { path: 'configuracoes', pathMatch: 'full', redirectTo: 'configuracoes/usuarios' },
   {
     path: 'configuracoes/usuarios',

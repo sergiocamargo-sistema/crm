@@ -9,6 +9,7 @@ for (const [filename, interfaceName] of [
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
   ['../src/app/domain/contracts/automation-operations.ts', 'AutomationOperations'],
   ['../src/app/domain/contracts/user-management.ts', 'UserManagementOperations'],
+  ['../src/app/domain/contracts/local-backup.ts', 'LocalBackupOperations'],
   ['../src/app/domain/contracts/backend-api.ts', 'BackendApi'],
 ]) {
   const source = ts.createSourceFile(
@@ -18,6 +19,13 @@ for (const [filename, interfaceName] of [
     true,
   );
   source.forEachChild((node) => {
+    // Operation contracts may declare their input types beside the interface itself.
+    if (ts.isInterfaceDeclaration(node) && ['BackupCredentials', 'BackupChunkRequest'].includes(node.name.text)) {
+      let relative = path.relative(path.dirname(output), path.resolve(filename)).replaceAll('\\', '/').replace(/\.ts$/u, '');
+      if (!relative.startsWith('.')) relative = `./${relative}`;
+      if (!imports.has(relative)) imports.set(relative, new Set());
+      imports.get(relative).add(node.name.text);
+    }
     if (
       ts.isImportDeclaration(node) &&
       node.importClause?.namedBindings &&
