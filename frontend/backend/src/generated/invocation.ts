@@ -88,18 +88,22 @@ export type ConcreteInvocation =
   | { readonly operation: 'loadUserManagement'; readonly requestId: string; readonly args: [query: string] }
   | { readonly operation: 'saveUserAccess'; readonly requestId: string; readonly args: [id: string | null, version: number | null, draft: UserAccessDraft] }
   | { readonly operation: 'loadBackupManagement'; readonly requestId: string; readonly args: [] }
-  | { readonly operation: 'registerBackupDevice'; readonly requestId: string; readonly args: [input: { readonly id: string; readonly name: string; readonly secret: string }] }
+  | { readonly operation: 'registerBackupDevice'; readonly requestId: string; readonly args: [input: {
+    readonly id: string;
+    readonly name: string;
+    readonly secret: string;
+  }] }
   | { readonly operation: 'revokeBackupDevice'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'prepareLocalBackup'; readonly requestId: string; readonly args: [input: BackupCredentials] }
   | { readonly operation: 'loadLocalBackupFiles'; readonly requestId: string; readonly args: [input: BackupCredentials & { readonly jobId: string; readonly page: number }] }
   | { readonly operation: 'loadLocalBackupChunk'; readonly requestId: string; readonly args: [input: BackupChunkRequest] }
   | { readonly operation: 'completeLocalBackup'; readonly requestId: string; readonly args: [input: BackupCredentials & {
-    readonly jobId: string;
-    readonly snapshotHash: string;
-    readonly manifestHash: string;
-    readonly fileCount: number;
-    readonly totalBytes: number;
-  }] }
+      readonly jobId: string;
+      readonly snapshotHash: string;
+      readonly manifestHash: string;
+      readonly fileCount: number;
+      readonly totalBytes: number;
+    }] }
   | { readonly operation: 'searchCitizens'; readonly requestId: string; readonly args: [query: string, limit: number] }
   | { readonly operation: 'loadWorkspaceVersion'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadTeam'; readonly requestId: string; readonly args: [] }

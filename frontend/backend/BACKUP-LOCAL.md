@@ -40,3 +40,7 @@ Para preparar uma migração, descriptografar uma geração completa em uma past
 Não existe restauração automática sobre o banco em uso. Recuperar primeiro em um banco vazio e isolado, conferir relações/arquivos e decidir a troca mediante autorização. Esta implementação não executa exportação real pelo agente nem muda agendamentos nativos/PITR existentes.
 
 O gerador usa o módulo nativo `node:sqlite` do Node 22.13 ou superior, carregado somente ao preparar a cópia. Referência: [SQLite no Node 22](https://nodejs.org/download/release/v22.13.0/docs/api/sqlite.html).
+
+## Publicação — 04/12/2026
+
+Implementação `57e8e03` publicada em `sergio-6ceff-homologacao.web.app`: Hosting, `crmApi` e `crmMaintenance` concluíram com sucesso. A compilação necessária ao deploy passou no frontend e no backend. Não foram executados testes, navegador, exportação com dados reais nem recuperação; a validação funcional fica com o usuário. Primeiro uso em Configurações → Backups locais, pelo Chrome/Edge no computador: cadastrar a máquina, escolher a pasta e salvar a primeira cópia com senha.
