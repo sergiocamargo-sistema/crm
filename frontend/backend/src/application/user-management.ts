@@ -120,7 +120,7 @@ function record(document: DatabaseDocument<ManagedAccess>, pending: boolean): Us
     id: document.id,
     version: value.version ?? 0,
     uid: pending ? null : document.id,
-    status: pending ? 'pending' : 'linked',
+    status: pending || value.authenticationUid === null ? 'pending' : 'linked',
     name:
       (typeof value.name === 'string' ? value.name.trim() : '') ||
       email.split('@')[0] ||
@@ -271,12 +271,8 @@ export class UserManagement {
           'Este acesso foi alterado. Recarregue a lista e revise seu rascunho.',
         );
       const pending = id === null || invitations.some((user) => user.id === id);
-      if (previous && !pending && normalizedEmail(previous.value.email) !== draft.email)
-        throw new ApplicationError(
-          422,
-          'EMAIL_IMMUTABLE',
-          'Este acesso já está vinculado à conta Google. Trocar de conta exige reatribuir o vínculo por um procedimento administrativo.',
-        );
+      const linkedEmailChanged =
+        previous && !pending && normalizedEmail(previous.value.email) !== draft.email;
       const entries = [...members, ...invitations];
       if (
         entries.some((user) => user.id !== id && normalizedEmail(user.value.email) === draft.email)
@@ -298,6 +294,7 @@ export class UserManagement {
         ...previousFields,
         ...fields,
         ...(custom === null ? {} : { permissions: custom }),
+        ...(linkedEmailChanged ? { authenticationUid: null } : {}),
         ...(!pending && previous ? { handle: accessUser(targetId, previous.value).handle } : {}),
         version: (previous?.value.version ?? 0) + 1,
         createdAt: previous?.value.createdAt ?? now,

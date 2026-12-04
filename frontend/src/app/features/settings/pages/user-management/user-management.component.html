@@ -63,7 +63,7 @@
                 <span class="muted">{{ user.email }}</span>
                 <span class="user-meta"
                   >{{ roleName(user.role) }} · {{ user.active ? 'Ativo' : 'Desativado' }} ·
-                  {{ user.status === 'pending' ? 'Aguardando primeiro login' : 'Conta vinculada' }}
+                  {{ user.status === 'pending' ? 'Aguardando login Google' : 'Conta vinculada' }}
                   @if (user.uid === state.actorId()) {
                     · Você
                   }
@@ -204,11 +204,8 @@
           </p>
         }
         <p id="access-email-hint" class="muted">
-          {{
-            editing()?.status === 'linked'
-              ? 'E-mail da conta Google vinculada a este usuário.'
-              : 'Use o e-mail exato da conta Google que a pessoa utilizará no primeiro login.'
-          }}
+          Informe o e-mail da conta Google autorizada. Após a alteração, o próximo login deve usar
+          esse endereço.
         </p>
         <label
           ><span class="form-label">Perfil</span

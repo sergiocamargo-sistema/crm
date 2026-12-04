@@ -81,10 +81,7 @@ export class UserManagementComponent {
     maxLength(schema.email, 254);
     required(schema.role);
     disabled(schema.name, () => this.state.saving() || this.refreshing());
-    disabled(
-      schema.email,
-      () => this.state.saving() || this.refreshing() || this.editing()?.status === 'linked',
-    );
+    disabled(schema.email, () => this.state.saving() || this.refreshing());
     disabled(schema.role, () => this.state.saving() || this.refreshing() || this.ownUser());
     disabled(schema.mode, () => this.state.saving() || this.refreshing());
   });

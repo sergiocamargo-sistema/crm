@@ -1,5 +1,7 @@
 export interface VerifiedIdentity {
   readonly id: string;
+  /** UID Google/Firebase verificado quando id representa o acesso estável do CRM. */
+  readonly authenticationUid?: string;
   readonly email: string;
   readonly name: string;
   readonly provider: string;

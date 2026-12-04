@@ -25,6 +25,8 @@ import {
 export interface MemberAccess {
   readonly active: boolean;
   readonly email: string;
+  /** Ausente: UID legado igual ao ID; null: aguarda vínculo do e-mail autorizado. */
+  readonly authenticationUid?: string | null;
   readonly role: 'admin' | 'member';
   readonly name?: string;
   readonly handle?: string;
@@ -46,6 +48,8 @@ export function validateAccess(identity: VerifiedIdentity, member: MemberAccess 
     !identity.emailVerified ||
     identity.provider !== 'google.com' ||
     member?.active !== true ||
+    (member.authenticationUid === undefined ? identity.id : member.authenticationUid) !==
+      (identity.authenticationUid ?? identity.id) ||
     !['admin', 'member'].includes(member.role) ||
     (member.permissions !== undefined &&
       (!Array.isArray(member.permissions) ||
@@ -91,6 +95,27 @@ async function invitationForEmail(
   return candidates.length === 1 ? candidates[0] : null;
 }
 
+function identityForAccess(identity: VerifiedIdentity, id: string): VerifiedIdentity {
+  return { ...identity, id, authenticationUid: identity.authenticationUid ?? identity.id };
+}
+
+async function memberForIdentity(
+  reader: DatabaseReader,
+  identity: VerifiedIdentity,
+): Promise<DatabaseDocument<MemberAccess> | null> {
+  const uid = identity.authenticationUid ?? identity.id;
+  const direct = await reader.get<MemberAccess>('teamAccess', uid);
+  if (direct && (direct.authenticationUid === undefined || direct.authenticationUid === uid))
+    return { id: uid, value: direct };
+  const matches = await reader.find<MemberAccess>('teamAccess', {
+    filters: [{ field: 'authenticationUid', operator: 'equals', value: uid }],
+    limit: 2,
+  });
+  if (matches.length > 1)
+    throw new ApplicationError(403, 'ACCESS_DENIED', 'Esta conta não tem acesso ao gabinete.');
+  return matches[0] ?? null;
+}
+
 export class AccessService {
   private teamCache: { expires: number; users: readonly TeamUser[] } | undefined;
   constructor(
@@ -108,9 +133,11 @@ export class AccessService {
     } catch {
       throw new ApplicationError(401, 'INVALID_SESSION', 'Entre novamente para continuar.');
     }
-    const member =
-      (await this.database.get<MemberAccess>('teamAccess', identity.id)) ??
-      (await this.claimInvitation(identity, traceId));
+    const linked =
+      (await memberForIdentity(this.database, identity)) ??
+      (await this.claimReassignedAccess(identity, traceId));
+    const member = linked?.value ?? (await this.claimInvitation(identity, traceId));
+    if (linked) identity = identityForAccess(identity, linked.id);
     validateAccess(identity, member);
     const actor = accessUser(identity.id, member!);
     if (!this.teamCache || this.teamCache.expires < Date.now()) {
@@ -134,6 +161,76 @@ export class AccessService {
       traceId,
       access: { canManageUsers: canManageUsers(member!), permissions: grantedPermissions(member!) },
     };
+  }
+
+  private async claimReassignedAccess(
+    identity: VerifiedIdentity,
+    traceId?: string,
+  ): Promise<DatabaseDocument<MemberAccess> | null> {
+    if (!identity.emailVerified || identity.provider !== 'google.com' || !identity.email)
+      return null;
+    const email = normalizedEmail(identity.email);
+    const uid = identity.authenticationUid ?? identity.id;
+    const candidates = await this.database.find<ManagedAccess>('teamAccess', {
+      filters: [{ field: 'email', operator: 'equals', value: email }],
+      limit: 2,
+    });
+    const candidate = candidates.length === 1 ? candidates[0] : undefined;
+    if (
+      !candidate?.value.active ||
+      (candidate.value.authenticationUid !== null && candidate.value.authenticationUid !== uid)
+    )
+      return null;
+    return this.database.atomic(async (transaction) => {
+      // Conferir e-mail e UID na mesma visão antes de vincular uma identidade ao acesso estável.
+      const members = await transaction.find<ManagedAccess>('teamAccess');
+      const matches = members.filter(({ value }) => normalizedEmail(value.email) === email);
+      const current = matches.length === 1 ? matches[0] : undefined;
+      if (
+        current?.id !== candidate.id ||
+        !current.value.active ||
+        (current.value.authenticationUid !== null && current.value.authenticationUid !== uid) ||
+        members.some(
+          ({ id, value }) =>
+            id !== current.id &&
+            (value.authenticationUid === undefined ? id : value.authenticationUid) === uid,
+        )
+      )
+        return null;
+      const verified = identityForAccess(identity, current.id);
+      const bound: ManagedAccess = {
+        ...current.value,
+        authenticationUid: uid,
+        version: (current.value.version ?? 0) + 1,
+        updatedAt: new Date().toISOString(),
+      };
+      validateAccess(verified, bound);
+      // Repetições e logins simultâneos não duplicam a revisão nem a auditoria do vínculo.
+      if (current.value.authenticationUid === uid) return current;
+      const actor = accessUser(current.id, bound);
+      const member = { ...bound, handle: actor.handle };
+      await incrementAccessRevision(transaction);
+      transaction.put('teamAccess', current.id, member);
+      appendAudit(
+        transaction,
+        auditEntry(
+          {
+            identity: verified,
+            actor,
+            users: [actor],
+            member,
+            role: member.role,
+            traceId,
+            resourceIds: [current.id],
+          },
+          'access.rebind',
+          'committed',
+          { count: 1 },
+        ),
+      );
+      this.teamCache = undefined;
+      return { id: current.id, value: member };
+    });
   }
 
   private async claimInvitation(
