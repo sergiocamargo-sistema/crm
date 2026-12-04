@@ -1,4 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type {
   DatabaseReader,
   DatabaseTransaction,
@@ -16,6 +17,7 @@ import {
 } from './state-records';
 import type { MentionNotification } from '../../../src/app/core/models/collaboration';
 import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
+import { WorkspaceRecords, type WorkspaceScope } from './workspace-records';
 
 export interface WorkspaceVersion {
   readonly epoch: string;
@@ -35,20 +37,62 @@ interface Receipt {
 export interface WorkspaceSnapshot extends WorkspaceVersion {
   readonly state: WorkspaceState;
   readonly records: ReadonlyMap<string, StateRecord>;
+  readonly scope?: WorkspaceScope;
+}
+
+const uninitialized: WorkspaceVersion = { epoch: 'uninitialized', revision: 0 };
+const readVersion = async (reader: DatabaseReader): Promise<WorkspaceVersion> =>
+  (await reader.get<WorkspaceVersion>('crmMeta', 'head')) ?? uninitialized;
+
+function recordPartition({ group, key }: StateRecord): string {
+  // A metadata e os filhos de uma solicitação precisam ser gravados juntos quando
+  // o codec reorganiza coleções que estavam vazias ou embutidas na metadata.
+  if (group === 'crm.requestExtras') return `${group}.${key}`;
+  if (group.startsWith('crm.requestExtras.')) return group.split('.').slice(0, 3).join('.');
+  return group;
+}
+
+function changedRecords(
+  previous: WorkspaceSnapshot,
+  next: ReadonlyMap<string, StateRecord>,
+): readonly string[] {
+  const stored = previous.records;
+  const ids = [...new Set([...stored.keys(), ...next.keys()])];
+  if (!previous.scope) return ids.filter((id) => !isDeepStrictEqual(stored.get(id), next.get(id)));
+
+  // O domínio preenche valores padrão ao reconstruir um recorte. Só persista os
+  // grupos que mudaram de fato, incluindo seus padrões ainda não materializados.
+  const before = encodeState(previous.state, stored);
+  const partitions = new Set<string>();
+  for (const id of new Set([...before.keys(), ...next.keys()])) {
+    const old = before.get(id);
+    const updated = next.get(id);
+    if (!isDeepStrictEqual(old, updated)) partitions.add(recordPartition((updated ?? old)!));
+  }
+  return ids.filter((id) => {
+    const old = stored.get(id);
+    const updated = next.get(id);
+    return partitions.has(recordPartition((updated ?? old)!)) && !isDeepStrictEqual(old, updated);
+  });
 }
 
 export class WorkspaceRepository {
   private cache: WorkspaceSnapshot | undefined;
   constructor(private readonly database: DocumentDatabase) {}
 
-  async load(): Promise<WorkspaceSnapshot> {
+  async load(scope?: WorkspaceScope): Promise<WorkspaceSnapshot> {
+    if (scope) return this.loadScoped(scope);
     for (let attempt = 0; attempt < 4; attempt++) {
       const head = await this.database.get<WorkspaceVersion>('crmMeta', 'head');
-      const version = head ?? { epoch: 'uninitialized', revision: 0 };
+      const version = head ?? uninitialized;
       const base = this.cache;
       if (base?.epoch === version.epoch && base.revision === version.revision) return base;
       let records: Map<string, StateRecord>;
-      if (base?.epoch === version.epoch && version.revision - base.revision <= 100) {
+      if (
+        base?.epoch === version.epoch &&
+        base.revision < version.revision &&
+        version.revision - base.revision <= 100
+      ) {
         const journal = await this.database.find<Journal>('crmJournal', {
           filters: [{ field: 'revision', operator: 'greater-than', value: base.revision }],
           order: { field: 'revision', direction: 'ascending' },
@@ -81,6 +125,22 @@ export class WorkspaceRepository {
       if (confirmed?.revision !== head?.revision || confirmed?.epoch !== head?.epoch) continue;
       const state = records.size ? decodeState(records) : emptyWorkspace();
       return (this.cache = { ...version, state, records });
+    }
+    throw new RevisionConflict();
+  }
+
+  private async loadScoped(scope: WorkspaceScope): Promise<WorkspaceSnapshot> {
+    const read = async (reader: DatabaseReader): Promise<WorkspaceSnapshot> => {
+      const version = await readVersion(reader);
+      const workspace = new WorkspaceRecords(reader);
+      await scope(workspace);
+      return { ...version, scope, records: workspace.records, state: decodeState(workspace.records) };
+    };
+    if (this.database.readSnapshot) return this.database.readSnapshot(read);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const snapshot = await read(this.database);
+      const head = await readVersion(this.database);
+      if (head.epoch === snapshot.epoch && head.revision === snapshot.revision) return snapshot;
     }
     throw new RevisionConflict();
   }
@@ -121,9 +181,7 @@ export class WorkspaceRepository {
     validateTransaction?: (transaction: DatabaseTransaction) => Promise<void>,
   ): Promise<{ result: unknown; revision: number }> {
     const next = encodeState(state, previous.records);
-    const changed = [...new Set([...previous.records.keys(), ...next.keys()])].filter(
-      (id) => JSON.stringify(previous.records.get(id)) !== JSON.stringify(next.get(id)),
-    );
+    const changed = changedRecords(previous, next);
     if (changed.length + notifications.length + fileLinks.length > 400)
       throw new ApplicationError(
         413,
@@ -136,12 +194,9 @@ export class WorkspaceRepository {
         'RESULT_TOO_LARGE',
         'O resultado desta operação excede o tamanho permitido.',
       );
-    const revision = previous.revision + 1;
-    const epoch = previous.epoch === 'uninitialized' ? randomUUID() : previous.epoch;
     const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
     const committed = await this.database.atomic(async (transaction) => {
-      const [head, member, existing] = await Promise.all([
-        transaction.get<WorkspaceVersion>('crmMeta', 'head'),
+      const [member, existing] = await Promise.all([
         transaction.get<MemberAccess>('teamAccess', context.identity.id),
         transaction.get<Receipt>('crmReceipts', this.receiptId(context, requestId)),
       ]);
@@ -171,13 +226,32 @@ export class WorkspaceRepository {
             'IDEMPOTENCY_CONFLICT',
             'Esta operação já foi usada com outros dados.',
           );
-        return { result: existing.result, revision: existing.revision, applied: false };
+        return { result: existing.result, revision: existing.revision, epoch: '', applied: false };
       }
-      if (
-        (head?.revision ?? 0) !== previous.revision ||
-        (head?.epoch ?? 'uninitialized') !== previous.epoch
-      )
-        throw new RevisionConflict();
+      if (previous.scope) {
+        // Garante que uma inclusão fora do recorte nunca substitua um documento existente.
+        const inserted = changed.filter((id) => !previous.records.has(id));
+        for (let offset = 0; offset < inserted.length; offset += 25) {
+          const stored = await Promise.all(
+            inserted
+              .slice(offset, offset + 25)
+              .map((id) => transaction.get<StateRecord>('crmRecords', id)),
+          );
+          if (stored.some((record) => record && !record.empty)) throw new RevisionConflict();
+        }
+      }
+      const head = await readVersion(transaction);
+      if (head.epoch !== previous.epoch) throw new RevisionConflict();
+      if (head.revision !== previous.revision) {
+        if (!previous.scope) throw new RevisionConflict();
+        // Confere inclusive consultas que antes retornaram vazias: uma inserção no
+        // mesmo recorte pode alterar uma regra de unicidade ou a ordem de um histórico.
+        const current = new WorkspaceRecords(transaction);
+        await previous.scope(current);
+        if (!isDeepStrictEqual(previous.records, current.records)) throw new RevisionConflict();
+      }
+      const revision = head.revision + 1;
+      const epoch = head.epoch === uninitialized.epoch ? randomUUID() : head.epoch;
       for (const id of changed) {
         const item = next.get(id);
         if (item) transaction.put('crmRecords', id, item);
@@ -215,9 +289,10 @@ export class WorkspaceRepository {
         revision,
         expiresAt,
       });
-      return { result: result ?? null, revision, applied: true };
+      return { result: result ?? null, epoch, revision, applied: true };
     });
-    if (committed.applied) this.cache = { state, records: next, epoch, revision };
+    if (committed.applied && !previous.scope)
+      this.cache = { state, records: next, epoch: committed.epoch, revision: committed.revision };
     return { result: committed.result, revision: committed.revision };
   }
 

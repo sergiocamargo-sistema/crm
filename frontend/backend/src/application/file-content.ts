@@ -81,6 +81,16 @@ export function verifiedContentType(name: string, data: Uint8Array): string {
     case '3gp':
       valid = ascii('ftyp', 4);
       break;
+    case 'mp4':
+      valid =
+        data.length >= 16 &&
+        ascii('ftyp', 4) &&
+        bytes.readUInt32BE(0) >= 16 &&
+        bytes.readUInt32BE(0) <= data.length &&
+        /isom|iso[2-9]|mp4[12]|avc1|M4V |dash/u.test(
+          bytes.subarray(8, Math.min(bytes.readUInt32BE(0), 64)).toString('ascii'),
+        );
+      break;
     case 'wav':
       valid = ascii('RIFF') && ascii('WAVE', 8);
       break;

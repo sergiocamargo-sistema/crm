@@ -10,6 +10,11 @@ export interface DatabaseQuery {
     readonly value: string | number | boolean | null;
   }[];
   readonly order?: { readonly field: string; readonly direction: 'ascending' | 'descending' };
+  /** Document ID breaks ties when ordering by another field. */
+  readonly startAfterId?: string;
+  readonly startAfterValue?: string | number;
+  /** Field paths to return; omitted fields are not loaded by the adapter. */
+  readonly select?: readonly string[];
   readonly limit?: number;
 }
 
@@ -26,4 +31,6 @@ export interface DatabaseTransaction extends DatabaseReader {
 /** Nenhum contrato fora do adaptador conhece SDK, snapshots ou timestamps do banco. */
 export interface DocumentDatabase extends DatabaseReader {
   atomic<T>(action: (transaction: DatabaseTransaction) => Promise<T>): Promise<T>;
+  /** A consistent, read-only view. Optional for compatibility with database wrappers. */
+  readSnapshot?<T>(action: (reader: DatabaseReader) => Promise<T>): Promise<T>;
 }

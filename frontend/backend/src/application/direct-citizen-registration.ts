@@ -15,6 +15,7 @@ import type { IdentityProvider } from '../ports/identity-provider';
 import { AccessService, accessUser, type MemberAccess, type RequestContext } from './access';
 import { ApplicationError, RevisionConflict } from './error';
 import { WorkspaceRepository } from './workspace-repository';
+import { citizenRegistrationScope } from './workspace-import-scope';
 import { validateBusinessInput } from './business-input';
 import { permissions } from './security';
 import { requireAdministrator, validateAdministrator } from './administrative-access';
@@ -27,6 +28,8 @@ export interface CreateCitizenDirectInput {
   readonly responsibleUserId?: string;
   /** ID real do acesso no CRM, inclusive pré-cadastro ainda sem login Google. */
   readonly responsibleAccessId?: string;
+  /** Sem responsável de origem; não aceita UID/nome inventado como substituto. */
+  readonly unassigned?: true;
   readonly draft: Partial<CitizenRegistrationDraft> & Pick<CitizenRegistrationDraft, 'name'>;
   readonly review?: CitizenRegistrationCommand['review'];
 }
@@ -34,7 +37,8 @@ export interface CreateCitizenDirectInput {
 interface ValidatedInput {
   readonly requestId: string;
   readonly registrationId: string;
-  readonly responsible: { readonly kind: 'user' | 'access'; readonly id: string };
+  readonly responsible:
+    { readonly kind: 'user' | 'access'; readonly id: string } | { readonly kind: 'unassigned' };
   readonly command: CitizenRegistrationCommand;
 }
 
@@ -54,6 +58,7 @@ function validateInput(input: unknown, executorId: string): ValidatedInput {
           'registrationId',
           'responsibleUserId',
           'responsibleAccessId',
+          'unassigned',
           'draft',
           'review',
         ].includes(key),
@@ -69,16 +74,18 @@ function validateInput(input: unknown, executorId: string): ValidatedInput {
     );
   const hasUserId = Object.hasOwn(input, 'responsibleUserId');
   const hasAccessId = Object.hasOwn(input, 'responsibleAccessId');
+  const hasUnassigned = Object.hasOwn(input, 'unassigned');
   const responsibleId = hasUserId ? input['responsibleUserId'] : input['responsibleAccessId'];
   if (
-    hasUserId === hasAccessId ||
-    typeof responsibleId !== 'string' ||
-    !/^[a-zA-Z0-9_-]{1,128}$/u.test(responsibleId)
+    Number(hasUserId) + Number(hasAccessId) + Number(hasUnassigned) !== 1 ||
+    (hasUnassigned
+      ? input['unassigned'] !== true
+      : typeof responsibleId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/u.test(responsibleId))
   )
     throw new ApplicationError(
       400,
       'INVALID_INPUT',
-      'Informe somente um UID vinculado ou um ID de acesso do responsável.',
+      'Informe exatamente um UID vinculado, um ID de acesso ou unassigned:true.',
     );
   const registrationId = (input['registrationId'] ?? input['requestId']) as string;
   // Separa a intenção administrativa das chaves dos formulários, sem trocar o ator.
@@ -103,12 +110,21 @@ function validateInput(input: unknown, executorId: string): ValidatedInput {
   return {
     requestId: input['requestId'],
     registrationId,
-    responsible: { kind: hasUserId ? 'user' : 'access', id: responsibleId },
+    responsible: hasUnassigned
+      ? { kind: 'unassigned' }
+      : { kind: hasUserId ? 'user' : 'access', id: responsibleId as string },
     command: candidate.args[0],
   };
 }
 
 async function responsibleUser(reader: DatabaseReader, selection: ValidatedInput['responsible']) {
+  if (selection.kind === 'unassigned')
+    return {
+      accessId: undefined,
+      kind: 'unassigned' as const,
+      userId: undefined,
+      name: '',
+    };
   const { id } = selection;
   const [linked, invitation] = await Promise.all([
     reader.get<MemberAccess>('teamAccess', id),
@@ -151,17 +167,21 @@ export async function createCitizenDirect(
     randomUUID(),
   );
   requireAdministrator(executor, executor.member);
-  const { command, responsible: selection, requestId, registrationId } = validateInput(
-    input,
-    executor.identity.id,
-  );
+  const {
+    command,
+    responsible: selection,
+    requestId,
+    registrationId,
+  } = validateInput(input, executor.identity.id);
   const fingerprint = createHash('sha256')
     .update(
       JSON.stringify({
         operation: 'admin.createCitizenDirect',
         ...(selection.kind === 'user'
           ? { responsibleUserId: selection.id }
-          : { responsibleAccessId: selection.id }),
+          : selection.kind === 'access'
+            ? { responsibleAccessId: selection.id }
+            : { unassigned: true }),
         registrationId,
         command,
       }),
@@ -180,7 +200,7 @@ export async function createCitizenDirect(
     return { result: previous.result as CitizenRegistrationResult, revision: previous.revision };
   for (let attempt = 0; attempt < 4; attempt++) {
     const responsible = await responsibleUser(database, selection);
-    const snapshot = await workspaces.load();
+    const snapshot = await workspaces.load(citizenRegistrationScope(command));
     const team: TeamContext = {
       actor: context.actor,
       users: context.users,
@@ -211,7 +231,8 @@ export async function createCitizenDirect(
         ((existing.responsibleAccessId ?? existing.responsibleUserId) !== responsible.accessId ||
           (existing.createdByAccessId ?? existing.createdByUserId) !== responsible.accessId ||
           existing.responsibleUserId !== responsible.userId ||
-          existing.createdByUserId !== responsible.userId)
+          existing.createdByUserId !== responsible.userId ||
+          (responsible.kind === 'unassigned' && existing.responsible !== ''))
       )
         throw new ApplicationError(
           409,
@@ -234,8 +255,12 @@ export async function createCitizenDirect(
             ? {
                 ...person,
                 responsible: responsible.name,
-                responsibleAccessId: responsible.accessId,
-                createdByAccessId: responsible.accessId,
+                ...(responsible.accessId === undefined
+                  ? {}
+                  : {
+                      responsibleAccessId: responsible.accessId,
+                      createdByAccessId: responsible.accessId,
+                    }),
                 ...(responsible.userId === undefined
                   ? {}
                   : {

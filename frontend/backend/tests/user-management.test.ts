@@ -185,7 +185,7 @@ test('membro não lê nem altera acessos mesmo que receba access.manage por conf
   assert.equal((await api.database.find('crmAccessInvitations')).length, 0);
 });
 
-test('autorizações respeitam unicidade de e-mail, versão otimista e e-mail imutável', async () => {
+test('autorizações respeitam unicidade, versão e edição do e-mail antes do vínculo Google', async () => {
   const api = await harness();
   const pending = await save(api);
   const duplicate = await api.action('saveUserAccess', [
@@ -211,16 +211,166 @@ test('autorizações respeitam unicidade de e-mail, versão otimista e e-mail im
   );
   assert.equal(latest.version, pending.version + 1);
   assert.deepEqual(latest.effectivePermissions, ['records.read']);
-  const changedEmail = await api.action('saveUserAccess', [
-    latest.id,
-    latest.version,
-    draft({ email: 'outra@tests.invalid' }),
-  ]);
-  assert.equal(changedEmail.status, 422);
-  assert.equal(problemCode(changedEmail), 'EMAIL_IMMUTABLE');
+  const renamed = result<UserAccessRecord>(
+    await api.action('saveUserAccess', [
+      latest.id,
+      latest.version,
+      draft({
+        name: latest.name,
+        email: ' Outra@Tests.invalid ',
+        permissions: latest.permissions,
+      }),
+    ]),
+  );
+  assert.equal(renamed.id, pending.id);
+  assert.equal(renamed.version, latest.version + 1);
+  assert.equal(renamed.status, 'pending');
+  assert.equal(renamed.uid, null);
+  assert.deepEqual(renamed.effectivePermissions, latest.effectivePermissions);
   const stored = (await load(api)).users.find(({ id }) => id === latest.id);
   assert.equal(stored?.name, 'Nome atualizado');
-  assert.equal(stored?.email, pending.email);
+  assert.equal(stored?.email, 'outra@tests.invalid');
+  const history = (await load(api)).history.find(
+    ({ before, after }) => before?.email === pending.email && after.email === renamed.email,
+  );
+  assert.equal(history?.subjectId, pending.id);
+});
+
+test('reautorizar o e-mail anterior preserva o convite editado e ambos permitem o login correto', async () => {
+  const api = await harness();
+  const pending = await save(api);
+  const renamed = result<UserAccessRecord>(
+    await api.action('saveUserAccess', [
+      pending.id,
+      pending.version,
+      draft({ email: 'corrigido@tests.invalid' }),
+    ]),
+  );
+  assert.equal(renamed.id, pending.id);
+  assert.equal(
+    (await asIdentity(api, identity('old-email-before-authorization', pending.email)).session())
+      .status,
+    403,
+  );
+  const restored = await save(api);
+  assert.notEqual(restored.id, pending.id);
+  assert.match(restored.id, /^pending-[0-9a-f-]{36}$/u);
+  assert.equal(
+    (await api.database.get<StoredAccess>('crmAccessInvitations', pending.id))?.email,
+    renamed.email,
+  );
+  assert.equal((await api.database.find('crmAccessInvitations')).length, 2);
+  for (const [uid, email] of [
+    ['corrected-email-user', renamed.email],
+    ['reauthorized-email-user', restored.email],
+  ]) {
+    assert.equal((await asIdentity(api, identity(uid, email)).session()).status, 200);
+    assert.equal((await api.database.get<StoredAccess>('teamAccess', uid))?.email, email);
+  }
+  assert.equal((await api.database.find('crmAccessInvitations')).length, 0);
+});
+
+test('editar e-mail pendente não duplica outra autorização ou conta vinculada', async () => {
+  const api = await harness();
+  const pending = await save(api);
+  const other = await save(api, draft({ email: 'outro@tests.invalid' }));
+  for (const email of [other.email.toUpperCase(), actor.email]) {
+    const duplicate = await api.action('saveUserAccess', [
+      pending.id,
+      pending.version,
+      draft({ email }),
+    ]);
+    assert.equal(duplicate.status, 409);
+    assert.equal(problemCode(duplicate), 'EMAIL_IN_USE');
+  }
+  assert.equal(
+    (await api.database.get<StoredAccess>('crmAccessInvitations', pending.id))?.email,
+    pending.email,
+  );
+});
+
+test('e-mail de conta Google vinculada permanece imutável sem afetar seu acesso', async () => {
+  const api = await harness();
+  const pending = await save(api);
+  const google = identity('linked-email-user', pending.email);
+  const client = asIdentity(api, google);
+  assert.equal((await client.session()).status, 200);
+  const linked = (await load(api)).users.find(({ uid }) => uid === google.id)!;
+  const changed = await api.action('saveUserAccess', [
+    linked.id,
+    linked.version,
+    draft({ email: 'outra-conta@tests.invalid' }),
+  ]);
+  assert.equal(changed.status, 422);
+  assert.equal(problemCode(changed), 'EMAIL_IMMUTABLE');
+  assert.equal(
+    (await api.database.get<StoredAccess>('teamAccess', google.id))?.email,
+    pending.email,
+  );
+  assert.equal((await client.session()).status, 200);
+  assert.equal((await api.database.find('crmAccessInvitations')).length, 0);
+});
+
+test('login preserva convite legado por hash mesmo com e-mail ainda sem normalização', async () => {
+  const api = await harness();
+  const pending = await save(api);
+  const stored = await api.database.get<StoredAccess>('crmAccessInvitations', pending.id);
+  assert.ok(stored);
+  await api.database.atomic(async (tx) =>
+    tx.put('crmAccessInvitations', pending.id, {
+      ...stored,
+      email: ' Colaborador@Tests.invalid ',
+    }),
+  );
+  const google = identity('legacy-pending-email-user', pending.email);
+  assert.equal((await asIdentity(api, google).session()).status, 200);
+  assert.equal(await api.database.get('crmAccessInvitations', pending.id), null);
+});
+
+test('convites ambíguos não autorizam o primeiro login, incluindo duplicado legado por hash', async () => {
+  const api = await harness();
+  const pending = await save(api);
+  const stored = await api.database.get<StoredAccess>('crmAccessInvitations', pending.id);
+  assert.ok(stored);
+  await api.database.atomic(async (tx) => {
+    tx.put('crmAccessInvitations', pending.id, {
+      ...stored,
+      email: ' Colaborador@Tests.invalid ',
+    });
+    tx.put('crmAccessInvitations', 'pending-duplicate', stored);
+  });
+  const google = identity('ambiguous-pending-email-user', pending.email);
+  assert.equal((await asIdentity(api, google).session()).status, 403);
+  assert.equal(await api.database.get('teamAccess', google.id), null);
+  assert.equal((await api.database.find('crmAccessInvitations')).length, 2);
+});
+
+test('edição concorrente do e-mail impede reivindicação pelo endereço anterior', async () => {
+  class BeforeClaimDatabase extends MemoryDatabase {
+    beforeNextAtomic: (() => Promise<void>) | undefined;
+    override async atomic<T>(action: (transaction: DatabaseTransaction) => Promise<T>): Promise<T> {
+      const before = this.beforeNextAtomic;
+      this.beforeNextAtomic = undefined;
+      if (before) await before();
+      return super.atomic(action);
+    }
+  }
+  const database = new BeforeClaimDatabase();
+  const api = await harness(database);
+  const pending = await save(api);
+  const corrected = draft({ email: 'concurrent-correction@tests.invalid' });
+  database.beforeNextAtomic = async () => {
+    result(await api.action('saveUserAccess', [pending.id, pending.version, corrected]));
+  };
+  const old = identity('concurrent-old-email-user', pending.email);
+  assert.equal((await asIdentity(api, old).session()).status, 403);
+  assert.equal(await database.get('teamAccess', old.id), null);
+  assert.equal(
+    (await database.get<StoredAccess>('crmAccessInvitations', pending.id))?.email,
+    corrected.email,
+  );
+  const current = identity('concurrent-corrected-email-user', corrected.email);
+  assert.equal((await asIdentity(api, current).session()).status, 200);
 });
 
 test('desativar o vínculo impede novas chamadas e não permite recriar convite para a mesma conta', async () => {

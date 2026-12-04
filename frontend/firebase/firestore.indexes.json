@@ -1,6 +1,62 @@
 {
   "indexes": [
     {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "position", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "position", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "value.record.protocol", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "value.citizenId", "order": "ASCENDING" },
+        { "fieldPath": "group", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "value.requestId", "order": "ASCENDING" },
+        { "fieldPath": "group", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "value.taskId", "order": "ASCENDING" },
+        { "fieldPath": "group", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "key", "order": "ASCENDING" },
+        { "fieldPath": "group", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "crmFiles",
       "queryScope": "COLLECTION",
       "fields": [

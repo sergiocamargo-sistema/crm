@@ -1,6 +1,7 @@
 import type {
   DatabaseDocument,
   DatabaseQuery,
+  DatabaseReader,
   DatabaseTransaction,
   DocumentDatabase,
 } from '../ports/document-database';
@@ -21,7 +22,7 @@ export class MemoryDatabase implements DocumentDatabase {
   ): Promise<readonly DatabaseDocument<T>[]> {
     let rows = [...(this.records.get(collection) ?? new Map()).entries()].map(([id, value]) => ({
       id,
-      value: structuredClone(value) as T,
+      value: value as T,
     }));
     const field = (value: unknown, path: string): unknown =>
       path
@@ -34,8 +35,8 @@ export class MemoryDatabase implements DocumentDatabase {
           value,
         );
     for (const filter of options.filters ?? [])
-      rows = rows.filter(({ value }) => {
-        const actual = field(value, filter.field);
+      rows = rows.filter(({ id, value }) => {
+        const actual = filter.field === '__name__' ? id : field(value, filter.field);
         if (filter.operator === 'equals') return actual === filter.value;
         if (typeof actual === 'number' && typeof filter.value === 'number')
           return filter.operator === 'greater-than'
@@ -49,19 +50,53 @@ export class MemoryDatabase implements DocumentDatabase {
       });
     if (options.order) {
       const order = options.order;
-      rows.sort((a, b) => {
-        const first = field(a.value, order.field),
-          second = field(b.value, order.field);
-        const result =
-          first === second
-            ? 0
-            : typeof first === 'number' && typeof second === 'number'
-              ? first - second
-              : String(first).localeCompare(String(second));
-        return order.direction === 'ascending' ? result : -result;
-      });
+      const direction = order.direction === 'ascending' ? 1 : -1;
+      const valueFor = (row: DatabaseDocument<T>) =>
+        order.field === '__name__' ? row.id : field(row.value, order.field);
+      const compare = (a: unknown, b: unknown): number => {
+        if (a === b) return 0;
+        if (typeof a === 'number' && typeof b === 'number') return a - b;
+        const first = String(a);
+        const second = String(b);
+        return first === second ? 0 : first < second ? -1 : 1;
+      };
+      rows.sort((a, b) => direction * (compare(valueFor(a), valueFor(b)) || compare(a.id, b.id)));
+      if (options.startAfterId !== undefined) {
+        const cursorId = options.startAfterId;
+        const cursorValue = order.field === '__name__' ? cursorId : options.startAfterValue;
+        if (cursorValue === undefined)
+          throw new Error('A continuação exige o valor do campo usado na ordenação.');
+        rows = rows.filter(
+          (row) => direction * (compare(valueFor(row), cursorValue) || compare(row.id, cursorId)) > 0,
+        );
+      }
+    } else if (options.startAfterId !== undefined) {
+      throw new Error('A continuação exige ordenação.');
     }
-    return options.limit === undefined ? rows : rows.slice(0, options.limit);
+    if (options.limit !== undefined) rows = rows.slice(0, options.limit);
+    return rows.map(({ id, value }) => {
+      if (!options.select) return { id, value: structuredClone(value) };
+      const selected: Record<string, unknown> = {};
+      for (const path of options.select) {
+        const entry = field(value, path);
+        if (entry === undefined) continue;
+        const keys = path.split('.');
+        let target = selected;
+        for (const key of keys.slice(0, -1)) {
+          target[key] ??= {};
+          target = target[key] as Record<string, unknown>;
+        }
+        target[keys.at(-1)!] = structuredClone(entry);
+      }
+      return { id, value: selected as T };
+    });
+  }
+
+  async readSnapshot<T>(action: (reader: DatabaseReader) => Promise<T>): Promise<T> {
+    // Commits replace the map rather than mutate it; capturing it fixes this read view.
+    const snapshot = new MemoryDatabase();
+    snapshot.records = this.records;
+    return action({ get: snapshot.get.bind(snapshot), find: snapshot.find.bind(snapshot) });
   }
 
   atomic<T>(action: (transaction: DatabaseTransaction) => Promise<T>): Promise<T> {

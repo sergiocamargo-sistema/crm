@@ -15,9 +15,11 @@
     "citizen:create": "node scripts/create-citizen.mjs",
     "citizen:avatar": "node scripts/set-citizen-avatar.mjs",
     "request:create": "node scripts/create-request.mjs",
+    "file:upload": "node scripts/upload-file.mjs",
     "test": "node scripts/test.mjs",
     "dev:local": "node scripts/start-local.mjs",
-    "action:run": "node scripts/run-administrative-action.mjs"
+    "action:run": "node scripts/run-administrative-action.mjs",
+    "trello:worker": "node scripts/trello-card-worker.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",

@@ -24,6 +24,7 @@ const allowed = new Set<BackendOperation>([
   'listDepartments',
   'listRequestPatterns',
   'loadKanbanWorkspace',
+  'listTaskLabels',
   'addRequestComment',
   'addRequestTask',
   'addRequestAttachments',

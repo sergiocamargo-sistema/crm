@@ -66,10 +66,17 @@ export function encodeState(
       );
     // Ordinais estáveis: inserir no início não regrava todos os registros seguintes.
     const positions = keys.map((key) => previous.get(recordId(group, key))?.position);
+    const rightPositions: (number | undefined)[] = [];
+    let rightPosition: number | undefined;
+    for (let index = positions.length - 1; index >= 0; index--) {
+      const position = positions[index];
+      if (position !== undefined) rightPosition = position;
+      else rightPositions[index] = rightPosition;
+    }
     for (let index = 0; index < positions.length; index++) {
       if (positions[index] !== undefined) continue;
       const left = index > 0 ? positions[index - 1] : undefined;
-      const right = positions.slice(index + 1).find((position) => position !== undefined);
+      const right = rightPositions[index];
       positions[index] =
         left === undefined
           ? right === undefined
@@ -127,8 +134,11 @@ export function decodeState(records: ReadonlyMap<string, StateRecord>): Workspac
   // A forma vem apenas de registros gerados pelo servidor; os argumentos da API não chegam aqui.
   const root = workspace as unknown as Record<string, unknown>;
   const groups = new Map<string, StateRecord[]>();
-  for (const item of records.values())
-    groups.set(item.group, [...(groups.get(item.group) ?? []), item]);
+  for (const item of records.values()) {
+    const group = groups.get(item.group);
+    if (group) group.push(item);
+    else groups.set(item.group, [item]);
+  }
   for (const [group, items] of [...groups].sort(
     ([a], [b]) => a.split('.').length - b.split('.').length,
   )) {

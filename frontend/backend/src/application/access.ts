@@ -1,6 +1,10 @@
 import type { TeamProfile } from '../../../src/app/domain/contracts/backend-api';
 import type { TeamUser } from '../../../src/app/core/models/collaboration';
-import type { DocumentDatabase } from '../ports/document-database';
+import type {
+  DatabaseDocument,
+  DatabaseReader,
+  DocumentDatabase,
+} from '../ports/document-database';
 import type { IdentityProvider, VerifiedIdentity } from '../ports/identity-provider';
 import { ApplicationError } from './error';
 import {
@@ -63,6 +67,30 @@ export function validateAccess(identity: VerifiedIdentity, member: MemberAccess 
     );
 }
 
+async function invitationForEmail(
+  reader: DatabaseReader,
+  email: string,
+): Promise<DatabaseDocument<ManagedAccess> | null> {
+  const normalized = normalizedEmail(email);
+  const legacyId = invitationId(normalized);
+  const [legacy, matches] = await Promise.all([
+    reader.get<ManagedAccess>('crmAccessInvitations', legacyId),
+    reader.find<ManagedAccess>('crmAccessInvitations', {
+      filters: [{ field: 'email', operator: 'equals', value: normalized }],
+      limit: 2,
+    }),
+  ]);
+  // Convites antigos podem ter e-mail sem normalização; seus IDs por hash continuam válidos.
+  const candidates = [...matches];
+  if (
+    legacy &&
+    normalizedEmail(legacy.email) === normalized &&
+    !matches.some(({ id }) => id === legacyId)
+  )
+    candidates.push({ id: legacyId, value: legacy });
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
 export class AccessService {
   private teamCache: { expires: number; users: readonly TeamUser[] } | undefined;
   constructor(
@@ -114,14 +142,15 @@ export class AccessService {
   ): Promise<MemberAccess | null> {
     if (!identity.emailVerified || identity.provider !== 'google.com' || !identity.email)
       return null;
-    const id = invitationId(identity.email);
-    const candidate = await this.database.get<ManagedAccess>('crmAccessInvitations', id);
-    if (!candidate?.active) return null;
+    const candidate = await invitationForEmail(this.database, identity.email);
+    if (!candidate?.value.active) return null;
     return this.database.atomic(async (transaction) => {
       const existing = await transaction.get<ManagedAccess>('teamAccess', identity.id);
       if (existing) return existing;
-      const invitation = await transaction.get<ManagedAccess>('crmAccessInvitations', id);
+      const current = await invitationForEmail(transaction, identity.email);
+      const invitation = current?.value;
       if (
+        current?.id !== candidate.id ||
         !invitation?.active ||
         normalizedEmail(invitation.email) !== normalizedEmail(identity.email)
       )
@@ -144,7 +173,7 @@ export class AccessService {
       const member = { ...bound, handle: actor.handle };
       await incrementAccessRevision(transaction);
       transaction.put('teamAccess', identity.id, member);
-      transaction.remove('crmAccessInvitations', id);
+      transaction.remove('crmAccessInvitations', current.id);
       appendAudit(
         transaction,
         auditEntry(

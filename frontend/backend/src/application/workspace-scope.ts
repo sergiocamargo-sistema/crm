@@ -1,0 +1,532 @@
+import type { ApiInvocation } from '../../../src/app/domain/contracts/backend-api';
+import type {
+  CitizenDetail,
+  CitizenRequest,
+} from '../../../src/app/features/citizens/models/citizen-detail';
+import type {
+  RequestAwareness,
+  RequestExtras,
+} from '../../../src/app/features/requests/models/request-detail';
+import type { AutomationRun } from '../../../src/app/features/automations/models/automation';
+import type { Task } from '../../../src/app/core/models/task';
+import type { DatabaseQuery } from '../ports/document-database';
+import type { WorkspaceRecords, WorkspaceScope } from './workspace-records';
+import { citizenRegistrationScope, requestCreationScope } from './workspace-import-scope';
+
+const citizens = 'crm.citizens';
+const profileEdits = 'crm.profileEdits';
+const requests = 'crm.requests';
+const requestExtras = 'crm.requestExtras';
+const contacts = 'crm.contacts';
+const requestContacts = 'crm.requestContacts';
+const departments = 'crm.departments';
+const taskLabels = 'crm.taskLabels';
+const taskHistory = 'crm.taskHistory';
+const independentTasks = 'crm.independentTasks';
+const kanbanColumns = 'crm.kanbanColumns';
+const requestPatterns = 'crm.requestPatterns';
+const categoryCatalog = 'crm.categoryCatalog';
+const rules = 'crm.automation.rules';
+const sets = 'crm.automation.sets';
+const templates = 'crm.automation.templates';
+const runs = 'crm.automation.runs';
+
+type Filter = NonNullable<DatabaseQuery['filters']>[number];
+type RequestChild = 'awareness' | 'attachments' | 'changes' | 'comments' | 'tasks';
+interface RequestEntry {
+  readonly citizenId: string | null;
+  readonly record: CitizenRequest;
+}
+
+const equals = (field: string, value: Filter['value']): Filter => ({
+  field,
+  operator: 'equals',
+  value,
+});
+
+function findChildren(records: WorkspaceRecords, group: string, ...filters: Filter[]) {
+  return records.find(
+    [
+      { field: 'group', operator: 'greater-than', value: `${group}.` },
+      { field: 'group', operator: 'at-most', value: `${group}/` },
+      ...filters,
+    ],
+    { order: { field: 'group', direction: 'ascending' } },
+  );
+}
+
+async function forEach<T>(
+  items: Iterable<T>,
+  action: (item: T) => Promise<unknown>,
+): Promise<void> {
+  const unique = [...new Set(items)];
+  for (let from = 0; from < unique.length; from += 25) {
+    await Promise.all(unique.slice(from, from + 25).map(action));
+  }
+}
+
+async function lastRecord(records: WorkspaceRecords, group: string): Promise<void> {
+  await records.find([equals('group', group)], {
+    order: { field: 'position', direction: 'descending' },
+    limit: 1,
+  });
+}
+
+const requestGroup = (id: string, child: RequestChild) => `${requestExtras}.${id}.${child}`;
+
+async function loadRequestParts(
+  records: WorkspaceRecords,
+  id: string,
+  ...parts: RequestChild[]
+): Promise<void> {
+  const extras = await records.one<Partial<RequestExtras>>(requestExtras, id);
+  if (extras) {
+    // O encoder guarda coleções vazias na metadata e coleções com itens em documentos filhos.
+    await records.groups(
+      ...parts
+        .filter((part) => extras[part] === undefined)
+        .map((part) => requestGroup(id, part)),
+    );
+  }
+}
+
+async function loadRequestAwareness(
+  records: WorkspaceRecords,
+  id: string,
+): Promise<readonly RequestAwareness[]> {
+  const extras = await records.one<Partial<RequestExtras>>(requestExtras, id);
+  if (!extras) return [];
+  return extras.awareness ?? records.group<RequestAwareness>(requestGroup(id, 'awareness'));
+}
+
+export async function loadCitizenProfile(
+  records: WorkspaceRecords,
+  id: string,
+): Promise<CitizenDetail | null> {
+  const [person] = await Promise.all([
+    records.one<CitizenDetail>(citizens, id),
+    records.one(profileEdits, id),
+  ]);
+  return person;
+}
+
+async function loadCitizenForEdit(records: WorkspaceRecords, id: string): Promise<void> {
+  const [person] = await Promise.all([
+    loadCitizenProfile(records, id),
+    records.one('config', 'registrationConfiguration'),
+  ]);
+  if (person?.referrerId) await records.one(citizens, person.referrerId);
+}
+
+async function loadCitizenDetail(records: WorkspaceRecords, id: string) {
+  const person = await loadCitizenProfile(records, id);
+  if (!person) return [];
+  const [ownedRequests] = await Promise.all([
+    records.group<RequestEntry>(requests, [equals('value.citizenId', id)]),
+    records.group(`${contacts}.${id}`),
+    records.group(departments),
+    person.referrerId ? records.one(citizens, person.referrerId) : null,
+  ]);
+  await forEach(
+    ownedRequests.map(({ record }) => record.id),
+    (requestId) => records.one(requestExtras, requestId),
+  );
+  return ownedRequests;
+}
+
+async function loadRequestActivity(records: WorkspaceRecords, id: string): Promise<boolean> {
+  const entry = await records.one<RequestEntry>(requests, id);
+  if (!entry) return false;
+  await Promise.all([
+    records.one(requestExtras, id),
+    records.group(departments),
+    entry.citizenId ? loadCitizenDetail(records, entry.citizenId) : null,
+    records.group(`${requestContacts}.${id}`),
+  ]);
+  return true;
+}
+
+async function loadRequestWorkspace(records: WorkspaceRecords, id: string): Promise<void> {
+  if (!(await loadRequestActivity(records, id))) return;
+  const [awareness] = await Promise.all([
+    loadRequestAwareness(records, id),
+    loadRequestParts(records, id, 'attachments', 'changes', 'comments', 'tasks'),
+    records.group(runs, [equals('value.requestId', id)]),
+  ]);
+  await forEach(
+    awareness.map(({ citizenId }) => citizenId),
+    (citizenId) => records.one(citizens, citizenId),
+  );
+}
+
+async function loadCitizenTimeline(records: WorkspaceRecords, id: string): Promise<void> {
+  const [ownedRequests, links] = await Promise.all([
+    loadCitizenDetail(records, id),
+    findChildren(records, requestExtras, equals('value.citizenId', id)),
+  ]);
+  await Promise.all([
+    forEach(
+      ownedRequests.map(({ record }) => record.id),
+      (requestId) =>
+        loadRequestParts(
+          records,
+          requestId,
+          'attachments',
+          'awareness',
+          'changes',
+          'comments',
+          'tasks',
+        ),
+    ),
+    forEach(
+      links.flatMap(({ group }) => {
+        const [, , requestId, part] = group.split('.');
+        return part === 'awareness' ? [requestId] : [];
+      }),
+      (requestId) => loadRequestWorkspace(records, requestId),
+    ),
+  ]);
+
+  // A timeline inspeciona o vínculo para ciência de toda metadata já carregada.
+  await forEach(
+    [...records.records.values()].flatMap(({ group, key }) =>
+      group === requestExtras ? [key] : [],
+    ),
+    (requestId) => loadRequestAwareness(records, requestId),
+  );
+}
+
+async function loadActivity(
+  records: WorkspaceRecords,
+  kind: 'request' | 'interaction' | 'conversation' | 'appointment',
+  id: string,
+): Promise<void> {
+  if (kind === 'request') {
+    await loadRequestActivity(records, id);
+    return;
+  }
+  if (kind !== 'appointment') {
+    const [personContacts, standaloneContacts] = await Promise.all([
+      findChildren(records, contacts, equals('key', id)),
+      findChildren(records, requestContacts, equals('key', id)),
+    ]);
+    const matchingContact = personContacts[0];
+    if (matchingContact) {
+      await loadCitizenDetail(records, matchingContact.group.slice(contacts.length + 1));
+      return;
+    }
+    const standalone = standaloneContacts[0];
+    if (standalone) {
+      await loadRequestActivity(records, standalone.group.slice(requestContacts.length + 1));
+      return;
+    }
+  }
+  // Agendamentos e contatos antigos podem existir dentro do documento do munícipe.
+  const people = await records.group<CitizenDetail>(citizens);
+  const owner = people.find((person) =>
+    (kind === 'appointment' ? person.appointments : person.interactions).some(
+      (item) => item.id === id,
+    ),
+  );
+  if (owner) await loadCitizenDetail(records, owner.id);
+}
+
+async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
+  await Promise.all([
+    records.groups(
+      citizens,
+      profileEdits,
+      requests,
+      requestExtras,
+      departments,
+      categoryCatalog,
+    ),
+    findChildren(records, contacts),
+  ]);
+}
+
+async function loadRequestList(records: WorkspaceRecords, searchText: string): Promise<void> {
+  const [entries] = await Promise.all([
+    records.group<RequestEntry>(requests),
+    records.groups(requestExtras, departments),
+  ]);
+  await Promise.all([
+    loadRequestCitizens(records, entries),
+    searchText.trim()
+      ? forEach(
+          entries.map(({ record }) => record.id),
+          (id) => loadRequestParts(records, id, 'comments'),
+        )
+      : null,
+  ]);
+}
+
+async function loadRequestCitizens(
+  records: WorkspaceRecords,
+  entries: readonly RequestEntry[],
+): Promise<void> {
+  await forEach(
+    entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+    (id) => records.one(citizens, id),
+  );
+}
+
+async function loadBoard(records: WorkspaceRecords, includeHistory: boolean): Promise<void> {
+  const [entries] = await Promise.all([
+    records.group<RequestEntry>(requests),
+    records.groups(departments, taskLabels, kanbanColumns, requestExtras, independentTasks),
+  ]);
+  await Promise.all([
+    loadRequestCitizens(records, entries),
+    forEach(
+      entries.map(({ record }) => record.id),
+      (id) => loadRequestParts(records, id, 'tasks', 'comments', 'attachments'),
+    ),
+    findChildren(records, 'crm.taskComments'),
+    findChildren(records, 'crm.taskAttachments'),
+    includeHistory
+      ? records.groups(taskHistory, 'crm.kanbanOrder.status', 'crm.kanbanOrder.custom')
+      : null,
+  ]);
+}
+
+async function loadBoardRequest(records: WorkspaceRecords, requestId: string): Promise<void> {
+  const entry = await records.one<RequestEntry>(requests, requestId);
+  if (!entry) return;
+  await Promise.all([
+    loadRequestParts(records, requestId, 'tasks', 'comments', 'attachments'),
+    entry.citizenId ? records.one(citizens, entry.citizenId) : null,
+    records.group(departments),
+  ]);
+}
+
+async function loadTask(records: WorkspaceRecords, id: string) {
+  const task = await records.one<Task>(independentTasks, id);
+  if (task) return { task, requestId: null };
+  const matches = await findChildren(records, requestExtras, equals('key', id));
+  const match = matches.find(({ group }) => group.endsWith('.tasks'));
+  return match ? { task: match.value as Task, requestId: match.group.split('.')[2] } : null;
+}
+
+async function loadTaskCollaboration(
+  records: WorkspaceRecords,
+  id: string,
+  includeHistory: boolean,
+): Promise<void> {
+  const match = await loadTask(records, id);
+  if (!match) return;
+  await Promise.all([
+    includeHistory ? records.group(taskHistory, [equals('value.taskId', id)]) : null,
+    match.requestId
+      ? loadBoardRequest(records, match.requestId)
+      : records.groups(`crm.taskComments.${id}`, `crm.taskAttachments.${id}`),
+  ]);
+}
+
+export async function loadTaskEdit(
+  records: WorkspaceRecords,
+  id: string | null,
+  draftRequestId?: string,
+): Promise<void> {
+  const match = id ? await loadTask(records, id) : null;
+  const requestId = match?.requestId ?? draftRequestId;
+  const [run] = await Promise.all([
+    match?.task.automation?.runId
+      ? records.one<AutomationRun>(runs, match.task.automation.runId)
+      : null,
+    records.groups(taskLabels, kanbanColumns),
+    lastRecord(records, taskHistory),
+    requestId ? loadBoardRequest(records, requestId) : null,
+    draftRequestId && draftRequestId !== requestId
+      ? loadBoardRequest(records, draftRequestId)
+      : null,
+    match?.requestId ? loadRequestParts(records, match.requestId, 'changes') : null,
+    id === null && !requestId ? lastRecord(records, independentTasks) : null,
+  ]);
+  if (run) {
+    if (run.requestId) await loadRequestParts(records, run.requestId, 'tasks');
+    else await records.group(independentTasks);
+  }
+}
+
+export function operationScope(invocation: ApiInvocation): WorkspaceScope | undefined {
+  const { operation, args } = invocation;
+  switch (operation) {
+    case 'createCitizen':
+      return citizenRegistrationScope(args[0]);
+    case 'createRequest':
+      return requestCreationScope(args[0], args[1].occurredAt);
+    case 'loadCitizenRegistration':
+      return async (records) => {
+        await records.one('config', 'registrationConfiguration');
+      };
+    case 'loadCitizenForEdit':
+      return (records) => loadCitizenForEdit(records, args[0]);
+    case 'loadDetail':
+      return async (records) => {
+        await loadCitizenDetail(records, args[0]);
+      };
+    case 'loadActivityDetail':
+      return (records) => loadActivity(records, ...args);
+    case 'loadCitizenTimeline':
+      return (records) => loadCitizenTimeline(records, args[0]);
+    case 'loadCitizenList':
+      return loadCitizenList;
+    case 'loadRequestList':
+      return (records) => loadRequestList(records, args[0].text);
+    case 'loadRequestWorkspace':
+      return (records) => loadRequestWorkspace(records, args[0]);
+    case 'prepareLabelRecipients':
+      return (records) => forEach(args[0], (id) => loadCitizenProfile(records, id));
+    case 'loadReferralBranch':
+      return (records) => records.groups(citizens, profileEdits);
+    case 'loadLabelConfiguration':
+      return (records) => records.groups('labels.templates', 'labels.customFormats');
+    case 'loadCitizenCategories':
+    case 'createCitizenCategory':
+      return (records) => records.groups(categoryCatalog);
+    case 'listDepartments':
+    case 'searchDepartments':
+    case 'saveDepartment':
+      return (records) => records.groups(departments);
+    case 'listTaskLabels':
+    case 'saveTaskLabel':
+      return (records) => records.groups(taskLabels);
+    case 'listRequestPatterns':
+      return (records) => records.groups(requestPatterns);
+    case 'saveRequestPattern':
+      return (records) => records.groups(requestPatterns, departments);
+    case 'loadRequestPatternManagement':
+      return (records) => records.groups(requestPatterns, departments, requestExtras);
+    case 'loadTaskLabelManagement':
+      return async (records) => {
+        await Promise.all([
+          loadBoard(records, false),
+          records.one('config', 'taskLabelDefaultColor'),
+        ]);
+      };
+    case 'loadKanbanWorkspace':
+      return (records) => loadBoard(records, true);
+    case 'loadTaskCollaboration':
+      return (records) => loadTaskCollaboration(records, args[0], true);
+    case 'addTaskComment':
+    case 'addTaskAttachments':
+      return (records) => loadTaskCollaboration(records, args[0], false);
+    case 'listTextReferences':
+      return async (records) => {
+        await records.group(citizens);
+        await Promise.all([
+          loadBoard(records, false),
+          findChildren(records, contacts),
+          findChildren(records, requestContacts),
+        ]);
+      };
+    case 'loadAutomationWorkspace':
+      return async (records) => {
+        await Promise.all([
+          loadBoard(records, false),
+          records.groups(templates, sets, rules, runs, requestPatterns),
+        ]);
+      };
+    case 'listRequestAutomationPlans':
+      return async (records) => {
+        const requestId = args[1];
+        await Promise.all([
+          records.groups(sets, rules),
+          requestId === undefined ? null : records.one(requestExtras, requestId),
+          requestId === undefined
+            ? null
+            : records.group(runs, [equals('value.requestId', requestId)]),
+        ]);
+      };
+    case 'saveObservations':
+    case 'saveCabinetRating':
+    case 'removeCategory':
+      return async (records) => {
+        await loadCitizenProfile(records, args[0]);
+      };
+    case 'addCategory':
+      return async (records) => {
+        await Promise.all([
+          loadCitizenProfile(records, args[0]),
+          records.group(categoryCatalog),
+        ]);
+      };
+    case 'assignRequestDepartment':
+    case 'createAndAssignDepartment':
+      return async (records) => {
+        await Promise.all([
+          loadRequestParts(records, args[0], 'changes'),
+          records.group(departments),
+        ]);
+      };
+    case 'assignRequestPattern':
+      return async (records) => {
+        await Promise.all([
+          loadRequestParts(records, args[0], 'changes'),
+          records.group(requestPatterns),
+        ]);
+      };
+    case 'saveRequest': {
+      const id = args[0];
+      if (!id) return undefined;
+      return async (records) => {
+        await Promise.all([
+          records.one(requests, id),
+          loadRequestParts(records, id, 'changes'),
+          records.groups(departments, requestPatterns),
+        ]);
+      };
+    }
+    case 'addRequestComment':
+      return (records) =>
+        loadRequestParts(
+          records,
+          args[0],
+          'comments',
+          ...(args[1].taskId ? (['tasks'] as const) : []),
+        );
+    case 'addRequestAttachments':
+      return (records) => loadRequestParts(records, args[0], 'attachments');
+    case 'addRequestAwareness':
+      return async (records) => {
+        await Promise.all([
+          loadRequestWorkspace(records, args[0]),
+          records.one(citizens, args[1]),
+        ]);
+      };
+    case 'removeRequestAwareness':
+      return async (records) => {
+        const [links] = await Promise.all([
+          loadRequestAwareness(records, args[0]),
+          loadRequestParts(records, args[0], 'changes'),
+        ]);
+        const link = links.find(({ id }) => id === args[1]);
+        if (link) await records.one(citizens, link.citizenId);
+      };
+    case 'addRequestTask':
+      return async (records) => {
+        await Promise.all([
+          loadRequestParts(records, args[0], 'tasks'),
+          records.groups(taskLabels, kanbanColumns),
+          lastRecord(records, taskHistory),
+        ]);
+      };
+    case 'setRequestTaskCompleted':
+      return async (records) => {
+        await Promise.all([
+          loadRequestParts(records, args[0], 'tasks'),
+          loadTaskEdit(records, args[1]),
+        ]);
+      };
+    case 'saveKanbanTask':
+      return (records) => loadTaskEdit(records, args[0], args[1].requestId);
+    case 'moveKanbanTask':
+    case 'assignKanbanTaskColumn':
+      return (records) => loadTaskEdit(records, args[0]);
+    case 'createKanbanColumn':
+      return (records) => records.groups(kanbanColumns);
+    default:
+      return undefined;
+  }
+}

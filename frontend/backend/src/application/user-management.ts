@@ -270,11 +270,12 @@ export class UserManagement {
           'VERSION_CONFLICT',
           'Este acesso foi alterado. Recarregue a lista e revise seu rascunho.',
         );
-      if (previous && normalizedEmail(previous.value.email) !== draft.email)
+      const pending = id === null || invitations.some((user) => user.id === id);
+      if (previous && !pending && normalizedEmail(previous.value.email) !== draft.email)
         throw new ApplicationError(
           422,
           'EMAIL_IMMUTABLE',
-          'O e-mail de um acesso existente não pode ser alterado. Cadastre outro acesso.',
+          'Este acesso já está vinculado à conta Google. Trocar de conta exige reatribuir o vínculo por um procedimento administrativo.',
         );
       const entries = [...members, ...invitations];
       if (
@@ -285,8 +286,11 @@ export class UserManagement {
           'EMAIL_IN_USE',
           'Este e-mail já possui um acesso cadastrado.',
         );
-      const pending = id === null || invitations.some((user) => user.id === id);
-      const targetId = id ?? invitationId(draft.email);
+      let targetId = id ?? invitationId(draft.email);
+      // O ID de um convite editado permanece estável, inclusive nas autorias importadas.
+      // Reautorizar o e-mail anterior não pode sobrescrever esse mesmo documento.
+      while (id === null && entries.some((user) => user.id === targetId))
+        targetId = `pending-${randomUUID()}`;
       const now = new Date().toISOString();
       const { permissions: custom, ...fields } = draft;
       const { permissions: _oldPermissions, ...previousFields } = previous?.value ?? {};

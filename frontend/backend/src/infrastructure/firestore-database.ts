@@ -1,5 +1,6 @@
 import {
   getFirestore,
+  FieldPath,
   Timestamp,
   type Firestore,
   type Query,
@@ -8,6 +9,7 @@ import {
 import type {
   DatabaseDocument,
   DatabaseQuery,
+  DatabaseReader,
   DatabaseTransaction,
   DocumentDatabase,
 } from '../ports/document-database';
@@ -91,11 +93,34 @@ export class FirestoreDatabase implements DocumentDatabase {
     });
   }
 
+  async readSnapshot<T>(action: (reader: DatabaseReader) => Promise<T>): Promise<T> {
+    return this.database.runTransaction(
+      async (transaction) =>
+        action({
+          get: async <V>(collection: string, id: string): Promise<V | null> => {
+            const snapshot = await transaction.get(this.database.collection(collection).doc(id));
+            return snapshot.exists ? decodeDocument<V>(collection, snapshot.data()!) : null;
+          },
+          find: async <V>(
+            collection: string,
+            options: DatabaseQuery = {},
+          ): Promise<readonly DatabaseDocument<V>[]> => {
+            const snapshot = await transaction.get(this.query(collection, options));
+            return snapshot.docs.map((document) => ({
+              id: document.id,
+              value: decodeDocument<V>(collection, document.data()),
+            }));
+          },
+        }),
+      { readOnly: true },
+    );
+  }
+
   private query(collection: string, options: DatabaseQuery): Query {
     let query: Query = this.database.collection(collection);
     for (const filter of options.filters ?? [])
       query = query.where(
-        filter.field,
+        filter.field === '__name__' ? FieldPath.documentId() : filter.field,
         operators[filter.operator],
         ttlCollections.has(collection) &&
           filter.field === 'expiresAt' &&
@@ -105,9 +130,22 @@ export class FirestoreDatabase implements DocumentDatabase {
       );
     if (options.order)
       query = query.orderBy(
-        options.order.field,
+        options.order.field === '__name__' ? FieldPath.documentId() : options.order.field,
         options.order.direction === 'ascending' ? 'asc' : 'desc',
       );
+    if (options.startAfterId !== undefined) {
+      const order = options.order;
+      if (!order) throw new Error('A continuação exige ordenação.');
+      if (order.field === '__name__') query = query.startAfter(options.startAfterId);
+      else {
+        if (options.startAfterValue === undefined)
+          throw new Error('A continuação exige o valor do campo usado na ordenação.');
+        query = query
+          .orderBy(FieldPath.documentId(), order.direction === 'ascending' ? 'asc' : 'desc')
+          .startAfter(options.startAfterValue, options.startAfterId);
+      }
+    }
+    if (options.select) query = query.select(...options.select);
     if (options.limit !== undefined) query = query.limit(options.limit);
     return query;
   }

@@ -17,7 +17,8 @@ import type { DatabaseReader, DocumentDatabase } from '../ports/document-databas
 import { validateAccess, type MemberAccess, type RequestContext } from './access';
 import { WorkspaceRepository } from './workspace-repository';
 import { ApplicationError, RevisionConflict } from './error';
-import { SearchCache, matchesSearch } from './search-cache';
+import { SearchCache } from './search-cache';
+import { operationScope } from './workspace-scope';
 import { attachmentType } from '../../../src/app/features/requests/models/attachment-files';
 import type { FilesService } from './files';
 import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
@@ -73,6 +74,11 @@ export class Dispatcher {
         revision: 0,
       };
     if (operation === 'loadHomeMessage') return { result: '', revision: 0 };
+    if (operation === 'searchCitizens') return this.search.search(...args);
+    if (operation === 'syncCitizenSearch') {
+      const result = await this.search.sync(...args);
+      return { result, revision: result.revision };
+    }
     if (operation === 'loadNotifications') {
       const items = await this.database.find<MentionNotification>('crmNotifications', {
         filters: [{ field: 'recipientId', operator: 'equals', value: context.actor.id }],
@@ -142,21 +148,9 @@ export class Dispatcher {
       if (previous) return { ...previous, result: await this.files.hydrate(previous.result) };
     }
     const fileLinks = isQuery(operation) ? [] : await this.files.authorizeReferences(context, args);
+    const scope = operationScope(invocation);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const snapshot = await this.workspaces.load();
-      if (operation === 'searchCitizens') {
-        const index = await this.searchProjection(snapshot);
-        return {
-          result: index
-            .filter((person) => matchesSearch(person.searchText, args[0]))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-            .slice(0, Math.min(100, Math.max(1, args[1])))
-            .map(({ searchText: _text, ...person }) => person),
-          revision: snapshot.revision,
-        };
-      }
-      if (operation === 'syncCitizenSearch')
-        return { result: await this.search.sync(snapshot, ...args), revision: snapshot.revision };
+      const snapshot = await this.workspaces.load(scope);
       const state = structuredClone(snapshot.state);
       const notifications: MentionNotification[] = [];
       const team = workspaceTeam(context, notifications);
@@ -241,16 +235,5 @@ export class Dispatcher {
       }
     }
     throw new RevisionConflict();
-  }
-  private async searchProjection(snapshot: import('./workspace-repository').WorkspaceSnapshot) {
-    let page: string | null = null;
-    const records: import('../../../src/app/domain/contracts/backend-api').SearchCachePage['records'][number][] =
-      [];
-    do {
-      const result = await this.search.sync(snapshot, null, 0, page);
-      records.push(...result.records);
-      page = result.nextPage;
-    } while (page);
-    return records;
   }
 }

@@ -10,6 +10,7 @@ import { validateBusinessInput } from './business-input';
 import { ApplicationError, RevisionConflict } from './error';
 import { FilesService, validateFileUpload } from './files';
 import { WorkspaceRepository } from './workspace-repository';
+import { citizenAvatarScope } from './workspace-import-scope';
 import { workspaceTeam } from './workspace-team';
 
 export interface SetCitizenAvatarDirectInput {
@@ -111,7 +112,7 @@ export async function setCitizenAvatarDirect(
     return { result: previous.result as SetCitizenAvatarDirectResult, revision: previous.revision };
   let uploaded: Awaited<ReturnType<FilesService['upload']>> | undefined;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const snapshot = await workspaces.load();
+    const snapshot = await workspaces.load(citizenAvatarScope(command.citizenId));
     const engine = createCrmEngine(structuredClone(snapshot.state.crm), workspaceTeam(context, []));
     const current = await engine.loadCitizenForEdit(command.citizenId);
     if (!current) throw new ApplicationError(422, 'CITIZEN_NOT_FOUND', 'Munícipe não encontrado.');

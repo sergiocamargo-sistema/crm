@@ -19,6 +19,7 @@ import { ApplicationError, RevisionConflict } from './error';
 import { FilesService, validateFileUpload } from './files';
 import type { Permission } from './security';
 import { WorkspaceRepository } from './workspace-repository';
+import { requestCreationScope } from './workspace-import-scope';
 import { workspaceTeam } from './workspace-team';
 
 export interface DirectRequestFile {
@@ -31,6 +32,7 @@ export interface CreateRequestDirectInput {
   readonly citizenId: string;
   readonly request: NewCitizenRequest;
   readonly attachments?: readonly DirectRequestFile[];
+  readonly skipAutomations?: true;
 }
 
 export interface CreateRequestDirectResult {
@@ -48,12 +50,15 @@ const validateInvocation = new Ajv({ strict: false }).compile<ApiInvocation>(sch
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function validateInput(input: unknown): Required<CreateRequestDirectInput> {
+function validateInput(
+  input: unknown,
+): CreateRequestDirectInput & { readonly attachments: readonly DirectRequestFile[] } {
   if (
     !object(input) ||
     Object.keys(input).some(
-      (key) => !['requestId', 'citizenId', 'request', 'attachments'].includes(key),
+      (key) => !['requestId', 'citizenId', 'request', 'attachments', 'skipAutomations'].includes(key),
     ) ||
+    (input['skipAutomations'] !== undefined && input['skipAutomations'] !== true) ||
     typeof input['requestId'] !== 'string' ||
     !/^[a-zA-Z0-9_-]{8,160}$/u.test(input['requestId']) ||
     typeof input['citizenId'] !== 'string' ||
@@ -94,6 +99,7 @@ function validateInput(input: unknown): Required<CreateRequestDirectInput> {
     citizenId: input['citizenId'],
     request,
     attachments: files,
+    skipAutomations: input['skipAutomations'] === true ? true : undefined,
   };
 }
 
@@ -133,6 +139,8 @@ export async function createRequestDirect(
           name: file.name,
           sha256: createHash('sha256').update(file.data).digest('hex'),
         })),
+        // undefined é omitido para preservar os fingerprints dos recibos anteriores.
+        skipAutomations: command.skipAutomations,
       }),
     )
     .digest('hex');
@@ -148,10 +156,15 @@ export async function createRequestDirect(
   let uploaded:
     readonly { reference: string; name: string; mimeType: string; size: number }[] | undefined;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const snapshot = await workspaces.load();
+    const snapshot = await workspaces.load(
+      requestCreationScope(command.citizenId, command.request.occurredAt),
+    );
     const notifications: MentionNotification[] = [];
+    const initial = structuredClone(snapshot.state.crm);
     const engine = createCrmEngine(
-      structuredClone(snapshot.state.crm),
+      command.skipAutomations
+        ? { ...initial, automation: { ...initial.automation, rules: [] } }
+        : initial,
       workspaceTeam(context, notifications),
     );
     let id: string;
@@ -196,11 +209,16 @@ export async function createRequestDirect(
         reference: attachment.url,
       })),
     };
+    const crm = engine.snapshot();
     try {
       const committed = await workspaces.commit(
         context,
         snapshot,
-        { crm: engine.snapshot(), labels: snapshot.state.labels },
+        {
+          // A cópia sem regras só vale para esta criação, nunca para a persistência.
+          crm: command.skipAutomations ? { ...crm, automation: snapshot.state.crm.automation } : crm,
+          labels: snapshot.state.labels,
+        },
         command.requestId,
         fingerprint,
         result,

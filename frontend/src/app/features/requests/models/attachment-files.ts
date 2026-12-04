@@ -20,6 +20,8 @@ export const ATTACHMENT_TYPES = {
   gif: { kind: 'photo', mime: 'image/gif' },
   heic: { kind: 'photo', mime: 'image/heic' },
   heif: { kind: 'photo', mime: 'image/heif' },
+  // Vídeos permanecem como arquivos para download na seção de anexos.
+  mp4: { kind: 'document', mime: 'video/mp4' },
   pdf: { kind: 'document', mime: 'application/pdf' },
   doc: { kind: 'document', mime: 'application/msword' },
   docx: {

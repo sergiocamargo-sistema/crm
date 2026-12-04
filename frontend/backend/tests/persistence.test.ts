@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { MemoryDatabase } from '../src/infrastructure/memory-database';
 import { encodeState, decodeState, emptyWorkspace } from '../src/application/state-records';
 import { LabelPrintEngine } from '../../src/app/domain/label-print';
-import { harness, result } from './fixtures';
+import { AccessService } from '../src/application/access';
+import { RevisionConflict } from '../src/application/error';
+import { WorkspaceRepository } from '../src/application/workspace-repository';
+import { actor, harness, result } from './fixtures';
 
 test('transações fazem rollback e leituras paralelas não veem dados sem commit', async () => {
   const database = new MemoryDatabase();
@@ -127,6 +130,55 @@ test('duas instâncias gravando juntas preservam as duas alterações', async ()
     'Categoria A',
     'Categoria B',
   ]);
+});
+
+test('gravações com recortes independentes reaproveitam a leitura mesmo após outra revisão', async () => {
+  const { database, action, citizen } = await harness();
+  const { id: first } = result<{ id: string }>(await action('createCitizen', [citizen('Pessoa A')]));
+  const { id: second } = result<{ id: string }>(await action('createCitizen', [citizen('Pessoa B')]));
+  const context = await new AccessService({ verify: async () => actor }, database).authorize('test');
+  const repository = new WorkspaceRepository(database);
+  const edit = (id: string) =>
+    repository.load(async (records) => {
+      await records.one('crm.profileEdits', id);
+    });
+  const [firstSnapshot, secondSnapshot, staleSnapshot] = await Promise.all([
+    edit(first),
+    edit(second),
+    edit(second),
+  ]);
+  const save = async (snapshot: typeof firstSnapshot, id: string, text: string) =>
+    repository.commit(
+      context,
+      snapshot,
+      {
+        ...snapshot.state,
+        crm: { ...snapshot.state.crm, profileEdits: { [id]: { observations: text } } },
+      },
+      text,
+      text,
+      null,
+      [],
+      [],
+    );
+  const firstCommit = await save(firstSnapshot, first, 'primeira-observacao');
+  const secondCommit = await save(secondSnapshot, second, 'segunda-observacao');
+  assert.equal(secondCommit.revision, firstCommit.revision + 1);
+  await assert.rejects(save(staleSnapshot, second, 'observacao-atrasada'), RevisionConflict);
+  const state = (await repository.load()).state.crm;
+  assert.equal(state.citizens.length, 2);
+  assert.equal(state.profileEdits[first]?.observations, 'primeira-observacao');
+  assert.equal(state.profileEdits[second]?.observations, 'segunda-observacao');
+});
+
+test('a primeira alteração de departamento conserva a unidade padrão', async () => {
+  const api = await harness();
+  result(await api.action('saveDepartment', [null, { name: 'Nova unidade', parentId: null }]));
+  const departments = result<readonly { id: string; name: string }[]>(
+    await api.action('listDepartments'),
+  );
+  assert.ok(departments.some(({ id }) => id === 'dept-gabinete'));
+  assert.ok(departments.some(({ name }) => name === 'Nova unidade'));
 });
 
 test('reconstruir solicitações não altera os documentos lidos e evita um documento por coleção vazia', () => {

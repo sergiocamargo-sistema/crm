@@ -7,7 +7,7 @@ const HELP = `Cadastro administrativo de um munícipe com responsável explícit
 Uso:
   npm run citizen:create -- --project PROJETO --input /privado/cadastro.json
 
-cadastro.json: {requestId, registrationId?, responsibleUserId OU responsibleAccessId, draft: {name, ...}, review?}
+cadastro.json: {requestId, registrationId?, responsibleUserId OU responsibleAccessId OU unassigned:true, draft: {name, ...}, review?}
 
 Arquivos devem pertencer ao usuário atual, ser regulares e ter modo 0600.
 O banco usa ADC/IAM; não é necessário estar logado no CRM.

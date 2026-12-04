@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createCitizenDirect } from '../src/application/direct-citizen-registration';
 import { createRequestDirect } from '../src/application/direct-request-registration';
 import { AccessService, type MemberAccess } from '../src/application/access';
@@ -46,6 +46,7 @@ interface Input {
   readonly citizenId: string;
   readonly request: NewCitizenRequest;
   readonly attachments?: readonly { readonly name: string; readonly data: Uint8Array }[];
+  readonly skipAutomations?: true;
 }
 
 class CountingMemoryFiles extends MemoryFiles {
@@ -177,6 +178,27 @@ test('repetição confirma o mesmo resultado sem criar solicitação ou reenviar
   const api = await setup();
   const input = command(api.citizenId, { attachments: [{ name: 'anexo.png', data: png }] });
   const first = await api.create(input);
+  const receipt = await api.database.get<{ fingerprint: string }>(
+    'crmReceipts',
+    createHash('sha256').update(`${executor.id}:${input.requestId}`).digest('hex'),
+  );
+  assert.equal(
+    receipt?.fingerprint,
+    createHash('sha256')
+      .update(
+        JSON.stringify({
+          operation: 'admin.createRequestDirect',
+          citizenId: input.citizenId,
+          request: input.request,
+          attachments: input.attachments!.map((file) => ({
+            name: file.name,
+            sha256: createHash('sha256').update(file.data).digest('hex'),
+          })),
+        }),
+      )
+      .digest('hex'),
+    'O comando sem flag deve continuar compatível com os recibos anteriores.',
+  );
   const auditCount = (await api.database.find('crmSecurityAudit')).length;
   const journalCount = (await api.database.find('crmJournal')).length;
   const receiptCount = (await api.database.find('crmReceipts')).length;
@@ -260,6 +282,7 @@ test('munícipe inexistente ou campos inválidos não gravam solicitação nem f
     { ...input, request: { ...input.request, departmentId: 'setor-inexistente' } },
     { ...input, request: { ...input.request, occurredAt: 'data-inválida' } },
     { ...input, attachments: [{ name: 'anexo.png', url: 'https://trello.com/anexo.png' }] },
+    ...[false, null, 'true', 1].map((skipAutomations) => ({ ...input, skipAutomations })),
   ];
   for (const value of invalid) await assert.rejects(api.create(value), rejectedInput);
   assert.equal(api.storage.writes, 0);
@@ -322,7 +345,7 @@ test('replay não devolve dados após revogação do executor', async () => {
   assert.equal((await api.state()).requests.length, 1);
 });
 
-test('criação preserva tarefas e notificações das automações e replay não dispara de novo', async () => {
+test('criação executa automações por padrão e permite ignorá-las apenas na importação administrativa', async () => {
   const api = await setup();
   const templateResult = await api.action({
     operation: 'saveAutomationTemplate',
@@ -388,4 +411,29 @@ test('criação preserva tarefas e notificações das automações e replay não
   assert.equal(replayed.requestExtras[created.result.id].tasks.length, 1);
   assert.equal((await api.database.find('crmNotifications')).length, 1);
   assert.equal(api.storage.writes, 1);
+
+  const importedInput = command(api.citizenId, {
+    skipAutomations: true,
+    attachments: [{ name: 'anexo-importado.png', data: png }],
+  });
+  const imported = await api.create(importedInput);
+  const afterImport = await api.state();
+  assert.equal(afterImport.requests.length, 2);
+  assert.deepEqual(afterImport.requestExtras[imported.result.id].tasks, []);
+  assert.equal(afterImport.requestExtras[imported.result.id].attachments.length, 1);
+  assert.deepEqual(afterImport.independentTasks, replayed.independentTasks);
+  assert.deepEqual(afterImport.automation, replayed.automation);
+  assert.deepEqual(afterImport.taskHistory, replayed.taskHistory);
+  assert.equal((await api.database.find('crmNotifications')).length, 1);
+  assert.deepEqual(await api.create(importedInput), imported);
+  assert.deepEqual(await api.state(), afterImport);
+  assert.equal(api.storage.writes, 2);
+  await assert.rejects(
+    api.create({ ...importedInput, skipAutomations: undefined }),
+    hasCode('IDEMPOTENCY_CONFLICT'),
+  );
+  await assert.rejects(
+    api.create({ ...input, skipAutomations: true }),
+    hasCode('IDEMPOTENCY_CONFLICT'),
+  );
 });

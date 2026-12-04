@@ -123,6 +123,7 @@
                       {{ before.name }} · {{ roleName(before.role) }} ·
                       {{ before.active ? 'Ativo' : 'Desativado' }}
                     </p>
+                    <p class="muted">{{ before.email }}</p>
                     <p class="muted">{{ permissionSummary(before.permissions) }}</p>
                   </div>
                 }
@@ -132,6 +133,7 @@
                     {{ event.after.name }} · {{ roleName(event.after.role) }} ·
                     {{ event.after.active ? 'Ativo' : 'Desativado' }}
                   </p>
+                  <p class="muted">{{ event.after.email }}</p>
                   <p class="muted">{{ permissionSummary(event.after.permissions) }}</p>
                 </div>
               </div>
@@ -203,9 +205,9 @@
         }
         <p id="access-email-hint" class="muted">
           {{
-            editing()
-              ? 'O e-mail identifica a conta autorizada e não pode ser alterado aqui.'
-              : 'O acesso será vinculado a essa conta no primeiro login Google. Nenhum convite por e-mail será enviado.'
+            editing()?.status === 'linked'
+              ? 'E-mail da conta Google vinculada a este usuário.'
+              : 'Use o e-mail exato da conta Google que a pessoa utilizará no primeiro login.'
           }}
         </p>
         <label

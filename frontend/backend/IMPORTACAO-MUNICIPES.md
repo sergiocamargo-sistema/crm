@@ -1,4 +1,4 @@
-# Cadastro administrativo de munícipe com responsável
+# Cadastro administrativo de munícipe e atribuição de origem
 
 Pedido de 30/11/2026: uma função que a skill possa chamar para gravar o munícipe diretamente pelo backend, informando o usuário responsável. O comando é administrativo, local e separado da API HTTP. Não cria contas da equipe, não envia mensagens e não importa solicitações/tarefas.
 
@@ -10,7 +10,7 @@ Pedido de 30/11/2026: uma função que a skill possa chamar para gravar o muníc
 createCitizenDirect(
   { database, identity },
   executorToken,
-  { requestId, registrationId?, responsibleUserId?, responsibleAccessId?, draft, review? },
+  { requestId, registrationId?, responsibleUserId?, responsibleAccessId?, unassigned?: true, draft, review? },
 )
 ```
 
@@ -44,7 +44,7 @@ Exemplo fictício do arquivo `cadastro.json`:
     "birthDate": "1980-01-20",
     "occupation": "Profissão informada",
     "phones": [
-      {"key": "telefone-1", "number": "12900000000", "label": "Celular", "whatsapp": true}
+      { "key": "telefone-1", "number": "12900000000", "label": "Celular", "whatsapp": true }
     ],
     "addresses": [
       {
@@ -65,21 +65,24 @@ Exemplo fictício do arquivo `cadastro.json`:
 
 Somente `name` é obrigatório no `draft`; demais campos omitidos recebem os vazios do cadastro normal (`cabinetRating:null`, coleções vazias etc.). Campos fornecidos seguem o schema atual e as regras do domínio, inclusive catálogos existentes, datas, contatos e limites de conteúdo. Não cortar informações para fazê-las caber. A criação da pessoa não recebe fotos: após confirmar/reutilizar o ID, aplicar a capa pelo comando de avatar abaixo. Os comprovantes pertencem à solicitação.
 
-Informar **exatamente um** identificador de responsável:
+Informar **exatamente um** modo de atribuição:
 
 - `responsibleUserId`: UID já vinculado em `teamAccess/{uid}`; continua rejeitando convite pendente, nome, e-mail e ID Trello.
 - `responsibleAccessId`: ID real do registro do CRM em `teamAccess` ou `crmAccessInvitations`. Aceita pré-cadastro ativo mesmo antes do primeiro login Google. Para esse caso, substituir o campo `responsibleUserId` do exemplo pelo ID de acesso confirmado no mapa Trello → CRM.
+- `unassigned:true`: cadastro sem responsável de origem, autorizado explicitamente pelo usuário em 02/12/2026 para cartões cujo criador não possua associação CRM confirmada ou cuja autoria original não esteja comprovada em uma cópia. Não enviar `responsibleUserId` ou `responsibleAccessId` junto; `unassigned:false` é recusado.
 
-O backend exige registro único, ativo e válido, resolve o nome no servidor e repete a validação na transação. Se o mesmo ID existir nas duas coleções, recusa a atribuição ambígua. Não aceita nome de responsável enviado no rascunho, não reivindica o convite, não cria usuário/permissões nem inventa UID. O registro novo recebe:
+Nos modos por UID ou acesso, o backend exige registro único, ativo e válido, resolve o nome no servidor e repete a validação na transação. Se o mesmo ID existir nas duas coleções, recusa a atribuição ambígua. Não aceita nome de responsável enviado no rascunho, não reivindica o convite, não cria usuário/permissões nem inventa UID. O registro novo recebe:
 
 - `responsible`: nome do usuário resolvido pelo backend, apresentado na ficha;
 - `responsibleAccessId` e `createdByAccessId`: ID real do acesso atribuído como responsável/criador de origem;
 - `responsibleUserId` e `createdByUserId`: UID real do mesmo usuário, somente se o acesso já estiver vinculado; esses campos ficam ausentes para pré-cadastro pendente;
 - `registeredAt`: data atual de cadastro; não é retrodatada para a criação do cartão.
 
+No modo `unassigned:true`, o backend grava `responsible:""` e omite `responsibleAccessId`, `createdByAccessId`, `responsibleUserId` e `createdByUserId`. Não aceita nome livre para simular autoria nem atribui ao importador. A identidade administrativa real continua obrigatória, com revalidação do executor na transação. Não consulta um responsável inexistente nem cria contas/permissões. A skill registra o nome e o papel da pessoa de origem em **novo comentário separado no CRM** e no histórico anexado; os comentários originais são copiados sem alteração. Em cartões copiados, identificar o operador como operador da cópia, sem afirmar autoria original não comprovada. Esse registro não exige nem autoriza escrever comentário no Trello.
+
 O executor autenticado permanece como ator da auditoria e da eventual confirmação de duplicidade, mesmo que o criador de origem seja outra pessoa. A atribuição é declarada por administrador: esta função genérica não consulta o Trello nem comprova o evento de criação. A skill obtém esse evento, resolve o mapa confirmado Trello → CRM e passa o identificador de acesso ou UID apropriado; o backend valida o acesso e fixa a atribuição. O primeiro login do criador de origem não é requisito para esse cadastro. Verificação independente do cartão no servidor não foi implementada e não deve ser alegada.
 
-Cadastros existentes não são modificados, fundidos ou reatribuídos por esta função. Os campos novos de acesso/UID são opcionais para manter legados; não há migração automática. Edições normais preservam a atribuição existente. A comparação de autoria considera o ID real e o tipo de vínculo: reutilizar a mesma intenção com outro responsável ou substituir uma origem pendente por vinculada gera conflito, sem reatribuição silenciosa.
+Cadastros existentes não são modificados, fundidos ou reatribuídos por esta função. Os campos novos de acesso/UID são opcionais para manter legados; não há migração automática. Edições normais preservam a atribuição existente. A comparação de autoria considera os campos reais e o tipo de vínculo: reutilizar a mesma intenção com outro responsável, trocar atribuição por ausência de responsável (ou o inverso) ou substituir uma origem pendente por vinculada gera conflito, sem reatribuição silenciosa.
 
 ## Duplicidade, repetição e transação
 
@@ -91,11 +94,11 @@ Se a pessoa existente for a mesma, reutilizar seu ID no fluxo da importação e 
 "review": {"token": "TOKEN_DE_REVISAO_RETORNADO", "reason": "Motivo confirmado de serem pessoas distintas"}
 ```
 
-`requestId` e `registrationId` aceitam 8–160 caracteres alfanuméricos, `_` ou `-`. Se `registrationId` for omitido, inicialmente assume o `requestId`; guardar esse valor e fornecê-lo explicitamente ao confirmar revisão. A chave interna inclui o executor e um namespace administrativo. Uma intenção já concluída não pode ser reatribuída a outro responsável.
+`requestId` e `registrationId` aceitam 8–160 caracteres alfanuméricos, `_` ou `-`. Se `registrationId` for omitido, inicialmente assume o `requestId`; guardar esse valor e fornecê-lo explicitamente ao confirmar revisão. A chave interna inclui o executor e um namespace administrativo. Uma intenção já concluída não pode ser reatribuída a outro responsável nem alternada entre responsável explícito e `unassigned:true`. Os fingerprints anteriores dos modos por UID/acesso são preservados; o novo modo inclui `unassigned:true` no seu fingerprint.
 
 Repetição de rede usa **mesmo executor, requestId e payload**. Recibo anterior com fingerprint compatível é devolvido antes de revalidar o domínio; mudança posterior no catálogo ou desativação do responsável não apaga o sucesso passado. O executor continua precisando estar autorizado no momento da consulta. Mesma chave externa com outro payload é conflito. Recibos duram 30 dias; guardar também origem → ID no progresso privado da importação e não criar outra pessoa após uma resposta incerta.
 
-A gravação usa `WorkspaceRepository.commit`: pessoa, atribuição, estado de cadastro/revisão, recibo, auditoria, revisão e journal/cache são confirmados juntos. Executor administrativo e responsável são relidos na transação. Alteração concorrente de nome do responsável ou da revisão força nova tentativa, até quatro; revogação de acesso impede a gravação. Não há `put` isolado em coleção de pessoas nem atualização paralela fora do journal.
+A gravação usa `WorkspaceRepository.commit`: pessoa, atribuição, estado de cadastro/revisão, recibo, auditoria, revisão e journal/cache são confirmados juntos. Executor administrativo é relido na transação em todos os modos; o responsável também é relido quando há atribuição por UID/acesso. Alteração concorrente de nome do responsável ou da revisão força nova tentativa, até quatro; revogação de acesso impede a gravação. Não há `put` isolado em coleção de pessoas nem atualização paralela fora do journal.
 
 ## Capa do cartão como avatar
 
