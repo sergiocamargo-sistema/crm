@@ -199,14 +199,6 @@
       Use pelo menos 12 caracteres. Guarde esta senha: ela será necessária para recuperar os
       arquivos. Nas atualizações, use a mesma senha da pasta.
     </p>
-    <label class="layout-stack"
-      ><span class="form-label">Repita a senha</span
-      ><input
-        type="password"
-        class="form-input"
-        [formField]="backupForm.confirmation"
-        autocomplete="off"
-    /></label>
     <app-checkbox-option
       [checked]="full()"
       [disabled]="state.busy()"
@@ -217,9 +209,6 @@
       Por padrão, os arquivos já salvos são reaproveitados. A cópia anterior é preservada até a nova
       cópia terminar.
     </p>
-    @if (passwordError()) {
-      <p class="form-error" role="alert">{{ passwordError() }}</p>
-    }
     @if (state.error()) {
       <p class="form-error" role="alert">{{ state.error() }}</p>
     }

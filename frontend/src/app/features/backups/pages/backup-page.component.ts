@@ -26,9 +26,8 @@ export class BackupPageComponent {
   protected readonly service = inject(BackupService);
   protected readonly state = this.service.store;
   protected readonly enrollDraft = signal({ name: '' });
-  protected readonly backupDraft = signal({ password: '', confirmation: '' });
+  protected readonly backupDraft = signal({ password: '' });
   protected readonly full = signal(false);
-  protected readonly passwordError = signal('');
   protected readonly revoking = signal<BackupDevice | null>(null);
   protected readonly enrollForm = form(this.enrollDraft, (schema) => {
     required(schema.name);
@@ -38,9 +37,7 @@ export class BackupPageComponent {
   protected readonly backupForm = form(this.backupDraft, (schema) => {
     required(schema.password);
     minLength(schema.password, 12);
-    required(schema.confirmation);
     disabled(schema.password, () => this.state.busy());
-    disabled(schema.confirmation, () => this.state.busy());
   });
   protected readonly percent = computed(() => {
     const progress = this.state.progress();
@@ -63,20 +60,13 @@ export class BackupPageComponent {
     this.runDialog().open(trigger);
   }
   protected clearPassword(): void {
-    this.backupDraft.set({ password: '', confirmation: '' });
-    this.passwordError.set('');
+    this.backupDraft.set({ password: '' });
   }
   protected async run(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.backupForm().invalid() || this.state.busy()) return;
-    const draft = this.backupDraft();
-    if (draft.password !== draft.confirmation) {
-      this.passwordError.set('As senhas precisam ser iguais.');
-      return;
-    }
-    this.passwordError.set('');
-    const passphrase = draft.password;
-    this.backupDraft.set({ password: '', confirmation: '' });
+    const passphrase = this.backupDraft().password;
+    this.clearPassword();
     if (await this.service.run(passphrase, this.full())) this.runDialog().closeAfterSuccess();
   }
   protected openRevoke(device: BackupDevice, trigger: HTMLElement): void {

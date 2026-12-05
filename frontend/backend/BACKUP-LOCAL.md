@@ -4,6 +4,8 @@ Implementação autorizada em 04/12/2026. O administrador cadastra uma instalaç
 
 A cópia inclui o inventário de documentos do CRM e os bytes dos arquivos vinculados: fotos, documentos, áudios e demais anexos. O snapshot mantém IDs, relações, textos, comentários, históricos, acesso autorizado e referências `crm-file://UUID`. O backup não contém contas/senhas do Google, IAM ou a configuração externa do Firebase Authentication. Uploads ainda sem vínculo podem constar como metadados; somente os arquivos vinculados são parte da cópia de conteúdo.
 
+Interface simplificada por pedido do usuário em 05/12/2026: a senha do backup é digitada uma única vez por execução, sem campo de confirmação. Permanecem o mínimo de 12 caracteres e a conferência local da senha da pasta existente; criptografia, formato e recuperação usam a mesma senha de antes.
+
 ## Formato portátil
 
 Cada geração completa contém `dados.json` e `crm.sqlite`, protegidos pelo formato de criptografia local. O JSON mantém o envelope `gabinete-crm`, versão 1, e o SHA-256 do conteúdo original. O SQLite tem formato próprio `gabinete-crm-sqlite`, versão 1, registrado em `backup_meta` e `PRAGMA user_version`.
