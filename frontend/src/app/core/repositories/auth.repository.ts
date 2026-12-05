@@ -5,6 +5,7 @@ export interface AuthRepository {
   observe(listener: (session: AuthSession) => void): () => void;
   signInWithGoogle(): Promise<void>;
   getToken(forceRefresh?: boolean): Promise<string>;
+  expireSession(token?: string): Promise<void>;
   signOut(): Promise<void>;
 }
 

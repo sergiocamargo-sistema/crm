@@ -74,6 +74,7 @@ export class ApiClient {
         code?: string;
         title?: string;
       } | null;
+      if (response.status === 401) await this.auth.expireSession(token);
       throw new ApiError(
         response.status,
         error?.code ?? 'REQUEST_FAILED',

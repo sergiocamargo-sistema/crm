@@ -17,11 +17,21 @@ export class FirebaseAuthRepository implements AuthRepository {
   private readonly session = inject(SessionContext);
   private readonly appCheck = inject(AppCheckTokenProvider);
   private runtime: Promise<FirebaseRuntime> | undefined;
+  private expiringSession: Promise<void> | undefined;
+  private invalidateObservedSession: (() => void) | undefined;
   observe(listener: (session: AuthSession) => void): () => void {
     let disposed = false;
     let revision = 0;
     let stop: (() => void) | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
+    const invalidate = (): void => {
+      if (disposed) return;
+      ++revision;
+      clearInterval(timer);
+      this.session.set(null);
+      listener({ status: 'signed-out', user: null, role: null, error: null });
+    };
+    this.invalidateObservedSession = invalidate;
     void this.load()
       .then(({ auth, sdk }) => {
         if (disposed) return;
@@ -54,7 +64,17 @@ export class FirebaseAuthRepository implements AuthRepository {
                   signal: AbortSignal.timeout(15_000),
                 });
                 if (!active()) return;
-                if (response.status === 401 || response.status === 403) {
+                if (response.status === 401) {
+                  await this.expireSession(token);
+                  return;
+                }
+                if (response.status === 403) {
+                  const failure = (await response.json().catch(() => null)) as {
+                    code?: string;
+                  } | null;
+                  if (!active()) return;
+                  if (failure?.code !== 'ACCESS_DENIED')
+                    throw new Error('Falha ao confirmar o acesso.');
                   this.session.set(null);
                   listener({ status: 'denied', user, role: null, error: null });
                   return;
@@ -71,10 +91,14 @@ export class FirebaseAuthRepository implements AuthRepository {
                 if (JSON.stringify(this.session.profile()) !== JSON.stringify(data.profile))
                   this.session.set(data.profile);
                 listener({ status: 'authorized', user, role: data.role, error: null });
-              } catch {
+              } catch (error: unknown) {
                 if (active()) {
-                  this.session.set(null);
-                  listener(this.accessError(user));
+                  if (isInvalidSession(error)) {
+                    await this.expireSession();
+                  } else {
+                    this.session.set(null);
+                    listener(this.accessError(user));
+                  }
                 }
               } finally {
                 checking = false;
@@ -101,18 +125,48 @@ export class FirebaseAuthRepository implements AuthRepository {
       ++revision;
       stop?.();
       clearInterval(timer);
+      if (this.invalidateObservedSession === invalidate) this.invalidateObservedSession = undefined;
     };
   }
   async getToken(forceRefresh = false): Promise<string> {
+    await this.expiringSession;
     const { auth } = await this.load();
-    if (!auth.currentUser) throw new Error('Entre novamente para continuar.');
-    return auth.currentUser.getIdToken(forceRefresh);
+    const user = auth.currentUser;
+    if (!user) throw new Error('Entre novamente para continuar.');
+    try {
+      return await user.getIdToken(forceRefresh);
+    } catch (error: unknown) {
+      if (auth.currentUser === user && isInvalidSession(error)) await this.expireSession();
+      throw error;
+    }
   }
   async signInWithGoogle(): Promise<void> {
+    await this.expiringSession;
     const { auth, sdk } = await this.load();
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     await sdk.signInWithPopup(auth, provider);
+  }
+  expireSession(token?: string): Promise<void> {
+    this.expiringSession ??= (async () => {
+      const { auth, sdk } = await this.load();
+      const user = auth.currentUser;
+      if (token && user) {
+        const currentToken = await user.getIdToken().catch(() => null);
+        // Uma resposta antiga não pode encerrar um login que já foi renovado.
+        if (auth.currentUser !== user || (currentToken && currentToken !== token)) return;
+      }
+      this.session.set(null);
+      this.invalidateObservedSession?.();
+      await sdk.signOut(auth);
+    })()
+      .catch(() => {
+        // O estado local já foi encerrado; um novo login pode ser iniciado.
+      })
+      .finally(() => {
+        this.expiringSession = undefined;
+      });
+    return this.expiringSession;
   }
   async signOut(): Promise<void> {
     const { auth, sdk } = await this.load();
@@ -153,4 +207,14 @@ export class FirebaseAuthRepository implements AuthRepository {
       error: 'Não foi possível confirmar seu acesso. Verifique a conexão e tente novamente.',
     };
   }
+}
+
+function isInvalidSession(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return false;
+  return [
+    'auth/user-token-expired',
+    'auth/invalid-user-token',
+    'auth/user-disabled',
+    'auth/user-not-found',
+  ].includes(String(error.code));
 }
