@@ -27,6 +27,7 @@ export class BackupPageComponent {
   protected readonly state = this.service.store;
   protected readonly enrollDraft = signal({ name: '' });
   protected readonly backupDraft = signal({ password: '' });
+  protected readonly passwordVisible = signal(false);
   protected readonly full = signal(false);
   protected readonly revoking = signal<BackupDevice | null>(null);
   protected readonly enrollForm = form(this.enrollDraft, (schema) => {
@@ -61,6 +62,10 @@ export class BackupPageComponent {
   }
   protected clearPassword(): void {
     this.backupDraft.set({ password: '' });
+    this.passwordVisible.set(false);
+  }
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
   }
   protected async run(event: SubmitEvent): Promise<void> {
     event.preventDefault();

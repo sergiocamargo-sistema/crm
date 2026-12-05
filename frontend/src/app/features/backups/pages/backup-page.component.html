@@ -185,16 +185,34 @@
 >
   <form class="dialog__body layout-stack" (submit)="run($event)">
     <p>Inclui os dados do CRM, documentos, fotos, áudios e os demais arquivos anexados.</p>
-    <label class="layout-stack"
-      ><span class="form-label">Senha do backup</span
-      ><input
-        type="password"
-        class="form-input"
-        [formField]="backupForm.password"
-        data-dialog-first
-        autocomplete="off"
-        aria-describedby="backup-password-help"
-    /></label>
+    <div class="layout-stack">
+      <label class="form-label" for="backup-password">Senha do backup</label>
+      <div class="backup-password-field">
+        <input
+          id="backup-password"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          class="form-input"
+          [formField]="backupForm.password"
+          data-dialog-first
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          aria-describedby="backup-password-help"
+        />
+        <button
+          type="button"
+          class="icon-button icon-button--compact"
+          [disabled]="state.busy()"
+          [attr.aria-label]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+          [title]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+          aria-controls="backup-password"
+          (click)="togglePasswordVisibility()"
+        >
+          <app-icon [name]="passwordVisible() ? 'eyeOff' : 'eye'" />
+        </button>
+      </div>
+    </div>
     <p id="backup-password-help" class="muted">
       Use pelo menos 12 caracteres. Guarde esta senha: ela será necessária para recuperar os
       arquivos. Nas atualizações, use a mesma senha da pasta.

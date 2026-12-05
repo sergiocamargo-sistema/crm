@@ -4,7 +4,7 @@ Implementação autorizada em 04/12/2026. O administrador cadastra uma instalaç
 
 A cópia inclui o inventário de documentos do CRM e os bytes dos arquivos vinculados: fotos, documentos, áudios e demais anexos. O snapshot mantém IDs, relações, textos, comentários, históricos, acesso autorizado e referências `crm-file://UUID`. O backup não contém contas/senhas do Google, IAM ou a configuração externa do Firebase Authentication. Uploads ainda sem vínculo podem constar como metadados; somente os arquivos vinculados são parte da cópia de conteúdo.
 
-Interface simplificada por pedido do usuário em 05/12/2026: a senha do backup é digitada uma única vez por execução, sem campo de confirmação. Permanecem o mínimo de 12 caracteres e a conferência local da senha da pasta existente; criptografia, formato e recuperação usam a mesma senha de antes.
+Interface simplificada por pedido do usuário em 05/12/2026: a senha do backup é digitada uma única vez por execução, sem campo de confirmação. O botão de olho dentro do campo permite mostrar e ocultar a senha por teclado ou clique; abrir, fechar ou enviar o formulário restaura a senha oculta. Permanecem o mínimo de 12 caracteres e a conferência local da senha da pasta existente; criptografia, formato e recuperação usam a mesma senha de antes.
 
 ## Formato portátil
 

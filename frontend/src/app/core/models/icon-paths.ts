@@ -20,6 +20,9 @@ export const ICON_PATHS = {
   workflow: 'M3 3h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 6h6 M6 9v9h9',
   tree: 'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',
   search: 'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  eyeOff:
+    'M3 3l18 18 M10.6 10.6a2 2 0 0 0 2.8 2.8 M9.9 5.2A12 12 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.1 4.2 M6.5 6.5A20 20 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.5-1.5',
   filter: 'M4 7h16 M7 12h10 M10 17h4',
   filterFunnel: 'M3 4h18l-7 8v7l-4 2v-9z',
   chevron: 'M9 5l7 7-7 7',

@@ -59,6 +59,18 @@
 .dialog__body {
   padding: 1rem;
 }
+.backup-password-field {
+  position: relative;
+}
+.backup-password-field .form-input {
+  padding-inline-end: calc(var(--icon-button-size) + var(--space-3));
+}
+.backup-password-field .icon-button {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+}
 @media (max-width: 38rem) {
   .backup-page {
     padding: 0.75rem;
