@@ -8,7 +8,7 @@
         <button type="button" (click)="data.refresh()">Tentar novamente</button>
       </div>
     } @else if (data.pending()) {
-      <p role="status">Carregando…</p>
+      <p class="sr-only" role="status">Carregando…</p>
     }
     <router-outlet />
   </main>
