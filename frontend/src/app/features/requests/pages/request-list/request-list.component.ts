@@ -1,4 +1,5 @@
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe } from '@angular/common';
 import { afterNextRender, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
@@ -11,6 +12,7 @@ import { RequestListService } from '../../services/request-list.service';
 @Component({
   imports: [
     PageLoaderComponent,
+    LoadingSpinnerComponent,
     DatePipe,
     FilterSelectionComponent,
     FormField,

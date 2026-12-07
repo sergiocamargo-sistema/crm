@@ -1,7 +1,9 @@
 import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'app-page-loader',
+  imports: [LoadingSpinnerComponent],
   templateUrl: './page-loader.component.html',
   styleUrl: './page-loader.component.scss',
 })

@@ -4,7 +4,9 @@
       <app-icon name="back" />
     </a>
     <h1 #pageTitle tabindex="-1">Solicitações</h1>
-    <span class="badge">{{ state.total() }}</span>
+    @if (!state.pages.loading() && !state.pages.error()) {
+      <span class="badge">{{ state.total() }}</span>
+    }
     <div class="page-actions">
       <button
         #filterButton
@@ -46,11 +48,17 @@
     </div>
   </header>
 
-  <section class="directory-panel layout-stack" aria-label="Lista de solicitações">
+  <section
+    class="directory-panel layout-stack"
+    aria-label="Lista de solicitações"
+    [attr.aria-busy]="state.pages.loading() || state.pages.loadingMore()"
+  >
     <p class="results-count" role="status" aria-atomic="true">
-      {{ state.results().length }} de {{ state.matchedTotal() }} solicitações
+      @if (!state.pages.loading() && !state.pages.error()) {
+        {{ state.results().length }} de {{ state.matchedTotal() }} solicitações
+      }
     </p>
-    @if (state.results().length) {
+    @if (state.results().length || state.pages.loading()) {
       <div class="request-row column-headings" aria-hidden="true">
         <span>Solicitação</span><span>Munícipe</span><span>Departamento</span><span>Abertura</span
         ><span>Situação</span>
@@ -93,6 +101,8 @@
               </span>
             </div>
           </li>
+        } @empty {
+          <li class="empty-results"><app-loading-spinner label="Carregando solicitações..." /></li>
         }
       </ul>
     } @else if (!state.pages.loading() && !state.pages.error()) {
@@ -110,7 +120,6 @@
       </div>
     }
     <app-page-loader
-      [loading]="state.pages.loading()"
       [loadingMore]="state.pages.loadingMore()"
       [hasMore]="state.pages.hasMore()"
       [error]="state.pages.error() || state.pages.moreError()"

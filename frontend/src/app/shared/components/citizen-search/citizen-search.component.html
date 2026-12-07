@@ -155,6 +155,10 @@
     </div>
   </section>
   <p class="sr-only" role="status">
-    {{ resultsOpen() ? store().results().length + ' resultados de munícipes.' : '' }}
+    {{
+      resultsOpen() && !store().loading() && !store().error()
+        ? store().results().length + ' resultados de munícipes.'
+        : ''
+    }}
   </p>
 </search>

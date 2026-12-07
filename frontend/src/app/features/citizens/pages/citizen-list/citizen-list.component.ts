@@ -1,4 +1,5 @@
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -18,6 +19,7 @@ import { CitizenListService } from '../../services/citizen-list.service';
     CitizenActionsComponent,
     FormField,
     PageLoaderComponent,
+    LoadingSpinnerComponent,
   ],
   selector: 'app-citizen-list',
   styleUrl: './citizen-list.component.scss',

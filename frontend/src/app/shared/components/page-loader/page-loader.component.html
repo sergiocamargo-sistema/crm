@@ -4,7 +4,9 @@
     <button type="button" class="button" (click)="retry.emit()">Tentar novamente</button>
   } @else {
     @if (loading() || loadingMore()) {
-      <p role="status">Carregando resultados...</p>
+      <app-loading-spinner
+        [label]="loadingMore() ? 'Carregando mais resultados...' : 'Carregando resultados...'"
+      />
     }
     @if (hasMore() || loadedCount() > 0) {
       <button

@@ -4,7 +4,9 @@
       ><app-icon name="back"
     /></a>
     <h1 #pageTitle tabindex="-1">Munícipes</h1>
-    <span class="badge">{{ listState.total() }}</span>
+    @if (!listState.loading() && !listState.error()) {
+      <span class="badge">{{ listState.total() }}</span>
+    }
     <div class="page-actions">
       <button
         #printTrigger
@@ -40,13 +42,11 @@
   <section
     class="directory-panel layout-stack"
     aria-label="Lista de munícipes"
-    [attr.aria-busy]="listState.loading()"
+    [attr.aria-busy]="listState.loading() || list.pages.loadingMore()"
   >
     <div class="results-toolbar">
       <p class="results-count" role="status" aria-atomic="true">
-        @if (listState.loading()) {
-          Buscando munícipes...
-        } @else {
+        @if (!listState.loading() && !listState.error()) {
           {{ listState.results().length }} de {{ listState.matchedTotal() }} munícipes
         }
       </p>
@@ -180,7 +180,7 @@
       } @empty {
         <li class="empty-list">
           @if (listState.loading()) {
-            <p role="status">Buscando munícipes...</p>
+            <app-loading-spinner label="Carregando munícipes..." />
           } @else if (listState.error(); as error) {
             <p role="alert">{{ error }}</p>
             <button type="button" class="button" (click)="list.retry()">Tentar novamente</button>
@@ -257,7 +257,10 @@
           (click)="printLabels('results')"
         >
           <app-icon name="print" />
-          Todos os resultados ({{ listState.matchedTotal() }})
+          Todos os resultados
+          @if (!listState.loading() && !listState.error()) {
+            ({{ listState.matchedTotal() }})
+          }
         </button>
         <p class="dialog__muted">Toda a busca atual, incluindo todas as páginas.</p>
       </div>

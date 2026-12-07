@@ -1,0 +1,25 @@
+:host {
+  display: inline-flex;
+}
+.loading-spinner {
+  display: inline-flex;
+}
+.loading-spinner__ring {
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: loading-spinner-turn 0.8s linear infinite;
+}
+@keyframes loading-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner__ring {
+    animation: none;
+  }
+}
