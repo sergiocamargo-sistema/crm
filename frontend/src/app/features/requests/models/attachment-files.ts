@@ -22,6 +22,7 @@ export const ATTACHMENT_TYPES = {
   heif: { kind: 'photo', mime: 'image/heif' },
   // Vídeos permanecem como arquivos para download na seção de anexos.
   mp4: { kind: 'document', mime: 'video/mp4' },
+  mov: { kind: 'document', mime: 'video/quicktime' },
   // Arquivos compactados são preservados para download, sem extração no servidor.
   zip: { kind: 'document', mime: 'application/zip' },
   // HTML original é transportado como download binário, sem renderização na aplicação.

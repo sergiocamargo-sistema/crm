@@ -125,6 +125,17 @@ export function verifiedContentType(name: string, data: Uint8Array): string {
           bytes.subarray(8, Math.min(bytes.readUInt32BE(0), 64)).toString('ascii'),
         );
       break;
+    case 'mov': {
+      const firstAtomSize = bytes.length >= 8 ? bytes.readUInt32BE(0) : 0;
+      valid =
+        firstAtomSize >= 8 &&
+        firstAtomSize <= bytes.length &&
+        ((ascii('ftyp', 4) &&
+          firstAtomSize >= 16 &&
+          bytes.subarray(8, Math.min(firstAtomSize, 64)).includes(Buffer.from('qt  '))) ||
+          ascii('moov', 4));
+      break;
+    }
     case 'wav':
       valid = ascii('RIFF') && ascii('WAVE', 8);
       break;
