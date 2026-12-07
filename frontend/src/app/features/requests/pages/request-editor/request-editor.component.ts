@@ -1,8 +1,16 @@
+import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
+import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
+import {
+  emptyPostalAddress,
+  type PostalAddress,
+} from '../../../../domain/contracts/postal-address';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -12,18 +20,24 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { form, FormField, maxLength, required, submit } from '@angular/forms/signals';
+import { apply, form, FormField, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { CitizenSearchComponent } from '../../../../shared/components/citizen-search/citizen-search.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { CitizenBriefComponent } from '../../components/citizen-brief/citizen-brief.component';
-import { REQUEST_PRIORITIES, type RequestEditorDraft } from '../../models/request-detail';
+import {
+  REQUEST_PRIORITIES,
+  type RequestEditorDraft,
+  type RequestWorkspace,
+} from '../../models/request-detail';
 import { RequestEditorService } from '../../services/request-editor.service';
 import { RequestDetailService } from '../../services/request-detail.service';
 
-type EditorForm = Omit<RequestEditorDraft, 'citizenId' | 'patternId'> & {
+type EditorForm = Omit<RequestEditorDraft, 'citizenId' | 'patternId' | 'address'> & {
   citizenId: string;
   patternId: string;
+  address: PostalAddress;
+  hasAddress: boolean;
 };
 
 function localDateTime(value: string): string {
@@ -33,8 +47,25 @@ function localDateTime(value: string): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+function editorForm(workspace: RequestWorkspace | null, citizenId = ''): EditorForm {
+  return {
+    citizenId: workspace ? (workspace.citizen?.id ?? '') : citizenId,
+    title: workspace?.request.title ?? '',
+    description: workspace?.request.description ?? '',
+    departmentId: workspace?.extras.departmentId ?? '',
+    patternId: workspace?.extras.patternId ?? '',
+    dueAt: localDateTime(workspace?.request.dueAt ?? ''),
+    priority: workspace?.request.priority ?? 'Normal',
+    status: workspace?.request.status ?? 'pending',
+    address: { ...emptyPostalAddress(), ...workspace?.request.address },
+    hasAddress: !!workspace?.request.address,
+  };
+}
+
 @Component({
   imports: [
+    PostalAddressFieldsComponent,
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,
     FormField,
@@ -56,7 +87,12 @@ export class RequestEditorComponent {
   private readonly citizenPicker = viewChild(CitizenSearchComponent);
   private readonly removeCitizenButton = viewChild<ElementRef<HTMLButtonElement>>('removeCitizen');
   private readonly departmentSelect = viewChild<ElementRef<HTMLSelectElement>>('departmentSelect');
-  protected readonly workspace = this.service.observeRequest(this.id).state;
+  protected readonly requestState = this.service.observeRequest(this.id);
+  protected readonly workspace = this.requestState.state;
+  private readonly addressFields = viewChild(PostalAddressFieldsComponent);
+  private readonly addAddressButton = viewChild<ElementRef<HTMLButtonElement>>('addAddress');
+  private editingId: string | undefined;
+  private hydrated = false;
   protected readonly departments = this.service.departments.state;
   protected readonly patterns = this.service.patterns.state;
   protected readonly suggestedDepartment = computed(() => {
@@ -71,21 +107,11 @@ export class RequestEditorComponent {
   protected readonly attempted = signal(false);
   private readonly model = linkedSignal({
     source: () => ({ id: this.id(), citizenId: this.municipe() }),
-    computation: ({ citizenId }): EditorForm => {
-      const workspace = untracked(this.workspace);
-      return {
-        citizenId: workspace ? (workspace.citizen?.id ?? '') : (citizenId ?? ''),
-        title: workspace?.request.title ?? '',
-        description: workspace?.request.description ?? '',
-        departmentId: workspace?.extras.departmentId ?? '',
-        patternId: workspace?.extras.patternId ?? '',
-        dueAt: localDateTime(workspace?.request.dueAt ?? ''),
-        priority: workspace?.request.priority ?? 'Normal',
-        status: workspace?.request.status ?? 'pending',
-      };
-    },
+    computation: ({ citizenId }): EditorForm => editorForm(null, citizenId),
   });
+  protected readonly hasAddress = computed(() => this.model().hasAddress);
   protected readonly fields = form(this.model, (schema) => {
+    apply(schema.address, postalAddressSchema);
     required(schema.title);
     maxLength(schema.title, 120);
     required(schema.description);
@@ -118,7 +144,35 @@ export class RequestEditorComponent {
   });
 
   constructor() {
+    effect(() => {
+      const id = this.id();
+      const workspace = this.workspace();
+      if (this.editingId !== id) {
+        this.editingId = id;
+        this.hydrated = false;
+      }
+      if (id && workspace?.request.id === id && !this.hydrated) {
+        this.hydrated = true;
+        untracked(() => this.model.set(editorForm(workspace)));
+        afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+      }
+    });
     afterNextRender(() => this.heading()?.nativeElement.focus());
+  }
+
+  protected setAddress(enabled: boolean): void {
+    this.model.update((model) => ({
+      ...model,
+      hasAddress: enabled,
+      address: emptyPostalAddress(),
+    }));
+    afterNextRender(
+      () => {
+        if (enabled) this.addressFields()?.focus();
+        else this.addAddressButton()?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected selectCitizen(id: string): void {
@@ -146,10 +200,11 @@ export class RequestEditorComponent {
     if (this.fields().invalid()) return;
     void submit(this.fields, async () => {
       try {
-        const model = this.model();
+        const { hasAddress, address, ...model } = this.model();
         const existingDueAt = this.workspace()?.request.dueAt ?? '';
         const id = await this.service.save(this.id() ?? null, {
           ...model,
+          address: hasAddress ? address : null,
           dueAt: model.dueAt === localDateTime(existingDueAt) ? existingDueAt : model.dueAt,
           citizenId: model.citizenId || null,
           patternId: model.patternId || null,

@@ -80,6 +80,12 @@
                 request.title
               }}</a>
               <span class="request-protocol">#{{ request.protocol }}</span>
+              @if (request.address; as address) {
+                <span class="request-address"
+                  ><span class="sr-only">Endereço da solicitação: </span
+                  >{{ formatAddress(address) }}</span
+                >
+              }
             </div>
             <div class="field">
               <span class="mobile-label">Munícipe</span>
@@ -164,10 +170,46 @@
         class="form-input"
         type="search"
         [formField]="filters.text"
-        placeholder="Título, protocolo, munícipe, comentário..."
+        placeholder="Título, protocolo, munícipe, rua, bairro..."
         autofocus
       />
     </label>
+    <fieldset class="address-filters layout-stack">
+      <legend class="form-label">Endereço da solicitação</legend>
+      <label
+        ><span class="form-label">Rua / logradouro</span
+        ><input
+          class="form-input"
+          type="search"
+          maxlength="300"
+          [formField]="filters.address.street"
+      /></label>
+      <label
+        ><span class="form-label">Bairro</span
+        ><input
+          class="form-input"
+          type="search"
+          maxlength="300"
+          [formField]="filters.address.neighborhood"
+      /></label>
+      <label
+        ><span class="form-label">Cidade</span
+        ><input class="form-input" type="search" maxlength="300" [formField]="filters.address.city"
+      /></label>
+      <label
+        ><span class="form-label">UF</span
+        ><input class="form-input" type="search" maxlength="2" [formField]="filters.address.state"
+      /></label>
+      <label
+        ><span class="form-label">CEP</span
+        ><input
+          class="form-input"
+          type="search"
+          inputmode="numeric"
+          maxlength="9"
+          [formField]="filters.address.postalCode"
+      /></label>
+    </fieldset>
     <label>
       <span class="form-label">Situação</span>
       <select class="form-select" [formField]="filters.status">

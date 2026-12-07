@@ -76,6 +76,13 @@
       </div>
     </header>
 
+    @if (detail.request.address; as address) {
+      <section class="record-panel layout-stack" aria-labelledby="request-service-address-title">
+        <h2 id="request-service-address-title">Endereço da solicitação</h2>
+        <p class="request-service-address">{{ formatAddress(address) }}</p>
+      </section>
+    }
+
     <div class="record-columns">
       <div class="layout-stack">
         <app-activity-shortcuts

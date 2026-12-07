@@ -1,3 +1,5 @@
+import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
+import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -44,6 +46,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    PostalAddressFieldsComponent,
     AuthorizedRouteDirective,
     RouterLink,
     FormField,
@@ -142,24 +145,7 @@ export class CitizenEditorComponent {
       maxLength(doc.value, 100, { message: 'Documento: use até 100 caracteres.' });
       maxLength(doc.issuer, 100, { message: 'Órgão emissor: use até 100 caracteres.' });
     });
-    applyEach(schema.addresses, (address) => {
-      maxLength(address.street, 300);
-      maxLength(address.number, 300);
-      maxLength(address.complement, 300);
-      maxLength(address.neighborhood, 300);
-      maxLength(address.city, 300);
-      maxLength(address.reference, 300);
-      validate(address.state, ({ value }) =>
-        !value().trim() || /^[a-z]{2}$/iu.test(value().trim())
-          ? undefined
-          : { kind: 'state', message: 'UF: informe duas letras.' },
-      );
-      validate(address.postalCode, ({ value }) =>
-        !value().trim() || /^\d{5}-?\d{3}$/u.test(value().trim())
-          ? undefined
-          : { kind: 'postalCode', message: 'CEP: informe oito dígitos.' },
-      );
-    });
+    applyEach(schema.addresses, postalAddressSchema);
   });
   protected readonly dirty = computed(
     () =>

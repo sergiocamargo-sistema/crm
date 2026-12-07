@@ -1,3 +1,4 @@
+import { formatPostalAddress } from '../../../../domain/postal-address';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe, Location } from '@angular/common';
 import {
@@ -54,6 +55,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
   templateUrl: './request-detail.component.html',
 })
 export class RequestDetailComponent {
+  protected readonly formatAddress = formatPostalAddress;
   protected readonly team = inject(TeamCollaborationService);
   protected readonly taskStatusLabel = taskStatusLabel;
   readonly id = input.required<string>();

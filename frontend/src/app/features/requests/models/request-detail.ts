@@ -1,3 +1,4 @@
+import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenDetail, CitizenRequest } from '../../citizens/models/citizen-detail';
 import type { TimelineEntry } from '../../activities/models/timeline-entry';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
@@ -13,6 +14,8 @@ export type DepartmentDraft = Pick<Department, 'name' | 'parentId'>;
 export const REQUEST_PRIORITIES = ['Baixa', 'Normal', 'Alta'] as const;
 
 export interface RequestEditorDraft {
+  /** Ausente em clientes antigos: preservar; null: remover explicitamente. */
+  readonly address?: PostalAddress | null;
   readonly citizenId: string | null;
   readonly title: string;
   readonly description: string;

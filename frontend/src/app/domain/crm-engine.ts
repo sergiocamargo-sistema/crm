@@ -1,3 +1,4 @@
+import { formatPostalAddress, normalizePostalAddress } from './postal-address';
 import { CITIZEN_GENDERS, CITIZEN_DOCUMENT_TYPES } from './registration-catalog';
 import {
   departmentOptions,
@@ -256,6 +257,20 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       if (includedDepartments && !includedDepartments.has(departmentId)) return [];
       const department = departments.get(departmentId)?.name ?? record.department;
       const citizen = citizenId ? (citizens.get(citizenId) ?? null) : null;
+      const address = record.address ?? null;
+      if (query.address) {
+        for (const key of ['street', 'neighborhood', 'city', 'state'] as const) {
+          const requested = normalize(query.address[key]).trim().split(/\s+/u).filter(Boolean);
+          const actual = normalize(address?.[key] ?? '');
+          if (!requested.every((term) => actual.includes(term))) return [];
+        }
+        const postalQuery = query.address.postalCode.trim();
+        if (postalQuery) {
+          const digits = postalQuery.replace(/\D/gu, '');
+          if (!digits || !(address?.postalCode ?? '').replace(/\D/gu, '').includes(digits))
+            return [];
+        }
+      }
       if (terms.length) {
         const comments = extras[id]?.comments ?? [];
         const text = normalize(
@@ -265,13 +280,26 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
             description,
             departmentLabels?.get(departmentId) ?? department,
             citizen?.name,
+            formatPostalAddress(address),
+            address?.postalCode.replace(/\D/gu, ''),
             ...comments.map(({ text }) => text),
           ].join(' '),
         );
         if (!terms.every((term) => text.includes(term))) return [];
       }
       return [
-        { id, title, description, protocol, status, createdAt, departmentId, department, citizen },
+        {
+          id,
+          title,
+          description,
+          protocol,
+          status,
+          createdAt,
+          departmentId,
+          department,
+          citizen,
+          address,
+        },
       ];
     });
     items.sort((a, b) => {
@@ -758,7 +786,12 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     if (draft.dueAt && !Number.isFinite(Date.parse(draft.dueAt)))
       throw new Error('Informe um prazo válido.');
     const dueAt = draft.dueAt ? new Date(draft.dueAt).toISOString() : '';
+    const address =
+      draft.address === undefined && id
+        ? (this.requests().find(({ record }) => record.id === id)?.record.address ?? null)
+        : normalizePostalAddress(draft.address);
     const fields = {
+      address,
       title,
       description,
       dueAt,
@@ -786,6 +819,8 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const changed = [
       previous.title !== title && 'Título',
       previous.description !== description && 'Descrição',
+      JSON.stringify(previous.address ?? null) !== JSON.stringify(address) &&
+        'Endereço da solicitação',
       (previous.dueAt || dueAt) && Date.parse(previous.dueAt) !== Date.parse(dueAt) && 'Prazo',
       previous.priority !== draft.priority && 'Prioridade',
       previous.status !== draft.status && 'Situação',
@@ -815,6 +850,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
   }
 
   createRequest(citizenId: string | null, request: NewCitizenRequest): string {
+    const address = normalizePostalAddress(request.address);
     if (
       !request.title.trim() ||
       request.title.length > 120 ||
@@ -840,6 +876,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     }, 0);
     const id = `request-${crypto.randomUUID()}`;
     const record: CitizenRequest = {
+      address,
       id,
       title: request.title,
       description: request.description,

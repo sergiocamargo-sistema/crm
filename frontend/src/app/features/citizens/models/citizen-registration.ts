@@ -1,17 +1,10 @@
+import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
 import type { CabinetRating } from '../../../core/models/cabinet-rating';
 import type { CitizenPhoto } from './citizen-detail';
 
-export interface CitizenAddressDraft {
+export interface CitizenAddressDraft extends PostalAddress {
   key: string;
-  street: string;
-  number: string;
-  complement: string;
-  neighborhood: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  reference: string;
 }
 
 export interface CitizenRegistrationDraft {

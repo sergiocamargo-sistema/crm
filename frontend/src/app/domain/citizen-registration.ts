@@ -1,3 +1,4 @@
+import { postalAddressError } from './postal-address';
 import type { TeamContext } from './team-context';
 import type { CitizenRegistry } from './citizen-registry';
 import type { CitizenDetail, CitizenPhoto } from '../features/citizens/models/citizen-detail';
@@ -580,17 +581,11 @@ export class CitizenRegistration {
       throw new Error('Revise os e-mails informados.');
     if (new Set(draft.emails.map(({ address }) => address)).size !== draft.emails.length)
       throw new Error('Há um e-mail repetido neste cadastro.');
-    if (
-      draft.addresses.some(
-        (address) =>
-          (address.state && !/^[A-Z]{2}$/u.test(address.state)) ||
-          (address.postalCode && !/^\d{5}-?\d{3}$/u.test(address.postalCode)) ||
-          Object.entries(address).some(([key, value]) => key !== 'key' && value.length > 300),
-      )
-    )
-      throw new Error(
-        'Revise o endereço: UF com duas letras, CEP com oito dígitos e campos de até 300 caracteres.',
-      );
+    for (const address of draft.addresses) {
+      const error = postalAddressError(address);
+      if (error) throw new Error(error);
+    }
+
     if (
       draft.documents.some(
         (doc) =>

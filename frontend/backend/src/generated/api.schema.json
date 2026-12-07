@@ -2948,9 +2948,6 @@
     "CitizenAddressDraft": {
       "type": "object",
       "properties": {
-        "key": {
-          "type": "string"
-        },
         "street": {
           "type": "string"
         },
@@ -2974,18 +2971,21 @@
         },
         "reference": {
           "type": "string"
+        },
+        "key": {
+          "type": "string"
         }
       },
       "required": [
-        "key",
-        "street",
-        "number",
-        "complement",
-        "neighborhood",
         "city",
-        "state",
+        "complement",
+        "key",
+        "neighborhood",
+        "number",
         "postalCode",
-        "reference"
+        "reference",
+        "state",
+        "street"
       ],
       "additionalProperties": false
     },
@@ -3207,6 +3207,9 @@
     "RequestListQuery": {
       "type": "object",
       "properties": {
+        "address": {
+          "$ref": "#/definitions/RequestAddressFilter"
+        },
         "text": {
           "type": "string"
         },
@@ -3244,6 +3247,34 @@
         "includedDepartmentIds",
         "excludedDepartmentIds",
         "order"
+      ],
+      "additionalProperties": false
+    },
+    "RequestAddressFilter": {
+      "type": "object",
+      "properties": {
+        "street": {
+          "type": "string"
+        },
+        "neighborhood": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "street",
+        "neighborhood",
+        "city",
+        "state",
+        "postalCode"
       ],
       "additionalProperties": false
     },
@@ -3524,6 +3555,17 @@
     "RequestEditorDraft": {
       "type": "object",
       "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PostalAddress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ausente em clientes antigos: preservar; null: remover explicitamente."
+        },
         "citizenId": {
           "type": [
             "string",
@@ -3571,9 +3613,60 @@
       ],
       "additionalProperties": false
     },
+    "PostalAddress": {
+      "type": "object",
+      "properties": {
+        "street": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "complement": {
+          "type": "string"
+        },
+        "neighborhood": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "street",
+        "number",
+        "complement",
+        "neighborhood",
+        "city",
+        "state",
+        "postalCode",
+        "reference"
+      ],
+      "additionalProperties": false,
+      "description": "Endereço informado explicitamente; não implica vínculo ao endereço de uma pessoa."
+    },
     "NewCitizenRequest": {
       "type": "object",
       "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PostalAddress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "patternId": {
           "type": [
             "string",

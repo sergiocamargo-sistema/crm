@@ -1,3 +1,4 @@
+import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
 import type { CabinetRating } from '../../../core/models/cabinet-rating';
 import type { IconName } from '../../../core/models/icon-paths';
@@ -84,6 +85,7 @@ export interface CitizenAppointmentSummary {
 }
 
 export interface NewCitizenRequest {
+  readonly address?: PostalAddress | null;
   readonly patternId?: string | null;
   readonly dueAt?: string;
   readonly priority?: string;
@@ -97,6 +99,7 @@ export interface NewCitizenRequest {
 }
 
 export interface CitizenRequest extends CitizenRequestSummary {
+  readonly address?: PostalAddress | null;
   readonly createdBy: string;
   readonly direction?: CitizenInteraction['direction'];
   readonly protocol: string;

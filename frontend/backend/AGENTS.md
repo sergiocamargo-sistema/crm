@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Endereço próprio da solicitação — 07/12/2026
+
+Ler [ENDERECOS-SOLICITACOES.md](ENDERECOS-SOLICITACOES.md). `CitizenRequest.address` é opcional e independente do munícipe. Não copiar/inferir endereços nem migrar os registros reais. Preservar ausência do campo em clientes antigos, remoção explícita por `null`, filtros no backend antes da paginação, revisão/cache e o componente/schema compartilhados de endereço.
+
 ## Acesso por módulo — 07/12/2026
 
 Ler [ACESSO-MODULOS.md](ACESSO-MODULOS.md). Acesso à home, rotas filhas, atalhos e operações exige o módulo e a permissão de ação correspondente. Preservar a lista fechada de operações, checagem transacional e invalidação de caches por permissões. Listas personalizadas não herdam novos módulos automaticamente. Não alterar acessos reais para demonstrar a implementação.

@@ -1,0 +1,153 @@
+<div class="editor-grid">
+  <label
+    ><span class="form-label">Logradouro</span
+    ><input
+      #streetInput
+      class="form-input"
+      autocomplete="address-line1"
+      [formField]="fields().street"
+      [id]="inputIdPrefix() + '-street'"
+      [attr.aria-describedby]="
+        (attempted() || fields().street().touched()) && fields().street().invalid()
+          ? inputIdPrefix() + '-street-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().street().touched()) && fields().street().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-street-error'">{{
+        fields().street().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">Número</span
+    ><input
+      class="form-input"
+      [formField]="fields().number"
+      [id]="inputIdPrefix() + '-number'"
+      [attr.aria-describedby]="
+        (attempted() || fields().number().touched()) && fields().number().invalid()
+          ? inputIdPrefix() + '-number-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().number().touched()) && fields().number().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-number-error'">{{
+        fields().number().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">Complemento</span
+    ><input
+      class="form-input"
+      autocomplete="address-line2"
+      [formField]="fields().complement"
+      [id]="inputIdPrefix() + '-complement'"
+      [attr.aria-describedby]="
+        (attempted() || fields().complement().touched()) && fields().complement().invalid()
+          ? inputIdPrefix() + '-complement-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().complement().touched()) && fields().complement().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-complement-error'">{{
+        fields().complement().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">Bairro</span
+    ><input
+      class="form-input"
+      [formField]="fields().neighborhood"
+      [id]="inputIdPrefix() + '-neighborhood'"
+      [attr.aria-describedby]="
+        (attempted() || fields().neighborhood().touched()) && fields().neighborhood().invalid()
+          ? inputIdPrefix() + '-neighborhood-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().neighborhood().touched()) && fields().neighborhood().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-neighborhood-error'">{{
+        fields().neighborhood().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">Cidade</span
+    ><input
+      class="form-input"
+      autocomplete="address-level2"
+      [formField]="fields().city"
+      [id]="inputIdPrefix() + '-city'"
+      [attr.aria-describedby]="
+        (attempted() || fields().city().touched()) && fields().city().invalid()
+          ? inputIdPrefix() + '-city-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().city().touched()) && fields().city().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-city-error'">{{
+        fields().city().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">UF</span
+    ><input
+      class="form-input"
+      autocomplete="address-level1"
+      [formField]="fields().state"
+      [id]="inputIdPrefix() + '-state'"
+      [attr.aria-describedby]="
+        (attempted() || fields().state().touched()) && fields().state().invalid()
+          ? inputIdPrefix() + '-state-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().state().touched()) && fields().state().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-state-error'">{{
+        fields().state().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label
+    ><span class="form-label">CEP</span
+    ><input
+      class="form-input"
+      inputmode="numeric"
+      autocomplete="postal-code"
+      [formField]="fields().postalCode"
+      [id]="inputIdPrefix() + '-postalCode'"
+      [attr.aria-describedby]="
+        (attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()
+          ? inputIdPrefix() + '-postalCode-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-postalCode-error'">{{
+        fields().postalCode().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+  <label class="wide"
+    ><span class="form-label">Referência</span
+    ><input
+      class="form-input"
+      [formField]="fields().reference"
+      [id]="inputIdPrefix() + '-reference'"
+      [attr.aria-describedby]="
+        (attempted() || fields().reference().touched()) && fields().reference().invalid()
+          ? inputIdPrefix() + '-reference-error'
+          : null
+      "
+    />
+    @if ((attempted() || fields().reference().touched()) && fields().reference().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-reference-error'">{{
+        fields().reference().errors()[0]?.message
+      }}</span>
+    }
+  </label>
+</div>

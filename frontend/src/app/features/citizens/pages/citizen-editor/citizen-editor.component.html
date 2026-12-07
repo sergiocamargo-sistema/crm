@@ -208,56 +208,10 @@
             <legend>
               Endereço {{ index + 1 }}{{ index === 0 ? ' · principal, usado nas etiquetas' : '' }}
             </legend>
-            <div class="editor-grid">
-              <label
-                ><span class="form-label">Logradouro</span
-                ><input
-                  class="form-input"
-                  autocomplete="address-line1"
-                  [formField]="fields.addresses[index].street"
-              /></label>
-              <label
-                ><span class="form-label">Número</span
-                ><input class="form-input" [formField]="fields.addresses[index].number"
-              /></label>
-              <label
-                ><span class="form-label">Complemento</span
-                ><input
-                  class="form-input"
-                  autocomplete="address-line2"
-                  [formField]="fields.addresses[index].complement"
-              /></label>
-              <label
-                ><span class="form-label">Bairro</span
-                ><input class="form-input" [formField]="fields.addresses[index].neighborhood"
-              /></label>
-              <label
-                ><span class="form-label">Cidade</span
-                ><input
-                  class="form-input"
-                  autocomplete="address-level2"
-                  [formField]="fields.addresses[index].city"
-              /></label>
-              <label
-                ><span class="form-label">UF</span
-                ><input
-                  class="form-input"
-                  autocomplete="address-level1"
-                  [formField]="fields.addresses[index].state"
-              /></label>
-              <label
-                ><span class="form-label">CEP</span
-                ><input
-                  class="form-input"
-                  inputmode="numeric"
-                  autocomplete="postal-code"
-                  [formField]="fields.addresses[index].postalCode"
-              /></label>
-              <label class="wide"
-                ><span class="form-label">Referência</span
-                ><input class="form-input" [formField]="fields.addresses[index].reference"
-              /></label>
-            </div>
+            <app-postal-address-fields
+              [fields]="fields.addresses[index]"
+              [inputIdPrefix]="'citizen-address-' + address.key"
+            />
             @if (index > 0) {
               <button
                 class="text-button"

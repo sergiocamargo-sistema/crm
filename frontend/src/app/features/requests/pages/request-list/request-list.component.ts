@@ -1,3 +1,4 @@
+import { formatPostalAddress } from '../../../../domain/postal-address';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -26,6 +27,7 @@ import { RequestListService } from '../../services/request-list.service';
   styleUrl: './request-list.component.scss',
 })
 export class RequestListComponent {
+  protected readonly formatAddress = formatPostalAddress;
   private readonly service = inject(RequestListService);
   protected readonly state = this.service.store;
   protected readonly filters = form(this.state.query);

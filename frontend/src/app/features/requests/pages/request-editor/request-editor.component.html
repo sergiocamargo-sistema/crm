@@ -13,7 +13,11 @@
     }
   </nav>
 
-  @if (id() && !workspace()) {
+  @if (id() && !workspace() && requestState.loading()) {
+    <app-loading-spinner label="Carregando solicitação" />
+  } @else if (id() && !workspace() && requestState.error()) {
+    <p class="form-error" role="alert">{{ requestState.error() }}</p>
+  } @else if (id() && !workspace()) {
     <div class="record-header">
       <h1 #pageTitle tabindex="-1">Solicitação não encontrada</h1>
       <a appAuthorizedRoute class="text-button" routerLink="/solicitacoes">Ver solicitações</a>
@@ -131,11 +135,43 @@
         }
         @if (attempted() && fields().invalid()) {
           <p class="form-error" role="alert">
-            Informe o título (até 120 caracteres) e a descrição (até 5.000).
+            Revise o título (até 120 caracteres), a descrição (até 5.000) e os campos do endereço.
           </p>
         }
         @if (failure()) {
           <p class="form-error" role="alert">{{ failure() }}</p>
+        }
+      </section>
+
+      <section class="record-panel layout-stack" aria-labelledby="request-address-heading">
+        <h2 id="request-address-heading">
+          Endereço da solicitação <span class="optional">(opcional)</span>
+        </h2>
+        <p class="form-hint">Local onde o serviço será realizado.</p>
+        @if (hasAddress()) {
+          <app-postal-address-fields
+            [fields]="fields.address"
+            inputIdPrefix="request-service-address"
+            [attempted]="attempted()"
+          />
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="fields().submitting()"
+            (click)="setAddress(false)"
+          >
+            Remover endereço
+          </button>
+        } @else {
+          <button
+            #addAddress
+            type="button"
+            class="text-button"
+            [disabled]="fields().submitting()"
+            (click)="setAddress(true)"
+          >
+            <app-icon name="plus" />Adicionar endereço
+          </button>
         }
       </section>
 

@@ -1,13 +1,19 @@
 import type { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { computed, type Signal, type WritableSignal } from '@angular/core';
-import type { RequestListQuery, RequestListItem, RequestListPage } from '../models/request-list';
+import type { RequestListFilters, RequestListItem, RequestListPage } from '../models/request-list';
 import type { DepartmentOption } from '../models/department-options';
 
 export class RequestListStore {
   readonly activeFilterCount = computed(() => {
-    const { text, status, includedDepartmentIds, excludedDepartmentIds, order } = this.query();
+    const { text, status, includedDepartmentIds, excludedDepartmentIds, order, address } =
+      this.query();
     return (
-      [text.trim(), status, order === 'oldest'].filter(Boolean).length +
+      [
+        text.trim(),
+        status,
+        order === 'oldest',
+        ...Object.values(address).map((value) => value.trim()),
+      ].filter(Boolean).length +
       includedDepartmentIds.length +
       excludedDepartmentIds.length
     );
@@ -20,7 +26,7 @@ export class RequestListStore {
   readonly total = computed(() => this.pages.response()?.total ?? 0);
 
   constructor(
-    readonly query: WritableSignal<RequestListQuery>,
+    readonly query: WritableSignal<RequestListFilters>,
     readonly pages: PagedReadStore<RequestListItem, RequestListPage>,
     private readonly departments: Signal<readonly DepartmentOption[]>,
   ) {}
