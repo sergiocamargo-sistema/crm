@@ -1,3 +1,4 @@
+import { appendRecordHistory } from './record-history-capture';
 import { randomUUID, createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type {
@@ -261,6 +262,21 @@ export class WorkspaceRepository {
       }
       const revision = head.revision + 1;
       const epoch = head.epoch === uninitialized.epoch ? randomUUID() : head.epoch;
+      const historyWrites = await appendRecordHistory(
+        transaction,
+        context,
+        previous.records,
+        next,
+        changed,
+        epoch,
+        revision,
+      );
+      if (changed.length + historyWrites + notifications.length + fileLinks.length > 400)
+        throw new ApplicationError(
+          413,
+          'BATCH_TOO_LARGE',
+          'Divida esta operação em lotes menores.',
+        );
       for (const id of changed) {
         const item = next.get(id);
         if (item) transaction.put('crmRecords', id, item);

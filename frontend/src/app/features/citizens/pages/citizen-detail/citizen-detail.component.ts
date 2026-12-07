@@ -1,3 +1,4 @@
+import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { Location } from '@angular/common';
 import {
@@ -36,6 +37,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    RecordHistoryComponent,
     AuthorizedRouteDirective,
     CitizenPhotoGalleryComponent,
     RouterLink,

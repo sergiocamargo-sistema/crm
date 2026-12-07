@@ -1,3 +1,4 @@
+import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { formatPostalAddress } from '../../../../domain/postal-address';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe, Location } from '@angular/common';
@@ -37,6 +38,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 
 @Component({
   imports: [
+    RecordHistoryComponent,
     AuthorizedRouteDirective,
     DatePipe,
     RouterLink,

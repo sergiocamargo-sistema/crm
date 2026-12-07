@@ -831,21 +831,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     this.requests.update((entries) =>
       entries.map((item) => (item.record.id === id ? { ...item, record: updated } : item)),
     );
-    this.updateRequest(id, (value) => ({
-      ...value,
-      departmentId,
-      patternId: draft.patternId,
-      changes: [
-        ...value.changes,
-        {
-          id: crypto.randomUUID(),
-          author: this.team.actor.name,
-          title: 'Solicitação atualizada',
-          description: changed.join(', '),
-          occurredAt: new Date().toISOString(),
-        },
-      ],
-    }));
+    this.updateRequest(id, (value) => ({ ...value, departmentId, patternId: draft.patternId }));
     return id;
   }
 
@@ -1199,20 +1185,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const department = this.departments().find((item) => item.id === departmentId);
     if (!department) throw new Error('Departamento não encontrado.');
     if (this.requestExtras()[requestId]?.departmentId === departmentId) return;
-    this.updateRequest(requestId, (extras) => ({
-      ...extras,
-      departmentId,
-      changes: [
-        ...extras.changes,
-        {
-          author: this.team.actor.name,
-          id: crypto.randomUUID(),
-          title: 'Departamento relacionado alterado',
-          description: department.name,
-          occurredAt: new Date().toISOString(),
-        },
-      ],
-    }));
+    this.updateRequest(requestId, (extras) => ({ ...extras, departmentId }));
   }
 
   saveDepartment(id: string | null, draft: DepartmentDraft): Department {
@@ -1299,20 +1272,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const pattern = this.requestPatterns().find((item) => item.id === patternId);
     if (patternId && !pattern) throw new Error('Padrão não encontrado.');
     if (this.requestExtras()[requestId]?.patternId === patternId) return;
-    this.updateRequest(requestId, (extras) => ({
-      ...extras,
-      patternId,
-      changes: [
-        ...extras.changes,
-        {
-          author: this.team.actor.name,
-          id: crypto.randomUUID(),
-          title: 'Padrão da solicitação alterado',
-          description: pattern?.name ?? 'Solicitação livre',
-          occurredAt: new Date().toISOString(),
-        },
-      ],
-    }));
+    this.updateRequest(requestId, (extras) => ({ ...extras, patternId }));
   }
 
   addRequestComment(requestId: string, comment: NewRequestComment): void {

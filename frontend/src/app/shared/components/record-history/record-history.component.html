@@ -1,0 +1,134 @@
+@if (allowed()) {
+  <section class="record-history layout-stack" [attr.aria-labelledby]="dialogId() + '-heading'">
+    <h2 #heading tabindex="-1" [id]="dialogId() + '-heading'">Histórico de edições</h2>
+    <p class="muted">Alterações dos dados cadastrais, com valores anteriores e posteriores.</p>
+    @if (pages.loading()) {
+      <app-loading-spinner label="Carregando histórico de edições" />
+    } @else {
+      <ol class="history-list">
+        @for (entry of pages.items(); track entry.id) {
+          <li class="history-entry layout-stack">
+            <strong>{{ entry.summary }}</strong>
+            <p class="muted">
+              {{ entry.actorName }} ·
+              <time [attr.datetime]="entry.createdAt">{{
+                entry.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : '-0300'
+              }}</time>
+            </p>
+            @if (entry.revertsEventId) {
+              <span class="muted">Reversão: {{ entry.revertsSummary }}</span>
+            }
+            <button
+              #trigger
+              type="button"
+              class="text-button"
+              aria-haspopup="dialog"
+              [attr.aria-controls]="dialogId()"
+              (click)="open(entry, trigger)"
+            >
+              Ver alterações
+            </button>
+          </li>
+        } @empty {
+          @if (!pages.error()) {
+            <li class="muted">Nenhuma edição registrada neste histórico.</li>
+          }
+        }
+      </ol>
+    }
+    <app-page-loader
+      [loadingMore]="pages.loadingMore()"
+      [hasMore]="pages.hasMore()"
+      [error]="pages.error() || pages.moreError()"
+      [loadedCount]="pages.items().length"
+      (loadMore)="pages.loadMore()"
+      (retry)="pages.retry()"
+    />
+  </section>
+}
+<app-management-dialog
+  [dialogId]="dialogId()"
+  [heading]="confirming() ? 'Confirmar reversão' : 'Detalhes da alteração'"
+  [busy]="state.busy()"
+  [fallbackFocus]="heading()?.nativeElement ?? null"
+  (closed)="closed()"
+>
+  <div class="dialog__body layout-stack">
+    @if (state.selected(); as entry) {
+      <strong>{{ entry.summary }}</strong>
+      <p class="muted">
+        {{ entry.actorName }} · {{ entry.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : '-0300' }}
+      </p>
+      @if (entry.revertsEventId) {
+        <p class="muted">
+          Reverte “{{ entry.revertsSummary }}”, de {{ entry.revertsActorName }}, em
+          {{ entry.revertsCreatedAt | date: 'dd/MM/yyyy HH:mm:ss' : '-0300' }}.
+        </p>
+      }
+      @if (confirming()) {
+        <p>Reverter esta ação? A reversão será registrada com seu nome, data e hora.</p>
+      }
+      @if (changes.loading()) {
+        <app-loading-spinner label="Carregando detalhes da alteração" />
+      }
+      @for (change of changes.items(); track change.id) {
+        <section class="change layout-stack">
+          <h3>{{ change.label }}</h3>
+          <div class="comparison">
+            <div>
+              <strong>Antes</strong>
+              <p>{{ change.before }}</p>
+            </div>
+            <div>
+              <strong>Depois</strong>
+              <p>{{ change.after }}</p>
+            </div>
+          </div>
+        </section>
+      }
+      <app-page-loader
+        [loadingMore]="changes.loadingMore()"
+        [hasMore]="changes.hasMore()"
+        [error]="changes.error() || changes.moreError()"
+        [loadedCount]="changes.items().length"
+        (loadMore)="changes.loadMore()"
+        (retry)="changes.retry()"
+      />
+      @if (state.error()) {
+        <p class="form-error" role="alert">{{ state.error() }}</p>
+      }
+      @if (!entry.canRevert) {
+        <p class="muted">{{ entry.revertRestriction }}</p>
+      }
+    }
+  </div>
+  <div class="dialog__footer">
+    <button
+      data-dialog-first
+      type="button"
+      class="button"
+      [disabled]="state.busy()"
+      (click)="confirming() ? confirming.set(false) : close()"
+    >
+      {{ confirming() ? 'Voltar' : 'Fechar' }}
+    </button>
+    @if (state.selected()?.canRevert) {
+      <button
+        type="button"
+        class="button button--primary"
+        [disabled]="state.busy() || changes.loading() || !!changes.error()"
+        (click)="confirming() ? revert() : confirming.set(true)"
+      >
+        {{
+          state.busy() ? 'Revertendo…' : confirming() ? 'Confirmar reversão' : 'Reverter alteração'
+        }}
+      </button>
+    }
+  </div>
+</app-management-dialog>
+<app-toast
+  tone="success"
+  [message]="state.success()"
+  [returnFocus]="heading()?.nativeElement ?? null"
+  (dismissed)="state.success.set('')"
+/>

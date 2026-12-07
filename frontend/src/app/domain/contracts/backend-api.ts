@@ -1,3 +1,4 @@
+import type { RecordHistoryOperations } from './record-history';
 import type { CitizenDetailOperations } from './citizen-operations';
 import type { AutomationOperations } from './automation-operations';
 import type {
@@ -43,7 +44,8 @@ export interface BackendApi
     CitizenDetailOperations,
     AutomationOperations,
     UserManagementOperations,
-    LocalBackupOperations {
+    LocalBackupOperations,
+    RecordHistoryOperations {
   searchCitizens(query: string, limit: number): readonly CitizenSearchResult[];
   searchCitizenPage(
     query: string,

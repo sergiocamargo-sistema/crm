@@ -14,6 +14,7 @@ export const ACCESS_PERMISSIONS = [
   ...MODULE_ACCESS_PERMISSIONS,
   'records.read',
   'records.write',
+  'records.revert',
   'catalogs.manage',
   'automations.manage',
   'labels.manage',

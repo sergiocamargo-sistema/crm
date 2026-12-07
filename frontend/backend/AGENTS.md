@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Histórico de edições — 07/12/2026
+
+Ler [HISTORICO-EDICOES.md](HISTORICO-EDICOES.md). Escopo corrigido pelo usuário: alterações dos dados cadastrais e reversões em histórico próprio; atendimentos/comentários e outras ações permanecem na linha do tempo. Não capturar criação de registro, ações de atendimento ou tarefas neste histórico. Eventos são transacionais e permanentes, com antes/depois e autoria verificada. Reversão exige permissões, confirmação e validação de conflito/vínculos. Preservar backups e cache por revisão; não executar reversões reais como demonstração.
+
 ## Endereço próprio da solicitação — 07/12/2026
 
 Ler [ENDERECOS-SOLICITACOES.md](ENDERECOS-SOLICITACOES.md). `CitizenRequest.address` é opcional e independente do munícipe. Não copiar/inferir endereços nem migrar os registros reais. Preservar ausência do campo em clientes antigos, remoção explícita por `null`, filtros no backend antes da paginação, revisão/cache e o componente/schema compartilhados de endereço.

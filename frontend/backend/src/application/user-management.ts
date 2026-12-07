@@ -29,6 +29,13 @@ import { ApplicationError } from './error';
 const catalog: readonly AccessPermissionOption[] = [
   ...MODULE_ACCESS_OPTIONS,
   {
+    id: 'records.revert',
+    name: 'Reverter alterações',
+    description:
+      'Desfazer alterações pelo histórico, com confirmação e registro da reversão. Exige também as permissões da ação original.',
+    adminOnly: false,
+  },
+  {
     id: 'records.read',
     name: 'Consultar registros',
     description:

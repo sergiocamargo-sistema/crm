@@ -1,3 +1,4 @@
+import { RecordHistory } from './record-history';
 import { createHash, randomUUID } from 'node:crypto';
 import type {
   ApiInvocation,
@@ -38,6 +39,7 @@ export class Dispatcher {
   private readonly userManagement: UserManagement;
   private readonly backups: LocalBackups | null;
   private readonly pages: PagedQueries;
+  private readonly history: RecordHistory;
   constructor(
     private readonly database: DocumentDatabase,
     private readonly files: FilesService,
@@ -48,6 +50,7 @@ export class Dispatcher {
     backupStorage?: FileStorage,
   ) {
     this.workspaces = new WorkspaceRepository(database);
+    this.history = new RecordHistory(database, this.workspaces, files);
     this.pages = new PagedQueries(database);
     this.search = new SearchCache(database);
     this.userManagement = new UserManagement(database);
@@ -75,6 +78,18 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     validateBusinessInput(args);
+    if (operation === 'loadRecordHistory') {
+      const result = await this.history.list(context, ...args);
+      return { result, revision: result.revision };
+    }
+    if (operation === 'loadRecordHistoryChanges') {
+      const result = await this.history.changes(context, ...args);
+      return { result, revision: result.revision };
+    }
+    if (operation === 'revertRecordHistory') {
+      await this.history.revert(context, ...args, requestId);
+      return { result: null, revision: 0 };
+    }
     if (operation === 'loadCitizenListPage') {
       const result = await this.pages.citizens(context, ...args);
       return { result: await this.files.hydrate(result), revision: result.revision };

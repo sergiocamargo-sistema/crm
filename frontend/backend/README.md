@@ -211,3 +211,7 @@ Pode-se enviar esse pacote criptografado ao Drive de outra conta, via OAuth e AP
 Restauração: preservar o banco atual, criar um banco vazio isolado, recuperar backup nativo ou descriptografar o pacote independente, verificar versão/integridade e anexos, importar os documentos/dados pelo adaptador do destino, restabelecer acessos e só então mudar a configuração da API. O CLI desta etapa exporta/descriptografa; **não oferece comando de restauração automática** nem migração SQL pronta. Validar uma restauração em ambiente isolado antes do uso em produção, mediante autorização do usuário.
 
 Referências oficiais consultadas em 25/11/2026: [backups](https://firebase.google.com/docs/firestore/backups), [PITR](https://firebase.google.com/docs/firestore/pitr), [cobrança](https://firebase.google.com/docs/firestore/pricing), [soft delete](https://docs.cloud.google.com/storage/docs/soft-delete), [upload no Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads).
+
+## Histórico de edições — 07/12/2026
+
+Munícipes e solicitações possuem histórico próprio das edições cadastrais, com antes/depois, autoria verificada, data/hora e reversão transacional registrada como nova edição. A linha do tempo mantém atendimentos, comentários e demais ações; estes não fazem parte do histórico de edições. Ver [HISTORICO-EDICOES.md](HISTORICO-EDICOES.md) para escopo, permissões, limites de reversão, retenção e backups.

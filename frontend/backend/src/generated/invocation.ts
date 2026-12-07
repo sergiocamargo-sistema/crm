@@ -17,6 +17,7 @@ import type { RequestPatternManagementResult } from '../../../src/app/features/r
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
 import type { UserManagementResult, UserAccessRecord, UserAccessDraft } from '../../../src/app/domain/contracts/user-access';
 import type { BackupCredentials, BackupChunkRequest, LocalBackupOperations } from '../../../src/app/domain/contracts/local-backup';
+import type { RecordHistoryOperations } from '../../../src/app/domain/contracts/record-history';
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
 import type { AutomationOperations } from '../../../src/app/domain/contracts/automation-operations';
 import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';

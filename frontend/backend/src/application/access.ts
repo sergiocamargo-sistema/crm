@@ -41,6 +41,12 @@ export interface RequestContext extends TeamProfile {
   readonly operation?: import('../../../src/app/domain/contracts/backend-api').BackendOperation;
   readonly additionalPermissions?: readonly Permission[];
   readonly resourceIds?: readonly string[];
+  readonly historyReverts?: string;
+  readonly historyOriginal?: {
+    readonly summary: string;
+    readonly createdAt: string;
+    readonly actorName: string;
+  };
 }
 
 export function validateAccess(identity: VerifiedIdentity, member: MemberAccess | null): void {

@@ -287,7 +287,9 @@
   } @else if (!requestState.loading() && !requestState.error()) {
     <section class="record-panel not-found">
       <h1 #pageTitle tabindex="-1">Solicitação não encontrada</h1>
-      <p>Busque o munícipe no cabeçalho para consultar suas solicitações.</p>
+      <p>
+        A solicitação não está disponível. Consulte o histórico abaixo para revisar as alterações.
+      </p>
       <a appAuthorizedRoute class="button button--primary" routerLink="/">Voltar ao início</a>
     </section>
   }
@@ -295,4 +297,5 @@
     <p class="form-error" role="alert">{{ failure() }}</p>
   }
   <p class="share-status" role="status">{{ status() }}</p>
+  <app-record-history [subject]="{ kind: 'request', id: id() }" />
 </div>

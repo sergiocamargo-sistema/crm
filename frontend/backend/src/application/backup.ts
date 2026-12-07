@@ -58,14 +58,22 @@ async function snapshotBackup(reader: DatabaseReader): Promise<PortableBackup> {
     'crmAccessInvitations',
     'crmAccessHistory',
     'crmAccessMeta',
-  ]) content[name] = await reader.find(name);
+    'crmRecordHistory',
+    'crmRecordHistoryHeads',
+    'crmRecordHistoryEvents',
+    'crmRecordHistoryPatches',
+  ])
+    content[name] = await reader.find(name);
   const envelope = {
     format: 'gabinete-crm' as const,
     version: 1 as const,
     createdAt: new Date().toISOString(),
     collections: content,
   };
-  return { ...envelope, sha256: createHash('sha256').update(JSON.stringify(envelope)).digest('hex') };
+  return {
+    ...envelope,
+    sha256: createHash('sha256').update(JSON.stringify(envelope)).digest('hex'),
+  };
 }
 export function readBackup(data: unknown): PortableBackup {
   if (!data || typeof data !== 'object') throw new Error('Pacote de backup inválido.');

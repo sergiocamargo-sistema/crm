@@ -4159,6 +4159,7 @@
         "referrals.access",
         "records.read",
         "records.write",
+        "records.revert",
         "catalogs.manage",
         "automations.manage",
         "labels.manage",

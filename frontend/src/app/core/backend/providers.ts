@@ -1,3 +1,4 @@
+import { RECORD_HISTORY_REPOSITORY } from '../../shared/repositories/record-history.repository';
 import { inject, type Provider } from '@angular/core';
 import { ApiClient } from './api-client';
 import { SessionContext } from './session-context';
@@ -35,6 +36,7 @@ function apiRepository(): AsyncRepository<BackendApi> {
 }
 /** A aplicação escolhe os contratos aqui; nenhum componente conhece o provedor do banco. */
 export const BACKEND_PROVIDERS: Provider[] = [
+  { provide: RECORD_HISTORY_REPOSITORY, useFactory: apiRepository },
   { provide: BACKUP_REPOSITORY, useFactory: apiRepository },
   { provide: USER_MANAGEMENT_REPOSITORY, useFactory: apiRepository },
   {
