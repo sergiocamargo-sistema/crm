@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe, NgOptimizedImage } from '@angular/common';
@@ -11,6 +12,7 @@ import { CitizenListService } from '../../services/citizen-list.service';
 
 @Component({
   imports: [
+    AuthorizedRouteDirective,
     DatePipe,
     NgOptimizedImage,
     RouterLink,

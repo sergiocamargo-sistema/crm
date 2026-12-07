@@ -1,6 +1,7 @@
 <div class="labels-page layout-stack">
   <header class="page-heading">
     <a
+      appAuthorizedRoute
       class="icon-button"
       routerLink="/municipes"
       aria-label="Voltar aos munícipes"
@@ -428,7 +429,9 @@
       <app-icon name="users" />
       <h2>Selecione os destinatários</h2>
       <p>Escolha os munícipes na lista para preparar suas etiquetas.</p>
-      <a class="button button--primary" routerLink="/municipes">Selecionar munícipes</a>
+      <a appAuthorizedRoute class="button button--primary" routerLink="/municipes"
+        >Selecionar munícipes</a
+      >
     </section>
   }
 </div>

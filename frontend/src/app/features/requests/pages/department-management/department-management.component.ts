@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -17,7 +18,7 @@ import { DepartmentManagementService } from '../../services/department-managemen
 type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; department: Department };
 
 @Component({
-  imports: [RouterLink, FormField, IconComponent],
+  imports: [AuthorizedRouteDirective, RouterLink, FormField, IconComponent],
   selector: 'app-department-management',
   templateUrl: './department-management.component.html',
   styleUrl: './department-management.component.scss',

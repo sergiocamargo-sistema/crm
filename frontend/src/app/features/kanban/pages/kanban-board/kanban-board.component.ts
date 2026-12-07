@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -23,7 +24,14 @@ import type { DragPoint } from '../../browser/drag-point';
 import type { KanbanDisplayColumn, KanbanView } from '../../models/kanban';
 
 @Component({
-  imports: [RouterLink, FormField, IconComponent, TaskCardComponent, TaskEditorComponent],
+  imports: [
+    AuthorizedRouteDirective,
+    RouterLink,
+    FormField,
+    IconComponent,
+    TaskCardComponent,
+    TaskEditorComponent,
+  ],
   selector: 'app-kanban-board',
   host: {
     '(document:dragover)': 'trackNativeDrag($event)',

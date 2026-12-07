@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -50,6 +51,7 @@ const localDateTime = (value: string): string => {
 
 @Component({
   imports: [
+    AuthorizedRouteDirective,
     FormField,
     AssigneePickerComponent,
     IconComponent,

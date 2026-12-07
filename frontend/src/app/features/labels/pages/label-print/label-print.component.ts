@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -67,7 +68,7 @@ const normalizeCode = (value: string): string =>
   value.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]/gu, '');
 
 @Component({
-  imports: [FormField, RouterLink, IconComponent],
+  imports: [AuthorizedRouteDirective, FormField, RouterLink, IconComponent],
   selector: 'app-label-print',
   styleUrl: './label-print.component.scss',
   templateUrl: './label-print.component.html',

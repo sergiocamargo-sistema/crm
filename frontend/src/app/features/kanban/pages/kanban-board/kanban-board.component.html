@@ -1,12 +1,18 @@
 <div class="kanban-page layout-stack">
   <header class="page-heading">
-    <a class="icon-button" routerLink="/" aria-label="Voltar ao início" title="Voltar ao início"
+    <a
+      appAuthorizedRoute
+      class="icon-button"
+      routerLink="/"
+      aria-label="Voltar ao início"
+      title="Voltar ao início"
       ><app-icon name="back"
     /></a>
     <h1 #pageTitle tabindex="-1">Tarefas</h1>
     <span class="badge">{{ boardState.results().length }}</span>
     <div class="page-actions">
       <a
+        appAuthorizedRoute
         class="icon-button"
         routerLink="/kanban/etiquetas"
         aria-label="Gerenciar etiquetas das tarefas"
@@ -14,6 +20,7 @@
         ><app-icon name="tag"
       /></a>
       <a
+        appAuthorizedRoute
         class="icon-button"
         routerLink="/relatorios/horas-trabalhadas"
         aria-label="Relatório de horas trabalhadas"

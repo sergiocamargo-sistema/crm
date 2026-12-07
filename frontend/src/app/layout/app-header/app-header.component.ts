@@ -1,3 +1,5 @@
+import { AuthorizedRouteDirective } from '../../shared/directives/authorized-route.directive';
+import { ModuleAccessService } from '../../core/services/module-access.service';
 import { AuthStore } from '../../core/stores/auth.store';
 import { Component, inject, input, output } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
@@ -9,6 +11,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-header',
   imports: [
+    AuthorizedRouteDirective,
     RouterLink,
     NgOptimizedImage,
     CitizenSearchComponent,
@@ -19,6 +22,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   styleUrl: './app-header.component.scss',
 })
 export class AppHeaderComponent {
+  protected readonly access = inject(ModuleAccessService);
   protected readonly auth = inject(AuthStore);
   protected readonly profile = this.auth.user;
 

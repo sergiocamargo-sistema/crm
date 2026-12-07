@@ -1,3 +1,4 @@
+import { ModuleAccessService } from './module-access.service';
 import { computed, inject, Service, type Signal } from '@angular/core';
 import { CITIZEN_SEARCH_REPOSITORY } from '../repositories/citizen-search-repository';
 import { PagedReadStore } from '../stores/paged-read-store';
@@ -7,6 +8,7 @@ import { CitizenSearchStore } from '../stores/citizen-search.store';
 
 @Service()
 export class CitizenSearchService {
+  private readonly access = inject(ModuleAccessService);
   private readonly repository = inject(CITIZEN_SEARCH_REPOSITORY);
   readonly store = this.createStore();
   readonly model = this.store.model;
@@ -20,7 +22,12 @@ export class CitizenSearchService {
         this.repository.searchPage(model().query, page, [...(excludedIds?.() ?? [])].sort()),
       {
         key: () => [model().query, [...(excludedIds?.() ?? [])].sort()],
-        enabled: () => model().query.trim().length >= 2,
+        enabled: () =>
+          model().query.trim().length >= 2 &&
+          this.access.has('records.read') &&
+          (this.access.has('citizens.access') ||
+            this.access.has('requests.access') ||
+            this.access.has('tasks.access')),
         limit: 20,
         debounceMs: 250,
       },

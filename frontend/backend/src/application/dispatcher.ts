@@ -21,12 +21,14 @@ import { SearchCache } from './search-cache';
 import { operationScope } from './workspace-scope';
 import { attachmentType } from '../../../src/app/features/requests/models/attachment-files';
 import type { FilesService } from './files';
-import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
+import { appendAudit, auditEntry, requirePermission, requireOperationPermission } from './security';
 import { UserManagement } from './user-management';
 import { validateBusinessInput } from './business-input';
 import { LocalBackups } from './local-backups';
 import type { FileStorage } from '../ports/file-storage';
 import { PagedQueries } from './paged-queries';
+import { canAccessRoute } from '../../../src/app/domain/module-access';
+import { canManageUsers, grantedPermissions } from './security';
 
 export const isQuery = (operation: BackendOperation): boolean =>
   /^(load|list|prepare|search|sync)/u.test(operation);
@@ -54,7 +56,16 @@ export class Dispatcher {
 
   async execute(context: RequestContext, invocation: ApiInvocation): Promise<ApiResult<unknown>> {
     const { operation, args, requestId } = invocation;
-    requirePermission(context.member, operationPermission(operation));
+    requireOperationPermission(context.member, operation);
+    if (operation === 'loadActivityDetail')
+      requirePermission(
+        context.member,
+        args[0] === 'request'
+          ? 'requests.access'
+          : args[0] === 'conversation'
+            ? 'conversations.access'
+            : 'citizens.access',
+      );
     if (operation === 'prepareLabelRecipients' && args[0].length > 200)
       throw new ApplicationError(
         413,
@@ -161,7 +172,7 @@ export class Dispatcher {
         remaining = await this.database.atomic(async (transaction) => {
           const member = await transaction.get<MemberAccess>('teamAccess', context.identity.id);
           validateAccess(context.identity, member);
-          requirePermission(member!, operationPermission(operation));
+          requireOperationPermission(member!, operation);
           const items =
             operation === 'markNotificationRead'
               ? [
@@ -239,6 +250,17 @@ export class Dispatcher {
           const error = labelFormatError(args[0]);
           if (error) throw new Error(error);
           result = labels.saveFormat(...args);
+        } else if (operation === 'listTextReferences') {
+          const granted = grantedPermissions(context.member);
+          result = engine
+            .listTextReferences()
+            .filter((reference) =>
+              canAccessRoute(
+                reference.href.split(/[?#]/u)[0],
+                granted,
+                canManageUsers(context.member),
+              ),
+            );
         } else if (operation === 'loadReferralBranch')
           result = referralBranch(state.crm.citizens, state.crm.profileEdits, args[0]);
         else {

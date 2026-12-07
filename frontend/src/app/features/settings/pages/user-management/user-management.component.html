@@ -1,6 +1,7 @@
 <div class="management-page layout-stack">
   <header class="page-heading">
     <a
+      appAuthorizedRoute
       class="icon-button"
       routerLink="/"
       aria-label="Voltar para o início"
@@ -9,7 +10,9 @@
     /></a>
     <h1 #title tabindex="-1">Usuários e permissões</h1>
     @if (allowed()) {
-      <a class="text-button" routerLink="/configuracoes/backups">Backups locais</a>
+      <a appAuthorizedRoute class="text-button" routerLink="/configuracoes/backups"
+        >Backups locais</a
+      >
     }
     @if (allowed()) {
       <button
@@ -31,7 +34,7 @@
     <section class="directory layout-stack" aria-labelledby="user-access-denied-title">
       <h2 id="user-access-denied-title">Acesso restrito</h2>
       <p>Somente administradores com permissão para gerenciar usuários podem abrir esta página.</p>
-      <a class="button" routerLink="/">Voltar para o início</a>
+      <a appAuthorizedRoute class="button" routerLink="/">Voltar para o início</a>
     </section>
   } @else {
     <section
@@ -250,6 +253,10 @@
             Personalizar permissões</label
           >
         </fieldset>
+        <p class="muted">
+          Selecione os módulos que o usuário pode acessar e marque Consultar registros para
+          abri-los. Cadastro e edição exigem também a permissão correspondente.
+        </p>
         <div role="group" aria-label="Permissões do usuário" class="permission-list">
           @for (permission of state.permissions(); track permission.id) {
             <app-checkbox-option
@@ -263,7 +270,8 @@
                   !selectedPermissions().includes(permission.id)) ||
                 (ownUser() && permission.id === 'access.manage') ||
                 (permission.id === 'search.sync' &&
-                  !selectedPermissions().includes('records.read') &&
+                  (!selectedPermissions().includes('records.read') ||
+                    !selectedPermissions().includes('citizens.access')) &&
                   !selectedPermissions().includes('search.sync'))
               "
               (checkedChange)="togglePermission(permission.id, $event)"

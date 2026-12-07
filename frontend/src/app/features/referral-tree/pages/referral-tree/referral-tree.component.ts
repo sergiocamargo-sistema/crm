@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -15,7 +16,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { ReferralTreeService } from '../../services/referral-tree.service';
 
 @Component({
-  imports: [RouterLink, IconComponent, CabinetRatingComponent],
+  imports: [AuthorizedRouteDirective, RouterLink, IconComponent, CabinetRatingComponent],
   selector: 'app-referral-tree',
   styleUrl: './referral-tree.component.scss',
   templateUrl: './referral-tree.component.html',

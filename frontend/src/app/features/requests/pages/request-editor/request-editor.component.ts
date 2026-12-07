@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -33,7 +34,14 @@ function localDateTime(value: string): string {
 }
 
 @Component({
-  imports: [RouterLink, FormField, IconComponent, CitizenBriefComponent, CitizenSearchComponent],
+  imports: [
+    AuthorizedRouteDirective,
+    RouterLink,
+    FormField,
+    IconComponent,
+    CitizenBriefComponent,
+    CitizenSearchComponent,
+  ],
   selector: 'app-request-editor',
   templateUrl: './request-editor.component.html',
   styleUrl: './request-editor.component.scss',

@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -19,7 +20,7 @@ import { RequestPatternManagementService } from '../../services/request-pattern-
 type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; pattern: RequestPatternListItem };
 
 @Component({
-  imports: [RouterLink, FormField, IconComponent],
+  imports: [AuthorizedRouteDirective, RouterLink, FormField, IconComponent],
   selector: 'app-request-pattern-management',
   styleUrl: './request-pattern-management.component.scss',
   templateUrl: './request-pattern-management.component.html',

@@ -68,3 +68,7 @@ Ao perder consulta/cache, o índice local e a chave de sessão são apagados e s
 A feature usa somente as portas existentes de documentos/identidade; não requer Firebase Authentication Admin, Identity Platform ou chave administrativa adicional. Não foram cadastrados e-mails reais, alteradas permissões de pessoas ou enviados convites durante a implementação. Testes novos usam bancos e identidades sintéticas, sem nuvem.
 
 Publicar primeiro API/schema e a retenção do histórico; depois frontend. O workflow da branch `homologacao` publica somente Hosting. A compilação necessária à publicação permanece separada de testes/navegador, conforme preferência do usuário. Registrar os resultados efetivamente executados em `README.md`; não afirmar testes ou validação de login real sem execução autorizada.
+
+## Permissões de módulos — 07/12/2026
+
+O editor inclui acesso independente a cada módulo da home, além das permissões de ação. A navegação e a API verificam esses acessos; listas personalizadas antigas precisam selecionar explicitamente os módulos desejados. Ver [ACESSO-MODULOS.md](ACESSO-MODULOS.md) para rotas filhas, perfis, consultas compartilhadas e invalidação de caches.

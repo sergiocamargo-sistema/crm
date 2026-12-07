@@ -1,6 +1,7 @@
 import { effect, inject, signal, type Signal } from '@angular/core';
 import { DataConnection } from '../backend/data-connection';
 import { SessionContext } from '../backend/session-context';
+import { ApiError } from '../backend/api-client';
 
 export class ReadStore<T> {
   constructor(readonly state: Signal<T>) {}
@@ -19,7 +20,8 @@ export class RemoteReadStore<T> extends ReadStore<T> {
     let previousOwner: string | undefined;
     effect((onCleanup) => {
       connection.revision();
-      const owner = session.profile()?.actor.id;
+      const profile = session.profile();
+      const owner = profile ? JSON.stringify([profile.actor.id, profile.access]) : undefined;
       if (!owner) {
         state.set(initial);
         this.loading.set(false);
@@ -61,7 +63,8 @@ export class RemoteReadStore<T> extends ReadStore<T> {
           const message =
             error instanceof Error ? error.message : 'Não foi possível carregar os dados.';
           this.error.set(message);
-          connection.error.set(message);
+          if (!(error instanceof ApiError && error.code === 'PERMISSION_DENIED'))
+            connection.error.set(message);
         })
         .finally(() => {
           settle();

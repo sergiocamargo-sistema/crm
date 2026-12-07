@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { Location } from '@angular/common';
 import {
   afterNextRender,
@@ -35,6 +36,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    AuthorizedRouteDirective,
     CitizenPhotoGalleryComponent,
     RouterLink,
     IconComponent,

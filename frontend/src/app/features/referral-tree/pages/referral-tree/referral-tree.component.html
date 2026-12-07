@@ -1,6 +1,7 @@
 <div class="management-page layout-stack">
   <header class="page-heading">
     <a
+      appAuthorizedRoute
       class="icon-button"
       [routerLink]="backLink()"
       [attr.aria-label]="backLabel()"
@@ -23,6 +24,7 @@
     </div>
     @if (current(); as person) {
       <a
+        appAuthorizedRoute
         class="icon-button profile-link"
         [routerLink]="['/municipes', person.id]"
         [attr.aria-label]="'Abrir ficha de ' + person.name"
@@ -113,6 +115,7 @@
               </a>
               @if (person.childCount) {
                 <a
+                  appAuthorizedRoute
                   class="icon-button"
                   [routerLink]="['/municipes', person.id]"
                   [attr.aria-label]="'Abrir ficha de ' + person.name"
@@ -129,7 +132,9 @@
       }
     } @else {
       <p>Ramo não encontrado.</p>
-      <a class="text-button recovery-action" routerLink="/arvore">Voltar aos pais</a>
+      <a appAuthorizedRoute class="text-button recovery-action" routerLink="/arvore"
+        >Voltar aos pais</a
+      >
     }
   </section>
 </div>

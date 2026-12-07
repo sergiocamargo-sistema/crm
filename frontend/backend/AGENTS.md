@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Acesso por módulo — 07/12/2026
+
+Ler [ACESSO-MODULOS.md](ACESSO-MODULOS.md). Acesso à home, rotas filhas, atalhos e operações exige o módulo e a permissão de ação correspondente. Preservar a lista fechada de operações, checagem transacional e invalidação de caches por permissões. Listas personalizadas não herdam novos módulos automaticamente. Não alterar acessos reais para demonstrar a implementação.
+
 ## Paginação e caches — 07/12/2026
 
 Listas de munícipes/solicitações e busca compartilhada agora usam os contratos paginados de [PAGINACAO.md](PAGINACAO.md). Filtros e buscas são do backend; `PageLoaderComponent` é o único carregador de scroll infinito. Preservar cursor por época/revisão/consulta, descarte de respostas antigas, seleção e impressão de todos os resultados. O cliente usa cache limitado de páginas em memória, separado por ator/permissões/revisão, e não reutiliza nem baixa o índice completo em IndexedDB. Esta atualização supera as orientações históricas desse índice para esses consumidores. A compatibilidade administrativa das operações antigas continua protegida. Sem testes ou navegador por iniciativa própria.

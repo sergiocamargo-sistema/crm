@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../directives/authorized-route.directive';
 import { PageLoaderComponent } from '../page-loader/page-loader.component';
 import {
   afterNextRender,
@@ -27,6 +28,7 @@ import { CitizenActionsComponent } from '../../../features/citizens/components/c
 @Component({
   selector: 'app-citizen-search',
   imports: [
+    AuthorizedRouteDirective,
     PageLoaderComponent,
     IconComponent,
     FormField,

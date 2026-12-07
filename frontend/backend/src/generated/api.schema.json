@@ -4055,6 +4055,15 @@
     "AccessPermission": {
       "type": "string",
       "enum": [
+        "citizens.access",
+        "tasks.access",
+        "requests.access",
+        "conversations.access",
+        "bills.access",
+        "laws.access",
+        "reports.access",
+        "automations.access",
+        "referrals.access",
         "records.read",
         "records.write",
         "catalogs.manage",

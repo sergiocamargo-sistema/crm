@@ -1,0 +1,17 @@
+# Acesso aos módulos — 07/12/2026
+
+Pedido do usuário: todo ícone da home e suas rotas filhas devem respeitar a permissão do usuário, ocultando acessos não autorizados.
+
+A gestão existente em `/configuracoes/usuarios` recebe nove permissões: `citizens.access`, `tasks.access`, `requests.access`, `conversations.access`, `bills.access`, `laws.access`, `reports.access`, `automations.access` e `referrals.access`. Configurações e seus filhos continuam exigindo administrador ativo com `access.manage`. Projetos de lei e Leis continuam exibindo apenas o aviso de preparação; a permissão não implementa esses módulos.
+
+O acesso a um módulo exige também `records.read`. Cadastro/edição pelas rotas de munícipes e solicitações exigem `records.write`; departamentos, padrões e etiquetas das tarefas exigem `catalogs.manage`. Impressão exige Munícipes e `labels.print`. Consultar Automações não concede `automations.manage`. As demais permissões de ação continuam obrigatórias no servidor.
+
+`domain/module-access.ts` centraliza o catálogo e a política de caminhos. `ModuleAccessService`, a home, `moduleAccessGuard` e `AuthorizedRouteDirective` reutilizam essa política. A guarda cobre todos os filhos do shell, inclusive URLs diretas, parâmetros e navegação entre filhos. Atalhos para páginas sem autorização são ocultados. A busca global depende de Munícipes; os seletores dentro de Solicitações/Tarefas podem consultar a projeção leve de pessoas sem liberar suas fichas.
+
+A API mantém uma lista fechada de operações e módulos em `security.ts`, verificada pelo TypeScript. A entrada HTTP e o Dispatcher verificam ação e módulo. As gravações e os recibos revalidam a política atual na transação. Detalhes de atividade exigem o módulo correspondente ao tipo solicitado. Referências de texto são filtradas pelas rotas permitidas. O relatório pode consultar o agregado de tarefas para calcular horas sem conceder acesso ao quadro nem suas operações de edição. Catálogos e seletores usados por mais de uma tela têm módulos consumidores explicitamente enumerados. Esta política controla módulos e operações; os agregados autorizados ainda podem apresentar dados relacionados, sem separação por campo ou departamento.
+
+O perfil Administrador herda todas as permissões; Membro herda os nove acessos comuns e suas permissões anteriores de consulta, edição, arquivos e cache. **Listas personalizadas continuam substituindo integralmente o perfil.** Uma lista antiga sem as novas permissões não ganha módulos automaticamente: o administrador precisa selecionar os módulos desejados. `[]` libera somente a home vazia e saída. Não foi executada migração, provisionamento ou alteração de permissões de pessoas reais.
+
+A sessão continua sendo reconfirmada a cada minuto em aba visível. Ao confirmar a perda de acesso, o shell esconde a página e retorna à home; formulários não impedem a saída de uma rota revogada. Páginas em memória e cursores já usam ator/permissões/revisão; o store das demais consultas também limpa resultados ao mudar as permissões. Respostas anteriores são descartadas. O servidor usa as permissões atuais em cada chamada; a política do cliente não substitui essa verificação. Dados já copiados e links temporários de arquivos emitidos anteriormente conservam suas limitações documentadas em SECURITY.md.
+
+Validação funcional é do usuário. Executar somente a compilação necessária à publicação, sem testes, navegador ou smoke checks por iniciativa própria. Publicar a API e a manutenção antes do frontend, pois ambas compartilham o catálogo fechado de permissões.

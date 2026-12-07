@@ -3,6 +3,7 @@
     <nav class="record-navigation" aria-label="Navegação do registro">
       @if (record.citizen; as citizen) {
         <a
+          appAuthorizedRoute
           class="icon-button"
           [routerLink]="['/municipes', citizen.id]"
           aria-label="Voltar à ficha do munícipe"
@@ -14,6 +15,7 @@
         }}</a>
       } @else if (record.related[0]; as related) {
         <a
+          appAuthorizedRoute
           class="icon-button"
           [routerLink]="related.route"
           aria-label="Voltar à solicitação"
@@ -24,7 +26,12 @@
           related.title
         }}</a>
       } @else {
-        <a class="icon-button" routerLink="/" aria-label="Voltar ao início" title="Voltar ao início"
+        <a
+          appAuthorizedRoute
+          class="icon-button"
+          routerLink="/"
+          aria-label="Voltar ao início"
+          title="Voltar ao início"
           ><app-icon name="back"
         /></a>
       }
@@ -175,7 +182,7 @@
         O registro deste link não está disponível. Busque o munícipe no cabeçalho para consultar
         seus registros.
       </p>
-      <a class="button button--primary" routerLink="/">Voltar ao início</a>
+      <a appAuthorizedRoute class="button button--primary" routerLink="/">Voltar ao início</a>
     </section>
   }
   <p class="share-status" role="status">{{ shareStatus() }}</p>

@@ -10,7 +10,7 @@
     } @else if (data.pending()) {
       <p class="sr-only" role="status">Carregando…</p>
     }
-    <router-outlet />
+    <div [style.display]="routeAllowed() ? 'contents' : 'none'"><router-outlet /></div>
   </main>
 } @else {
   <main class="session-loading" id="main-content" tabindex="-1">

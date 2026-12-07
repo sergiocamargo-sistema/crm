@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
@@ -19,7 +20,7 @@ import { ACTIVITY_LABELS, ActivityDetailService } from '../../services/activity-
 import type { ActivityKind } from '../../models/activity-detail';
 
 @Component({
-  imports: [DatePipe, RouterLink, IconComponent],
+  imports: [AuthorizedRouteDirective, DatePipe, RouterLink, IconComponent],
   selector: 'app-activity-detail',
   styleUrl: './activity-detail.component.scss',
   templateUrl: './activity-detail.component.html',

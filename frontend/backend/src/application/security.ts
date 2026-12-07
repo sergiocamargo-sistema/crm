@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { BackendOperation } from '../../../src/app/domain/contracts/backend-api';
 import type { DocumentDatabase, DatabaseTransaction } from '../ports/document-database';
 import type { MemberAccess, RequestContext } from './access';
+import { MODULE_ACCESS_PERMISSIONS } from '../../../src/app/domain/contracts/user-access';
 import { ApplicationError } from './error';
 import {
   ACCESS_PERMISSIONS,
@@ -11,6 +12,7 @@ import {
 export const permissions = ACCESS_PERMISSIONS;
 export type Permission = AccessPermission;
 export const memberPermissions: readonly Permission[] = [
+  ...MODULE_ACCESS_PERMISSIONS,
   'records.read',
   'records.write',
   'files.upload',
@@ -31,7 +33,8 @@ export function grantedPermissions(member: MemberAccess): readonly Permission[] 
     (permission) =>
       granted.includes(permission) &&
       (permission !== 'access.manage' || member.role === 'admin') &&
-      (permission !== 'search.sync' || granted.includes('records.read')),
+      (permission !== 'search.sync' ||
+        (granted.includes('records.read') && granted.includes('citizens.access'))),
   );
 }
 export function canManageUsers(member: MemberAccess): boolean {
@@ -138,7 +141,7 @@ export class AdmissionLimiter {
   }
 }
 
-export function operationPermission(operation: BackendOperation): Permission {
+export function operationPermission(operation: BackendOperation): Permission | null {
   return operationPermissions[operation];
 }
 
@@ -220,8 +223,8 @@ const operationPermissions = {
   deleteAutomationRule: 'automations.manage',
   retryAutomationRun: 'automations.manage',
   searchCitizens: 'records.read',
-  loadWorkspaceVersion: 'records.read',
-  loadTeam: 'records.read',
+  loadWorkspaceVersion: null,
+  loadTeam: null,
   loadLabelConfiguration: 'records.read',
   saveLabelTemplate: 'labels.manage',
   saveLabelFormat: 'labels.manage',
@@ -229,6 +232,119 @@ const operationPermissions = {
   loadNotifications: 'records.read',
   markNotificationRead: 'records.write',
   markAllNotificationsRead: 'records.write',
-  loadHomeMessage: 'records.read',
+  loadHomeMessage: null,
   syncCitizenSearch: 'search.sync',
-} satisfies Record<BackendOperation, Permission>;
+} satisfies Record<BackendOperation, Permission | null>;
+
+/** Qualquer módulo listado pode usar a consulta compartilhada; ações continuam exigindo sua permissão própria. */
+const operationModules = {
+  searchCitizenPage: ['citizens.access', 'requests.access', 'tasks.access'],
+  loadCitizenListPage: ['citizens.access'],
+  loadCitizenListIds: ['citizens.access'],
+  loadRequestListPage: ['requests.access'],
+  loadBackupManagement: [],
+  registerBackupDevice: [],
+  revokeBackupDevice: [],
+  prepareLocalBackup: [],
+  loadLocalBackupFiles: [],
+  loadLocalBackupChunk: [],
+  completeLocalBackup: [],
+  loadUserManagement: [],
+  saveUserAccess: [],
+  loadCitizenRegistration: ['citizens.access'],
+  createCitizen: ['citizens.access'],
+  loadCitizenForEdit: ['citizens.access'],
+  updateCitizen: ['citizens.access'],
+  listTaskLabels: ['tasks.access', 'requests.access', 'automations.access'],
+  loadTaskLabelManagement: ['tasks.access'],
+  saveTaskLabel: ['tasks.access'],
+  deleteTaskLabel: ['tasks.access'],
+  loadRequestList: ['requests.access'],
+  loadKanbanWorkspace: ['tasks.access', 'reports.access'],
+  saveKanbanTask: ['tasks.access'],
+  loadTaskCollaboration: ['tasks.access'],
+  addTaskComment: ['tasks.access'],
+  addTaskAttachments: ['tasks.access'],
+  listTextReferences: MODULE_ACCESS_PERMISSIONS,
+  moveKanbanTask: ['tasks.access'],
+  positionKanbanTask: ['tasks.access'],
+  assignKanbanTaskColumn: ['tasks.access'],
+  createKanbanColumn: ['tasks.access'],
+  loadCitizenList: ['citizens.access'],
+  prepareLabelRecipients: ['citizens.access'],
+  loadDetail: ['citizens.access'],
+  loadActivityDetail: ['citizens.access', 'conversations.access', 'requests.access'],
+  saveRequest: ['requests.access'],
+  createRequest: ['requests.access'],
+  loadRequestWorkspace: ['requests.access'],
+  listRequestAutomationPlans: ['requests.access'],
+  startRequestAutomation: ['requests.access'],
+  loadCitizenTimeline: ['citizens.access'],
+  listDepartments: ['citizens.access', 'requests.access', 'tasks.access', 'automations.access'],
+  searchDepartments: ['citizens.access', 'requests.access', 'tasks.access', 'automations.access'],
+  saveDepartment: ['requests.access'],
+  deleteDepartment: ['requests.access'],
+  listRequestPatterns: ['citizens.access', 'requests.access', 'automations.access'],
+  loadRequestPatternManagement: ['requests.access'],
+  saveRequestPattern: ['requests.access'],
+  deleteRequestPattern: ['requests.access'],
+  assignRequestDepartment: ['requests.access'],
+  createAndAssignDepartment: ['requests.access'],
+  assignRequestPattern: ['requests.access'],
+  addRequestComment: ['requests.access'],
+  addRequestTask: ['requests.access'],
+  addRequestAttachments: ['requests.access'],
+  addRequestAwareness: ['requests.access'],
+  removeRequestAwareness: ['requests.access'],
+  registerRequestContact: ['requests.access'],
+  setRequestTaskCompleted: ['requests.access'],
+  registerContact: ['citizens.access'],
+  saveObservations: ['citizens.access'],
+  saveCabinetRating: ['citizens.access'],
+  loadCitizenCategories: ['citizens.access'],
+  createCitizenCategory: ['citizens.access'],
+  addCategory: ['citizens.access'],
+  removeCategory: ['citizens.access'],
+  loadAutomationWorkspace: ['automations.access'],
+  saveAutomationTemplate: ['automations.access'],
+  deleteAutomationTemplate: ['automations.access'],
+  saveAutomationSet: ['automations.access'],
+  deleteAutomationSet: ['automations.access'],
+  saveAutomationRule: ['automations.access'],
+  deleteAutomationRule: ['automations.access'],
+  retryAutomationRun: ['automations.access'],
+  searchCitizens: ['citizens.access', 'requests.access', 'tasks.access'],
+  loadWorkspaceVersion: [],
+  loadTeam: [],
+  loadLabelConfiguration: ['citizens.access'],
+  saveLabelTemplate: ['citizens.access'],
+  saveLabelFormat: ['citizens.access'],
+  loadReferralBranch: ['referrals.access'],
+  loadNotifications: ['tasks.access'],
+  markNotificationRead: ['tasks.access'],
+  markAllNotificationsRead: ['tasks.access'],
+  loadHomeMessage: [],
+  syncCitizenSearch: ['citizens.access'],
+} satisfies Record<BackendOperation, readonly Permission[]>;
+
+export function requireOperationPermission(
+  member: MemberAccess,
+  operation: BackendOperation,
+): void {
+  const permission = operationPermission(operation);
+  if (permission) requirePermission(member, permission);
+  const modules: readonly Permission[] = operationModules[operation];
+  if (modules.length) {
+    requirePermission(member, 'records.read');
+    const granted = grantedPermissions(member);
+    if (!modules.some((module) => granted.includes(module)))
+      throw new ApplicationError(
+        403,
+        'PERMISSION_DENIED',
+        'Sua conta não tem acesso a este módulo.',
+      );
+  }
+  if (['loadTaskLabelManagement', 'loadRequestPatternManagement'].includes(operation))
+    requirePermission(member, 'catalogs.manage');
+  if (operation === 'loadLabelConfiguration') requirePermission(member, 'labels.print');
+}

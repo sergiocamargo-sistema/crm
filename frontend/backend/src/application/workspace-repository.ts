@@ -16,7 +16,7 @@ import {
   type WorkspaceState,
 } from './state-records';
 import type { MentionNotification } from '../../../src/app/core/models/collaboration';
-import { appendAudit, auditEntry, requirePermission, operationPermission } from './security';
+import { appendAudit, auditEntry, requirePermission, requireOperationPermission } from './security';
 import { WorkspaceRecords, type WorkspaceScope } from './workspace-records';
 
 export interface WorkspaceVersion {
@@ -134,7 +134,12 @@ export class WorkspaceRepository {
       const version = await readVersion(reader);
       const workspace = new WorkspaceRecords(reader);
       await scope(workspace);
-      return { ...version, scope, records: workspace.records, state: decodeState(workspace.records) };
+      return {
+        ...version,
+        scope,
+        records: workspace.records,
+        state: decodeState(workspace.records),
+      };
     };
     if (this.database.readSnapshot) return this.database.readSnapshot(read);
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -162,9 +167,13 @@ export class WorkspaceRepository {
         );
       return receipt;
     };
-    if (!validateTransaction) return read(this.database);
     return this.database.atomic(async (transaction) => {
-      await validateTransaction(transaction);
+      const member = await transaction.get<MemberAccess>('teamAccess', context.identity.id);
+      validateAccess(context.identity, member);
+      if (context.operation) requireOperationPermission(member!, context.operation);
+      for (const permission of context.additionalPermissions ?? [])
+        requirePermission(member!, permission);
+      await validateTransaction?.(transaction);
       return read(transaction);
     });
   }
@@ -201,7 +210,7 @@ export class WorkspaceRepository {
         transaction.get<Receipt>('crmReceipts', this.receiptId(context, requestId)),
       ]);
       validateAccess(context.identity, member);
-      if (context.operation) requirePermission(member!, operationPermission(context.operation));
+      if (context.operation) requireOperationPermission(member!, context.operation);
       for (const permission of context.additionalPermissions ?? [])
         requirePermission(member!, permission);
       // Entradas administrativas podem exigir vínculos adicionais no mesmo commit.

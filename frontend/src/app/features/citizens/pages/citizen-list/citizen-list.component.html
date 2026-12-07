@@ -1,6 +1,11 @@
 <div class="citizens-page layout-stack">
   <header class="page-heading">
-    <a class="icon-button" routerLink="/" aria-label="Voltar ao início" title="Voltar ao início"
+    <a
+      appAuthorizedRoute
+      class="icon-button"
+      routerLink="/"
+      aria-label="Voltar ao início"
+      title="Voltar ao início"
       ><app-icon name="back"
     /></a>
     <h1 #pageTitle tabindex="-1">Munícipes</h1>
@@ -9,6 +14,7 @@
     }
     <div class="page-actions">
       <button
+        appAuthorizedRoute="/etiquetas"
         #printTrigger
         type="button"
         class="icon-button icon-button--primary"

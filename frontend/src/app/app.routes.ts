@@ -2,6 +2,9 @@ import { inject } from '@angular/core';
 import { LabelPrintService } from './features/labels/services/label-print.service';
 import type { Routes } from '@angular/router';
 import { authGuard, signOutGuard } from './core/guards/auth.guard';
+import { moduleAccessGuard } from './core/guards/module-access.guard';
+import { ModuleAccessService } from './core/services/module-access.service';
+import { Router } from '@angular/router';
 import { userManagementGuard } from './core/guards/user-management.guard';
 
 const loadReferralTree = () =>
@@ -14,7 +17,7 @@ const loadCitizenEditor = () =>
     (module) => module.CitizenEditorComponent,
   );
 const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<boolean> }) =>
-  component.canLeave();
+  !inject(ModuleAccessService).canOpen(inject(Router).url) || component.canLeave();
 
 const workspaceRoutes: Routes = [
   {
@@ -47,7 +50,7 @@ const workspaceRoutes: Routes = [
   {
     path: 'automacoes',
     title: 'Automações de tarefas · Gabinete Sérgio Camargo',
-    canDeactivate: [(component: { canLeave: () => boolean }) => component.canLeave()],
+    canDeactivate: [canLeaveCitizenEditor],
     loadComponent: () =>
       import('./features/automations/pages/automations/automations.component').then(
         (module) => module.AutomationsComponent,
@@ -217,7 +220,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
-    canActivateChild: [authGuard],
+    canActivateChild: [authGuard, moduleAccessGuard],
     loadComponent: () =>
       import('./layout/authenticated-shell/authenticated-shell.component').then(
         (module) => module.AuthenticatedShellComponent,

@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -42,7 +43,14 @@ function initialContact(department: string): NewCitizenInteraction {
 }
 
 @Component({
-  imports: [IconComponent, FormField, SpeechToTextDirective, DictationButtonComponent, RouterLink],
+  imports: [
+    AuthorizedRouteDirective,
+    IconComponent,
+    FormField,
+    SpeechToTextDirective,
+    DictationButtonComponent,
+    RouterLink,
+  ],
   selector: 'app-new-interaction',
   styleUrl: './new-interaction.component.scss',
   templateUrl: './new-interaction.component.html',

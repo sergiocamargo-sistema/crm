@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
 import {
   afterNextRender,
@@ -45,6 +46,7 @@ const emptyEditorDraft = (): EditorDraft => ({
 @Component({
   selector: 'app-user-management',
   imports: [
+    AuthorizedRouteDirective,
     DatePipe,
     RouterLink,
     FormField,
@@ -171,9 +173,10 @@ export class UserManagementComponent {
         : draft.permissions.filter((value) => value !== permission);
       return {
         ...draft,
-        permissions: permissions.includes('records.read')
-          ? permissions
-          : permissions.filter((value) => value !== 'search.sync'),
+        permissions:
+          permissions.includes('records.read') && permissions.includes('citizens.access')
+            ? permissions
+            : permissions.filter((value) => value !== 'search.sync'),
       };
     });
   }

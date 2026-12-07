@@ -1,6 +1,7 @@
 <div class="activity-page layout-stack" [attr.aria-busy]="state.loading() || state.saving()">
   <header class="record-navigation">
     <a
+      appAuthorizedRoute
       class="icon-button"
       [routerLink]="backLink()"
       [attr.aria-label]="backLabel()"
@@ -14,7 +15,7 @@
   } @else if (state.notFound()) {
     <section class="record-panel">
       <h2>Munícipe não encontrado</h2>
-      <a class="button" routerLink="/municipes">Voltar aos munícipes</a>
+      <a appAuthorizedRoute class="button" routerLink="/municipes">Voltar aos munícipes</a>
     </section>
   } @else if (state.loadError(); as error) {
     <section class="record-panel">
@@ -485,7 +486,7 @@
       </section>
     }
     <div class="editor-actions">
-      <a class="button" [routerLink]="backLink()">Cancelar</a>
+      <a appAuthorizedRoute class="button" [routerLink]="backLink()">Cancelar</a>
       <button
         class="button button--primary"
         type="submit"

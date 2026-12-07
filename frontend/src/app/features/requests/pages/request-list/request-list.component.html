@@ -1,6 +1,12 @@
 <div class="requests-page layout-stack">
   <header class="page-heading">
-    <a class="icon-button" routerLink="/" aria-label="Voltar ao início" title="Voltar ao início">
+    <a
+      appAuthorizedRoute
+      class="icon-button"
+      routerLink="/"
+      aria-label="Voltar ao início"
+      title="Voltar ao início"
+    >
       <app-icon name="back" />
     </a>
     <h1 #pageTitle tabindex="-1">Solicitações</h1>
@@ -24,6 +30,7 @@
         }
       </button>
       <a
+        appAuthorizedRoute
         class="icon-button"
         routerLink="/solicitacoes/departamentos"
         aria-label="Gerenciar secretarias e departamentos"
@@ -31,6 +38,7 @@
         ><app-icon name="building"
       /></a>
       <a
+        appAuthorizedRoute
         class="icon-button"
         routerLink="/solicitacoes/padroes"
         aria-label="Gerenciar padrões de solicitação"
@@ -38,6 +46,7 @@
         ><app-icon name="tag"
       /></a>
       <a
+        appAuthorizedRoute
         class="icon-button"
         routerLink="/solicitacoes/nova"
         aria-label="Nova solicitação"

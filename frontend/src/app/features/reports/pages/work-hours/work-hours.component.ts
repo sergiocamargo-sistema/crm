@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -16,7 +17,7 @@ import { WorkTimelineComponent } from '../../components/work-timeline/work-timel
 import { adjacentDay, reportDay, reportDayWindow } from '../../models/work-hours';
 
 @Component({
-  imports: [RouterLink, FormField, IconComponent, WorkTimelineComponent],
+  imports: [AuthorizedRouteDirective, RouterLink, FormField, IconComponent, WorkTimelineComponent],
   selector: 'app-work-hours',
   styleUrl: './work-hours.component.scss',
   templateUrl: './work-hours.component.html',

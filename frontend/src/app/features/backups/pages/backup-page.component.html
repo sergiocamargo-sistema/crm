@@ -1,8 +1,12 @@
 <div class="backup-page layout-stack">
   <header class="page-heading">
-    <a class="icon-button" routerLink="/" aria-label="Voltar ao início"><app-icon name="back" /></a>
+    <a appAuthorizedRoute class="icon-button" routerLink="/" aria-label="Voltar ao início"
+      ><app-icon name="back"
+    /></a>
     <h1>Backups locais</h1>
-    <a class="text-button" routerLink="/configuracoes/usuarios">Usuários e permissões</a>
+    <a appAuthorizedRoute class="text-button" routerLink="/configuracoes/usuarios"
+      >Usuários e permissões</a
+    >
   </header>
   <section class="backup-section layout-stack" aria-labelledby="backup-machine-title">
     <h2 id="backup-machine-title">Esta máquina</h2>

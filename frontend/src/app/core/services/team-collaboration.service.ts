@@ -23,7 +23,10 @@ export class TeamCollaborationService {
   private readonly notificationTick = signal(0);
   readonly notifications = new RemoteReadStore(() => {
     this.notificationTick();
-    return this.notificationsRepository.load();
+    const permissions = this.session.profile()?.access?.permissions ?? [];
+    return permissions.includes('records.read') && permissions.includes('tasks.access')
+      ? this.notificationsRepository.load()
+      : [];
   }, []).state;
   readonly recipient = signal({ userId: this.actor.id });
 

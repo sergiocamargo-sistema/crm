@@ -1,6 +1,11 @@
 <div class="report-page layout-stack">
   <header class="report-heading">
-    <a class="icon-button" routerLink="/" aria-label="Voltar ao início" title="Voltar ao início"
+    <a
+      appAuthorizedRoute
+      class="icon-button"
+      routerLink="/"
+      aria-label="Voltar ao início"
+      title="Voltar ao início"
       ><app-icon name="back"
     /></a>
     <div class="heading-copy">
@@ -8,6 +13,7 @@
       <h1 #pageTitle tabindex="-1">Horas trabalhadas</h1>
     </div>
     <a
+      appAuthorizedRoute
       class="icon-button board-link"
       routerLink="/kanban"
       aria-label="Abrir Tarefas"

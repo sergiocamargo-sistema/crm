@@ -51,6 +51,7 @@
               /></a>
             }
             <a
+              appAuthorizedRoute
               class="icon-button icon-button--compact"
               routerLink="/etiquetas"
               [queryParams]="{ municipes: person.id }"
@@ -70,6 +71,7 @@
             </button>
           </div>
           <a
+            appAuthorizedRoute
             class="icon-button edit-citizen-link"
             [routerLink]="['/municipes', person.id, 'editar']"
             aria-label="Editar munícipe"
@@ -251,7 +253,7 @@
       <span><app-icon name="users" /></span>
       <h1 #pageTitle tabindex="-1">Munícipe não encontrado</h1>
       <p>Este cadastro não está disponível nesta prévia. Busque outro nome no cabeçalho.</p>
-      <a class="button button--primary" routerLink="/">Voltar ao início</a>
+      <a appAuthorizedRoute class="button button--primary" routerLink="/">Voltar ao início</a>
     </section>
   }
   <p class="share-status" role="status">{{ shareStatus() }}</p>

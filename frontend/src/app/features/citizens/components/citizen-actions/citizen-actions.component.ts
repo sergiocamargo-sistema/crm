@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { Location } from '@angular/common';
 import {
   afterNextRender,
@@ -18,7 +19,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import type { CitizenActionsSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
-  imports: [IconComponent, RouterLink],
+  imports: [AuthorizedRouteDirective, IconComponent, RouterLink],
   selector: 'app-citizen-actions',
   styleUrl: './citizen-actions.component.scss',
   templateUrl: './citizen-actions.component.html',

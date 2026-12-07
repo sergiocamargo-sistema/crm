@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -42,6 +43,7 @@ type Removal = { kind: 'template' | 'set' | 'rule'; id: string; version: number;
 @Component({
   selector: 'app-automations',
   imports: [
+    AuthorizedRouteDirective,
     RouterLink,
     DatePipe,
     FormField,

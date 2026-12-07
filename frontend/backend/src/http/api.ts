@@ -16,7 +16,7 @@ import {
   auditEntry,
   recordAudit,
   requirePermission,
-  operationPermission,
+  requireOperationPermission,
 } from '../application/security';
 import type { AuditEntry } from '../application/security';
 
@@ -162,7 +162,7 @@ export function createApi(
       if (entry.operation === 'prepareLocalBackup')
         await quotas.consume(context.identity.id, 'backup-exports', 2);
       try {
-        requirePermission(context.member, operationPermission(entry.operation));
+        requireOperationPermission(context.member, entry.operation);
       } catch (error) {
         await recordAudit(dependencies.database, auditEntry(context, entry.operation, 'denied'));
         throw error;

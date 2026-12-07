@@ -1,3 +1,4 @@
+import { MODULE_ACCESS_OPTIONS } from '../../../src/app/domain/module-access';
 import { createHash, randomUUID } from 'node:crypto';
 import type {
   AccessPermissionOption,
@@ -26,10 +27,12 @@ import {
 import { ApplicationError } from './error';
 
 const catalog: readonly AccessPermissionOption[] = [
+  ...MODULE_ACCESS_OPTIONS,
   {
     id: 'records.read',
     name: 'Consultar registros',
-    description: 'Consultar os módulos, fichas, listas e buscas do gabinete.',
+    description:
+      'Consultar registros nos módulos permitidos. Selecione também os módulos que a pessoa pode acessar.',
     adminOnly: false,
   },
   {
@@ -71,7 +74,8 @@ const catalog: readonly AccessPermissionOption[] = [
   {
     id: 'search.sync',
     name: 'Usar cache da busca',
-    description: 'Sincronizar o índice local de munícipes. Exige Consultar registros.',
+    description:
+      'Sincronizar o índice local de munícipes. Exige Acessar Munícipes e Consultar registros.',
     adminOnly: false,
   },
   {
@@ -86,7 +90,8 @@ const roles: readonly AccessRoleOption[] = [
   {
     id: 'member',
     name: 'Membro',
-    description: 'Consulta, edição de registros, envio de arquivos e cache da busca.',
+    description:
+      'Acesso aos módulos comuns, consulta e edição de registros, envio de arquivos e cache da busca.',
     permissions: memberPermissions,
   },
   {
@@ -169,11 +174,14 @@ function normalizeDraft(draft: UserAccessDraft): UserAccessDraft {
       'INVALID_PERMISSIONS',
       'A gestão de usuários exige o perfil Administrador.',
     );
-  if (selected?.includes('search.sync') && !selected.includes('records.read'))
+  if (
+    selected?.includes('search.sync') &&
+    (!selected.includes('records.read') || !selected.includes('citizens.access'))
+  )
     throw new ApplicationError(
       422,
       'INVALID_PERMISSIONS',
-      'O cache da busca exige a permissão Consultar registros.',
+      'O cache da busca exige Acessar Munícipes e Consultar registros.',
     );
   return { name, email, role: draft.role, active: draft.active, permissions: selected };
 }

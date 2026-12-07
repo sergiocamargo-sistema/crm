@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe, Location } from '@angular/common';
 import {
   afterNextRender,
@@ -35,6 +36,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 
 @Component({
   imports: [
+    AuthorizedRouteDirective,
     DatePipe,
     RouterLink,
     IconComponent,

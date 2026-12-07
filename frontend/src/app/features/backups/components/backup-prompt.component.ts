@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../shared/directives/authorized-route.directive';
 import { afterNextRender, Component, effect, inject, Injector, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ManagementDialogComponent } from '../../../shared/components/management-dialog/management-dialog.component';
@@ -6,7 +7,7 @@ import { BackupService } from '../services/backup.service';
 
 @Component({
   selector: 'app-backup-prompt',
-  imports: [RouterLink, ManagementDialogComponent, ToastComponent],
+  imports: [AuthorizedRouteDirective, RouterLink, ManagementDialogComponent, ToastComponent],
   templateUrl: './backup-prompt.component.html',
 })
 export class BackupPromptComponent {

@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
@@ -21,6 +22,7 @@ type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLab
 
 @Component({
   imports: [
+    AuthorizedRouteDirective,
     RouterLink,
     FormField,
     IconComponent,

@@ -106,6 +106,7 @@
         @if (!requestId() && citizenId()) {
           <div class="full-width">
             <a
+              appAuthorizedRoute
               class="button"
               routerLink="/solicitacoes/nova"
               [queryParams]="{ municipe: citizenId() }"

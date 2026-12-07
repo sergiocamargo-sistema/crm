@@ -1,6 +1,11 @@
 <div class="activity-page layout-stack">
   <nav class="record-navigation" aria-label="Navegação da solicitação">
-    <a class="icon-button" [routerLink]="backLink()" aria-label="Voltar" title="Voltar"
+    <a
+      appAuthorizedRoute
+      class="icon-button"
+      [routerLink]="backLink()"
+      aria-label="Voltar"
+      title="Voltar"
       ><app-icon name="back"
     /></a>
     @if (workspace(); as detail) {
@@ -11,7 +16,7 @@
   @if (id() && !workspace()) {
     <div class="record-header">
       <h1 #pageTitle tabindex="-1">Solicitação não encontrada</h1>
-      <a class="text-button" routerLink="/solicitacoes">Ver solicitações</a>
+      <a appAuthorizedRoute class="text-button" routerLink="/solicitacoes">Ver solicitações</a>
     </div>
   } @else {
     <header class="record-header">
@@ -135,7 +140,7 @@
       </section>
 
       <div class="editor-actions">
-        <a class="button" [routerLink]="backLink()">Cancelar</a>
+        <a appAuthorizedRoute class="button" [routerLink]="backLink()">Cancelar</a>
         <button type="submit" class="button button--primary" [disabled]="fields().submitting()">
           {{ id() ? 'Salvar alterações' : 'Cadastrar solicitação' }}
         </button>

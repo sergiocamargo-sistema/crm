@@ -1,5 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { SessionContext } from '../../../../core/backend/session-context';
+import { ModuleAccessService } from '../../../../core/services/module-access.service';
 import { NgOptimizedImage } from '@angular/common';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
 import { HomeMessageStore } from '../../stores/home-message.store';
@@ -23,7 +23,7 @@ interface HomeModule {
 export class HomePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(HomeMessageService);
-  private readonly session = inject(SessionContext);
+  private readonly access = inject(ModuleAccessService);
   protected readonly homeMessage = inject(HomeMessageStore).message;
   protected readonly firstName = inject(TeamCollaborationService).actor.name.split(' ')[0];
   protected readonly selectedModule = signal('');
@@ -51,10 +51,7 @@ export class HomePageComponent {
     { id: 'arvore', label: 'Árvore', icon: 'tree', route: '/arvore' },
   ];
   protected readonly modules = computed(() =>
-    this.moduleCatalog.filter(
-      (module) =>
-        module.id !== 'configuracoes' || this.session.profile()?.access?.canManageUsers === true,
-    ),
+    this.moduleCatalog.filter((module) => this.access.canOpen(module.route ?? '/' + module.id)),
   );
 
   constructor() {

@@ -1,3 +1,4 @@
+import { AuthorizedRouteDirective } from '../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { disabled, form, FormField, maxLength, minLength, required } from '@angular/forms/signals';
@@ -12,6 +13,7 @@ import { sameBackupVersion } from '../stores/backup.store';
 @Component({
   selector: 'app-backup-page',
   imports: [
+    AuthorizedRouteDirective,
     DatePipe,
     RouterLink,
     FormField,

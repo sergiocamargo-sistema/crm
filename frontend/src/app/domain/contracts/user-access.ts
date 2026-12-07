@@ -1,4 +1,17 @@
+export const MODULE_ACCESS_PERMISSIONS = [
+  'citizens.access',
+  'tasks.access',
+  'requests.access',
+  'conversations.access',
+  'bills.access',
+  'laws.access',
+  'reports.access',
+  'automations.access',
+  'referrals.access',
+] as const;
+
 export const ACCESS_PERMISSIONS = [
+  ...MODULE_ACCESS_PERMISSIONS,
   'records.read',
   'records.write',
   'catalogs.manage',

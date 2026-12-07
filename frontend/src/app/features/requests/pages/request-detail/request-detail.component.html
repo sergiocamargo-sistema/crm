@@ -2,6 +2,7 @@
   @if (workspace(); as detail) {
     <nav class="record-navigation" aria-label="Navegação da solicitação">
       <a
+        appAuthorizedRoute
         class="icon-button"
         [routerLink]="detail.citizen ? ['/municipes', detail.citizen.id] : ['/']"
         [attr.aria-label]="detail.citizen ? 'Voltar à ficha do munícipe' : 'Voltar ao início'"
@@ -11,6 +12,7 @@
       <span class="request-protocol">Solicitação #{{ detail.request.protocol }}</span>
       <div class="icon-toolbar share-link">
         <a
+          appAuthorizedRoute
           class="icon-button"
           [routerLink]="['/solicitacoes', detail.request.id, 'editar']"
           aria-label="Editar solicitação"
@@ -279,7 +281,7 @@
     <section class="record-panel not-found">
       <h1 #pageTitle tabindex="-1">Solicitação não encontrada</h1>
       <p>Busque o munícipe no cabeçalho para consultar suas solicitações.</p>
-      <a class="button button--primary" routerLink="/">Voltar ao início</a>
+      <a appAuthorizedRoute class="button button--primary" routerLink="/">Voltar ao início</a>
     </section>
   }
   @if (failure()) {

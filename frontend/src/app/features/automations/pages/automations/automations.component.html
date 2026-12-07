@@ -1,6 +1,12 @@
 <div class="management-page layout-stack">
   <header class="page-heading">
-    <a routerLink="/" class="icon-button" aria-label="Voltar ao início" title="Voltar ao início">
+    <a
+      appAuthorizedRoute
+      routerLink="/"
+      class="icon-button"
+      aria-label="Voltar ao início"
+      title="Voltar ao início"
+    >
       <app-icon name="back" />
     </a>
     <h1 #heading tabindex="-1">{{ section().label }}</h1>
@@ -22,6 +28,7 @@
   <nav class="catalog-nav" aria-label="Automações de tarefas">
     @for (item of tabs; track item.id) {
       <a
+        appAuthorizedRoute
         class="text-button"
         routerLink="/automacoes"
         [queryParams]="item.id === 'rules' ? {} : { aba: item.id }"
