@@ -1,7 +1,7 @@
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import { ApiError } from '../../../core/backend/api-client';
-import { idBatches } from '../../../domain/contracts/pagination';
+import { idBatches, type CursorPage } from '../../../domain/contracts/pagination';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { SessionContext } from '../../../core/backend/session-context';
 import { DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
@@ -27,7 +27,10 @@ export class CitizenListService {
   private readonly cache = inject(QueryPageCache);
   private readonly calendarDay = signal(currentCitizenCalendarDate());
   private readonly query = signal(initialQuery());
-  readonly pages = new PagedReadStore<CitizenListItem, CitizenListPage>(
+  readonly pages: PagedReadStore<CitizenListItem, CitizenListPage> = new PagedReadStore<
+    CitizenListItem,
+    CitizenListPage
+  >(
     (page) =>
       this.cache.read(
         [
@@ -46,7 +49,7 @@ export class CitizenListService {
       ),
     { key: () => [this.query(), this.calendarDay()], debounceMs: 200 },
   );
-  readonly store = new CitizenListStore(this.pages, this.query);
+  readonly store: CitizenListStore = new CitizenListStore(this.pages, this.query);
   readonly model = this.store.model;
   readonly selectionMode = this.store.selectionMode;
   readonly selection = this.store.selection;
@@ -148,7 +151,7 @@ export class CitizenListService {
     let cursor: string | null = null;
     try {
       do {
-        const result = await this.cache.read(
+        const result: CursorPage<string> = await this.cache.read(
           ['loadCitizenListIds', query, cursor, this.calendarDay()],
           () => this.repository.loadCitizenListIds(query, { cursor, limit: 200 }),
         );
