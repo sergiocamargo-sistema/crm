@@ -36,6 +36,30 @@ export function verifiedContentType(name: string, data: Uint8Array): string {
     case 'pdf':
       valid = ascii('%PDF-');
       break;
+    case 'zip': {
+      // Confere o contêiner sem extrair ou executar os arquivos internos.
+      const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+      if (
+        (starts(0x50, 0x4b, 3, 4) || starts(0x50, 0x4b, 5, 6)) &&
+        end >= 0 &&
+        end + 22 <= bytes.length
+      ) {
+        const entries = bytes.readUInt16LE(end + 10);
+        const directorySize = bytes.readUInt32LE(end + 12);
+        const directoryOffset = bytes.readUInt32LE(end + 16);
+        valid =
+          bytes.readUInt16LE(end + 4) === 0 &&
+          bytes.readUInt16LE(end + 6) === 0 &&
+          bytes.readUInt16LE(end + 8) === entries &&
+          entries !== 0xffff &&
+          directoryOffset + directorySize === end &&
+          end + 22 + bytes.readUInt16LE(end + 20) === bytes.length &&
+          (entries === 0
+            ? directorySize === 0 && directoryOffset === 0
+            : directorySize >= 46 && ascii('PK\u0001\u0002', directoryOffset));
+      }
+      break;
+    }
     case 'doc':
     case 'xls':
     case 'ppt':
