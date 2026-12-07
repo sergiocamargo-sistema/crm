@@ -86,7 +86,12 @@ export function verifiedContentType(name: string, data: Uint8Array): string {
     case 'html':
     case 'htm': {
       try {
-        const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+        let text: string;
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+        } catch {
+          text = new TextDecoder('windows-1252').decode(data);
+        }
         valid = !text.includes('\u0000') && /<\s*(?:!doctype\s+html|html)\b/iu.test(text);
       } catch {
         valid = false;
