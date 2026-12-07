@@ -1,3 +1,4 @@
+import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
 import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
 import {
@@ -85,7 +86,9 @@ export class RequestEditorComponent {
   private readonly injector = inject(Injector);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('pageTitle');
   private readonly citizenPicker = viewChild(CitizenSearchComponent);
-  private readonly removeCitizenButton = viewChild<ElementRef<HTMLButtonElement>>('removeCitizen');
+  private readonly changeCitizenButton = viewChild<ElementRef<HTMLButtonElement>>('changeCitizen');
+  protected readonly choosingCitizen = signal(false);
+  private readonly selectedCitizen = signal<CitizenSummary | null>(null);
   private readonly departmentSelect = viewChild<ElementRef<HTMLSelectElement>>('departmentSelect');
   protected readonly requestState = this.service.observeRequest(this.id);
   protected readonly workspace = this.requestState.state;
@@ -134,8 +137,28 @@ export class RequestEditorComponent {
       { initial: 0, dependent: 0 },
     );
   });
-  protected readonly citizen = this.service.observeCitizen(computed(() => this.model().citizenId))
-    .state;
+  private readonly citizenData = this.service.observeCitizen(
+    computed(() => this.model().citizenId),
+    this.workspace,
+  ).state;
+  protected readonly citizen = computed(() => {
+    const citizen = this.citizenData();
+    return citizen?.id === this.model().citizenId ? citizen : null;
+  });
+  protected readonly hasCitizen = computed(() => !!this.model().citizenId);
+  protected readonly citizenName = computed(() => {
+    const id = this.model().citizenId;
+    const selected = this.selectedCitizen();
+    const current = this.citizen();
+    const original = this.workspace()?.citizen;
+    return selected?.id === id
+      ? selected.name
+      : current?.id === id
+        ? current.name
+        : original?.id === id
+          ? original.name
+          : 'Munícipe selecionado';
+  });
   protected readonly backLink = computed(() => {
     const id = this.id();
     if (id && this.workspace()) return ['/solicitacoes', id];
@@ -150,6 +173,8 @@ export class RequestEditorComponent {
       if (this.editingId !== id) {
         this.editingId = id;
         this.hydrated = false;
+        this.selectedCitizen.set(null);
+        this.choosingCitizen.set(false);
       }
       if (id && workspace?.request.id === id && !this.hydrated) {
         this.hydrated = true;
@@ -175,12 +200,27 @@ export class RequestEditorComponent {
     );
   }
 
-  protected selectCitizen(id: string): void {
-    this.model.update((model) => ({ ...model, citizenId: id }));
+  protected selectCitizen(citizen: CitizenSummary | null): void {
+    if (this.fields().submitting()) return;
+    this.selectedCitizen.set(citizen);
+    this.choosingCitizen.set(false);
+    this.model.update((model) => ({ ...model, citizenId: citizen?.id ?? '' }));
     afterNextRender(
       () => {
-        if (id) this.removeCitizenButton()?.nativeElement.focus({ preventScroll: true });
+        if (citizen) this.changeCitizenButton()?.nativeElement.focus({ preventScroll: true });
         else this.citizenPicker()?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected toggleCitizenSearch(): void {
+    if (this.fields().submitting()) return;
+    this.choosingCitizen.update((value) => !value);
+    afterNextRender(
+      () => {
+        if (this.choosingCitizen()) this.citizenPicker()?.focus();
+        else this.changeCitizenButton()?.nativeElement.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );

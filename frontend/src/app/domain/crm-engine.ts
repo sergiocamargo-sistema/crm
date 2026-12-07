@@ -812,11 +812,12 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const entry = this.requests().find(({ record }) => record.id === id);
     const extras = this.requestExtras()[id];
     if (!entry || !extras) throw new Error('Solicitação não encontrada.');
-    if (entry.citizenId !== draft.citizenId)
-      throw new Error('O munícipe da solicitação existente deve ser mantido.');
+    if (draft.citizenId && !this.citizens().some((citizen) => citizen.id === draft.citizenId))
+      throw new Error('Selecione um munícipe válido.');
     const previous = entry.record;
     const updated: CitizenRequest = { ...previous, ...fields };
     const changed = [
+      entry.citizenId !== draft.citizenId && 'Munícipe solicitante',
       previous.title !== title && 'Título',
       previous.description !== description && 'Descrição',
       JSON.stringify(previous.address ?? null) !== JSON.stringify(address) &&
@@ -829,7 +830,9 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     ].filter(Boolean);
     if (!changed.length) return id;
     this.requests.update((entries) =>
-      entries.map((item) => (item.record.id === id ? { ...item, record: updated } : item)),
+      entries.map((item) =>
+        item.record.id === id ? { ...item, citizenId: draft.citizenId, record: updated } : item,
+      ),
     );
     this.updateRequest(id, (value) => ({ ...value, departmentId, patternId: draft.patternId }));
     return id;
@@ -907,10 +910,17 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         kind,
         citizen,
         record: this.requestWithDepartment(entry.record),
-        interactions:
-          citizen?.interactions.filter((item) => item.requestId === id) ??
-          this.requestContacts()[id] ??
-          [],
+        interactions: [
+          ...new Map(
+            [
+              ...(citizen?.interactions ?? []),
+              ...Object.values(this.contacts()).flat(),
+              ...(this.requestContacts()[id] ?? []),
+            ]
+              .filter((item) => item.requestId === id)
+              .map((item) => [item.id, item]),
+          ).values(),
+        ],
       };
     }
     for (const summary of this.citizens()) {
@@ -921,7 +931,12 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       } else {
         const record = citizen.interactions.find((item) => item.id === id);
         if (!record) continue;
-        const request = citizen.requests.find((item) => item.id === record.requestId) ?? null;
+        const linkedRequest = this.requests().find(
+          (item) => item.record.id === record.requestId,
+        )?.record;
+        const request = linkedRequest
+          ? this.requestWithDepartment(linkedRequest)
+          : (citizen.requests.find((item) => item.id === record.requestId) ?? null);
         if (kind === 'interaction') return { kind, citizen, record, request };
         if (record.conversation)
           return {

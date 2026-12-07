@@ -29,3 +29,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.applicant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

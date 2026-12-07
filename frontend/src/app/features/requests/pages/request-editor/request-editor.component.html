@@ -26,6 +26,8 @@
     <header class="record-header">
       @if (citizen(); as person) {
         <app-citizen-brief [citizen]="person" />
+      } @else if (hasCitizen()) {
+        <span class="record-kind"><app-icon name="users" />{{ citizenName() }}</span>
       } @else {
         <span class="record-kind"><app-icon name="building" />Sem munícipe solicitante</span>
       }
@@ -33,29 +35,44 @@
     </header>
 
     <form class="editor layout-stack" novalidate (submit)="save($event)">
-      @if (!id()) {
-        <section class="record-panel layout-stack" aria-labelledby="request-citizen-heading">
-          <h2 id="request-citizen-heading">
-            Munícipe solicitante <span class="optional">Opcional</span>
-          </h2>
-          @if (citizen()) {
+      <section class="record-panel layout-stack" aria-labelledby="request-citizen-heading">
+        <h2 id="request-citizen-heading">
+          Munícipe solicitante <span class="optional">Opcional</span>
+        </h2>
+        @if (hasCitizen()) {
+          <p>{{ citizenName() }}</p>
+          <div class="applicant-actions">
             <button
-              #removeCitizen
+              #changeCitizen
               type="button"
-              class="text-button remove-citizen"
-              (click)="selectCitizen('')"
+              class="text-button"
+              [disabled]="fields().submitting()"
+              [attr.aria-expanded]="choosingCitizen()"
+              [attr.aria-controls]="choosingCitizen() ? 'request-applicant-picker' : null"
+              (click)="toggleCitizenSearch()"
+            >
+              {{ choosingCitizen() ? 'Cancelar troca' : 'Alterar munícipe' }}
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="fields().submitting()"
+              (click)="selectCitizen(null)"
             >
               Remover vínculo
             </button>
-          } @else {
+          </div>
+        }
+        @if (!hasCitizen() || choosingCitizen()) {
+          <div id="request-applicant-picker" [inert]="fields().submitting()">
             <app-citizen-search
               mode="picker"
               inputId="request-applicant-search"
-              (citizenSelected)="selectCitizen($event.id)"
+              (citizenSelected)="selectCitizen($event)"
             />
-          }
-        </section>
-      }
+          </div>
+        }
+      </section>
 
       <section class="record-panel layout-stack" aria-labelledby="request-fields-heading">
         <h2 id="request-fields-heading">Dados da solicitação</h2>

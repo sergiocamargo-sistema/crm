@@ -1,6 +1,7 @@
 import type { ApiInvocation } from '../../../src/app/domain/contracts/backend-api';
 import type {
   CitizenDetail,
+  CitizenInteraction,
   CitizenRequest,
 } from '../../../src/app/features/citizens/models/citizen-detail';
 import type {
@@ -83,9 +84,7 @@ async function loadRequestParts(
   if (extras) {
     // O encoder guarda coleções vazias na metadata e coleções com itens em documentos filhos.
     await records.groups(
-      ...parts
-        .filter((part) => extras[part] === undefined)
-        .map((part) => requestGroup(id, part)),
+      ...parts.filter((part) => extras[part] === undefined).map((part) => requestGroup(id, part)),
     );
   }
 }
@@ -142,6 +141,7 @@ async function loadRequestActivity(records: WorkspaceRecords, id: string): Promi
     records.group(departments),
     entry.citizenId ? loadCitizenDetail(records, entry.citizenId) : null,
     records.group(`${requestContacts}.${id}`),
+    findChildren(records, contacts, equals('value.requestId', id)),
   ]);
   return true;
 }
@@ -196,6 +196,17 @@ async function loadCitizenTimeline(records: WorkspaceRecords, id: string): Promi
   );
 }
 
+async function loadContactRequest(
+  records: WorkspaceRecords,
+  contact: CitizenInteraction | undefined,
+): Promise<void> {
+  if (!contact?.requestId) return;
+  await Promise.all([
+    records.one(requests, contact.requestId),
+    records.one(requestExtras, contact.requestId),
+  ]);
+}
+
 async function loadActivity(
   records: WorkspaceRecords,
   kind: 'request' | 'interaction' | 'conversation' | 'appointment',
@@ -212,7 +223,10 @@ async function loadActivity(
     ]);
     const matchingContact = personContacts[0];
     if (matchingContact) {
-      await loadCitizenDetail(records, matchingContact.group.slice(contacts.length + 1));
+      await Promise.all([
+        loadCitizenDetail(records, matchingContact.group.slice(contacts.length + 1)),
+        loadContactRequest(records, matchingContact.value as CitizenInteraction),
+      ]);
       return;
     }
     const standalone = standaloneContacts[0];
@@ -228,19 +242,21 @@ async function loadActivity(
       (item) => item.id === id,
     ),
   );
-  if (owner) await loadCitizenDetail(records, owner.id);
+  if (owner)
+    await Promise.all([
+      loadCitizenDetail(records, owner.id),
+      kind === 'appointment'
+        ? null
+        : loadContactRequest(
+            records,
+            owner.interactions.find((item) => item.id === id),
+          ),
+    ]);
 }
 
 async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
   await Promise.all([
-    records.groups(
-      citizens,
-      profileEdits,
-      requests,
-      requestExtras,
-      departments,
-      categoryCatalog,
-    ),
+    records.groups(citizens, profileEdits, requests, requestExtras, departments, categoryCatalog),
     findChildren(records, contacts),
   ]);
 }
@@ -447,10 +463,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'addCategory':
       return async (records) => {
-        await Promise.all([
-          loadCitizenProfile(records, args[0]),
-          records.group(categoryCatalog),
-        ]);
+        await Promise.all([loadCitizenProfile(records, args[0]), records.group(categoryCatalog)]);
       };
     case 'assignRequestDepartment':
     case 'createAndAssignDepartment':
@@ -469,12 +482,15 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'saveRequest': {
       const id = args[0];
+      const applicant = args[1].citizenId;
       if (!id) return undefined;
       return async (records) => {
+        const entry = await records.one<RequestEntry>(requests, id);
         await Promise.all([
-          records.one(requests, id),
-          loadRequestParts(records, id, 'changes'),
+          loadRequestParts(records, id),
           records.groups(departments, requestPatterns),
+          entry?.citizenId ? records.one(citizens, entry.citizenId) : null,
+          applicant ? records.one(citizens, applicant) : null,
         ]);
       };
     }
@@ -490,10 +506,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return (records) => loadRequestParts(records, args[0], 'attachments');
     case 'addRequestAwareness':
       return async (records) => {
-        await Promise.all([
-          loadRequestWorkspace(records, args[0]),
-          records.one(citizens, args[1]),
-        ]);
+        await Promise.all([loadRequestWorkspace(records, args[0]), records.one(citizens, args[1])]);
       };
     case 'removeRequestAwareness':
       return async (records) => {

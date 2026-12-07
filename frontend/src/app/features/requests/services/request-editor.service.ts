@@ -1,11 +1,13 @@
+import { ModuleAccessService } from '../../../core/services/module-access.service';
 import { computed, inject, Service, type Signal } from '@angular/core';
 import { RemoteReadStore } from '../../../core/stores/read-store';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import { departmentOptions } from '../models/department-options';
-import type { RequestEditorDraft } from '../models/request-detail';
+import type { RequestEditorDraft, RequestWorkspace } from '../models/request-detail';
 
 @Service()
 export class RequestEditorService {
+  private readonly access = inject(ModuleAccessService);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   readonly departments = new RemoteReadStore(
     async () => departmentOptions(await this.repository.listDepartments()),
@@ -27,8 +29,19 @@ export class RequestEditorService {
     );
   }
 
-  observeCitizen(id: Signal<string>) {
-    return new RemoteReadStore(() => (id() ? this.repository.loadDetail(id()) : null), null, id);
+  observeCitizen(id: Signal<string>, workspace: Signal<RequestWorkspace | null>) {
+    return new RemoteReadStore(
+      () => {
+        const citizenId = id();
+        const current = workspace()?.citizen;
+        if (current?.id === citizenId) return current;
+        return citizenId && this.access.canOpen('/municipes')
+          ? this.repository.loadDetail(citizenId)
+          : null;
+      },
+      null,
+      id,
+    );
   }
 
   async save(id: string | null, draft: RequestEditorDraft): Promise<string> {

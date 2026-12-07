@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Troca do solicitante — 07/12/2026
+
+Ler [TROCA-SOLICITANTE.md](TROCA-SOLICITANTE.md). A edição de solicitação pode trocar/remover o munícipe pelo seletor compartilhado; validar o novo vínculo, registrar antes/depois no histórico e preservar as atividades por `requestId`, sem copiar ou reatribuir atendimentos antigos.
+
 ## Histórico de edições — 07/12/2026
 
 Ler [HISTORICO-EDICOES.md](HISTORICO-EDICOES.md). Escopo corrigido pelo usuário: alterações dos dados cadastrais e reversões em histórico próprio; atendimentos/comentários e outras ações permanecem na linha do tempo. Não capturar criação de registro, ações de atendimento ou tarefas neste histórico. Eventos são transacionais e permanentes, com antes/depois e autoria verificada. Reversão exige permissões, confirmação e validação de conflito/vínculos. Preservar backups e cache por revisão; não executar reversões reais como demonstração.
