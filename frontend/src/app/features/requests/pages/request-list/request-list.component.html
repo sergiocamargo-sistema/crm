@@ -178,27 +178,19 @@
       <legend class="form-label">Endereço da solicitação</legend>
       <label
         ><span class="form-label">Rua / logradouro</span
-        ><input
-          class="form-input"
-          type="search"
-          maxlength="300"
-          [formField]="filters.address.street"
+        ><input class="form-input" type="search" [formField]="filters.address.street"
       /></label>
       <label
         ><span class="form-label">Bairro</span
-        ><input
-          class="form-input"
-          type="search"
-          maxlength="300"
-          [formField]="filters.address.neighborhood"
+        ><input class="form-input" type="search" [formField]="filters.address.neighborhood"
       /></label>
       <label
         ><span class="form-label">Cidade</span
-        ><input class="form-input" type="search" maxlength="300" [formField]="filters.address.city"
+        ><input class="form-input" type="search" [formField]="filters.address.city"
       /></label>
       <label
         ><span class="form-label">UF</span
-        ><input class="form-input" type="search" maxlength="2" [formField]="filters.address.state"
+        ><input class="form-input" type="search" [formField]="filters.address.state"
       /></label>
       <label
         ><span class="form-label">CEP</span
@@ -206,7 +198,6 @@
           class="form-input"
           type="search"
           inputmode="numeric"
-          maxlength="9"
           [formField]="filters.address.postalCode"
       /></label>
     </fieldset>

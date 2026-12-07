@@ -4,7 +4,7 @@ import { PageLoaderComponent } from '../../../../shared/components/page-loader/p
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe } from '@angular/common';
 import { afterNextRender, Component, ElementRef, inject, viewChild } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, maxLength } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { FilterSelectionComponent } from '../../../../shared/components/filter-selection/filter-selection.component';
@@ -30,7 +30,13 @@ export class RequestListComponent {
   protected readonly formatAddress = formatPostalAddress;
   private readonly service = inject(RequestListService);
   protected readonly state = this.service.store;
-  protected readonly filters = form(this.state.query);
+  protected readonly filters = form(this.state.query, (schema) => {
+    maxLength(schema.address.street, 300);
+    maxLength(schema.address.neighborhood, 300);
+    maxLength(schema.address.city, 300);
+    maxLength(schema.address.state, 2);
+    maxLength(schema.address.postalCode, 9);
+  });
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
   private readonly filterButton = viewChild.required<ElementRef<HTMLButtonElement>>('filterButton');
 
