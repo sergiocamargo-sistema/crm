@@ -31,3 +31,5 @@ Selecionar todos ou imprimir todos percorre explicitamente `loadCitizenListIds` 
 ## Publicação e validação
 
 Somente compilações necessárias à publicação são autorizadas nesta tarefa. O sucesso do build/deploy não equivale a validação funcional. Testes, navegação, login e verificações de páginas continuam a cargo do usuário, conforme sua preferência registrada.
+
+Publicação concluída em 07/12/2026: a API `crm:crmApi` foi compilada pelo predeploy e atualizada em `southamerica-east1`. O frontend do commit `fa0d0d9` foi compilado e publicado no Hosting de homologação pela [execução 47846389222](https://github.com/sergiocamargo-sistema/crm/actions/runs/47846389222), concluída com sucesso. Não houve execução de testes, navegador, consultas autenticadas de validação ou requisições de verificação a páginas. A `main` e o GitHub Pages permaneceram preservados.
