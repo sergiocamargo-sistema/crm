@@ -69,6 +69,7 @@ const labels: Readonly<Record<string, string>> = {
   protocol: 'Protocolo',
   socialLinks: 'Redes sociais',
   website: 'Site',
+  url: 'Link',
   instagram: 'Instagram',
   facebook: 'Facebook',
 };
@@ -79,7 +80,6 @@ const hidden = new Set([
   'changes',
   'fileReference',
   'src',
-  'url',
   'callUrl',
   'whatsappUrl',
   'searchText',
@@ -127,13 +127,23 @@ export function historyChanges(
     }
     if (Array.isArray(value))
       return value.length ? value.map((item) => format(item, key)).join('\n') : 'Nenhum';
-    if (plain(value))
-      return (
-        Object.entries(value)
-          .filter(([field]) => !hidden.has(field))
-          .map(([field, item]) => `${labels[field] ?? 'Informação'}: ${format(item, field)}`)
-          .join('\n') || 'Arquivo vinculado'
-      );
+    if (plain(value)) {
+      const lines = Object.entries(value)
+        .filter(
+          ([field, item]) =>
+            !hidden.has(field) &&
+            !(field === 'url' && typeof item === 'string' && item.startsWith('crm-file://')),
+        )
+        .map(
+          ([field, item]) =>
+            `${key === 'emails' && field === 'address' ? 'E-mail' : (labels[field] ?? 'Informação')}: ${format(item, field)}`,
+        );
+      if (key === 'phones')
+        lines.push(
+          `WhatsApp: ${typeof value['whatsappUrl'] === 'string' && value['whatsappUrl'] ? 'Sim' : 'Não'}`,
+        );
+      return lines.join('\n') || 'Arquivo vinculado';
+    }
     return String(value);
   };
   const changes: RecordHistoryChange[] = [];
@@ -161,11 +171,15 @@ export function historyChanges(
       .filter((part) => part !== 'record')
       .map((part) => labels[part] ?? 'Informação')
       .join(' · ');
+    const previousText = format(before, key);
+    let nextText = format(after, key);
+    if (key === 'photos' && previousText === nextText)
+      nextText += '\nArquivo ou ordem das fotos alterado.';
     changes.push({
       id: `${prefix}-${changes.length}`,
       label: label || 'Registro',
-      before: format(before, key),
-      after: format(after, key),
+      before: previousText,
+      after: nextText,
     });
   };
   for (const patch of patches) {
