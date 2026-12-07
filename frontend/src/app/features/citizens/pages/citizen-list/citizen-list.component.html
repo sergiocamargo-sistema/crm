@@ -47,7 +47,7 @@
         @if (listState.loading()) {
           Buscando munícipes...
         } @else {
-          {{ listState.results().length }} de {{ listState.total() }} munícipes
+          {{ listState.results().length }} de {{ listState.matchedTotal() }} munícipes
         }
       </p>
       <div class="selection-toolbar">
@@ -55,7 +55,7 @@
           #selectionTrigger
           type="button"
           class="text-button"
-          [disabled]="!listState.resultIds().length"
+          [disabled]="listState.loading() || listState.bulkBusy() || !listState.matchedTotal()"
           (click)="list.selectResults()"
         >
           {{ listState.selectionMode() ? 'Selecionar todos' : 'Selecionar resultados' }}
@@ -197,6 +197,20 @@
         </li>
       }
     </ul>
+    <app-page-loader
+      [loadingMore]="list.pages.loadingMore()"
+      [hasMore]="list.pages.hasMore()"
+      [error]="list.pages.moreError()"
+      [loadedCount]="listState.results().length"
+      (loadMore)="list.pages.loadMore()"
+      (retry)="list.retry()"
+    />
+    @if (listState.bulkBusy()) {
+      <p role="status">Preparando todos os resultados...</p>
+    }
+    @if (listState.bulkError()) {
+      <p role="alert">{{ listState.bulkError() }}</p>
+    }
   </section>
   <dialog
     #printDialog
@@ -217,11 +231,17 @@
       </button>
     </div>
     <div class="dialog__body print-options">
+      @if (listState.bulkBusy()) {
+        <p role="status">Preparando a impressão...</p>
+      }
+      @if (listState.bulkError()) {
+        <p role="alert">{{ listState.bulkError() }}</p>
+      }
       <div class="print-option">
         <button
           type="button"
           class="button button--primary"
-          [disabled]="!listState.selectedIds().length"
+          [disabled]="!listState.selectedIds().length || listState.bulkBusy()"
           (click)="printLabels('selected')"
         >
           <app-icon name="print" />
@@ -233,11 +253,11 @@
         <button
           type="button"
           class="button"
-          [disabled]="!listState.resultIds().length"
+          [disabled]="listState.loading() || listState.bulkBusy() || !listState.matchedTotal()"
           (click)="printLabels('results')"
         >
           <app-icon name="print" />
-          Todos os resultados ({{ listState.resultIds().length }})
+          Todos os resultados ({{ listState.matchedTotal() }})
         </button>
         <p class="dialog__muted">Toda a busca atual, incluindo todas as páginas.</p>
       </div>

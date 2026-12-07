@@ -1,3 +1,4 @@
+import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { DatePipe } from '@angular/common';
 import { afterNextRender, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
@@ -8,7 +9,14 @@ import type { DepartmentFilterMode } from '../../models/department-options';
 import { RequestListService } from '../../services/request-list.service';
 
 @Component({
-  imports: [DatePipe, FilterSelectionComponent, FormField, IconComponent, RouterLink],
+  imports: [
+    PageLoaderComponent,
+    DatePipe,
+    FilterSelectionComponent,
+    FormField,
+    IconComponent,
+    RouterLink,
+  ],
   selector: 'app-request-list',
   templateUrl: './request-list.component.html',
   styleUrl: './request-list.component.scss',
@@ -21,6 +29,7 @@ export class RequestListComponent {
   private readonly filterButton = viewChild.required<ElementRef<HTMLButtonElement>>('filterButton');
 
   constructor() {
+    this.service.ensureFresh();
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
   }
 

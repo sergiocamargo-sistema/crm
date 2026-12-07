@@ -1,3 +1,6 @@
+import { PagedReadStore } from '../../../core/stores/paged-read-store';
+import { QueryPageCache } from '../../../core/backend/query-page-cache';
+import type { RequestListItem, RequestListPage } from '../models/request-list';
 import { RemoteReadStore } from '../../../core/stores/read-store';
 import { computed, inject, Service, signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
@@ -13,16 +16,28 @@ import { RequestListStore } from '../stores/request-list.store';
 export class RequestListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly query = signal(initialRequestListQuery());
+  private readonly cache = inject(QueryPageCache);
+  readonly pages = new PagedReadStore<RequestListItem, RequestListPage>(
+    (page) =>
+      this.cache.read(['loadRequestListPage', this.query(), page], () =>
+        this.repository.loadRequestListPage(this.query(), page),
+      ),
+    { key: () => this.query(), debounceMs: 200 },
+  );
   readonly store = new RequestListStore(
     this.query,
+    this.pages,
     new RemoteReadStore(
-      () => this.repository.loadRequestList(this.query()),
-      { items: [], total: 0 },
-      this.query,
+      async () =>
+        departmentOptions(
+          await this.cache.read(['listDepartments'], () => this.repository.listDepartments()),
+        ),
+      [],
     ).state,
-    new RemoteReadStore(async () => departmentOptions(await this.repository.listDepartments()), [])
-      .state,
   );
+  ensureFresh(): void {
+    this.pages.ensureFresh();
+  }
 
   setDepartmentFilter(mode: DepartmentFilterMode, id: string, selected: boolean): void {
     if (selected && !this.store.departmentChoices().some((department) => department.value === id))

@@ -1,3 +1,4 @@
+import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { afterNextRender, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -16,6 +17,7 @@ import { CitizenListService } from '../../services/citizen-list.service';
     CitizenFiltersComponent,
     CitizenActionsComponent,
     FormField,
+    PageLoaderComponent,
   ],
   selector: 'app-citizen-list',
   styleUrl: './citizen-list.component.scss',
@@ -36,17 +38,22 @@ export class CitizenListComponent {
     if (this.printTrigger?.isConnected) this.printTrigger.focus({ preventScroll: true });
     this.printTrigger = null;
   }
-  protected printLabels(scope: 'selected' | 'results'): void {
-    const ids = this.list.labelRecipientIds(scope);
-    if (!ids.length) return;
-    this.printDialog().nativeElement.close();
-    void this.router.navigate(['/etiquetas'], {
-      queryParams: { municipes: ids.join(',') },
-    });
+  protected async printLabels(scope: 'selected' | 'results'): Promise<void> {
+    try {
+      const ids = await this.list.labelRecipientIds(scope);
+      if (!ids.length || !this.printDialog().nativeElement.open) return;
+      this.printDialog().nativeElement.close();
+      void this.router.navigate(['/etiquetas'], { queryParams: { municipes: ids.join(',') } });
+    } catch (error) {
+      this.listState.bulkError.set(
+        error instanceof Error ? error.message : 'Não foi possível preparar a impressão.',
+      );
+    }
   }
   protected readonly failedPhotos = signal<ReadonlySet<string>>(new Set());
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
   constructor() {
+    this.list.ensureFresh();
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
   }
   protected reset(): void {

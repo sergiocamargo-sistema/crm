@@ -10,6 +10,15 @@ import type { MentionNotification, TeamUser } from '../../core/models/collaborat
 import type { CitizenSearchResult } from '../../core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from './user-management';
 import type { LocalBackupOperations } from './local-backup';
+import type { CursorPage, PageRequest } from './pagination';
+import type {
+  CitizenListPage,
+  CitizenListQuery,
+} from '../../features/citizens/models/citizen-list';
+import type {
+  RequestListPage,
+  RequestListQuery,
+} from '../../features/requests/models/request-list';
 
 export interface TeamProfile {
   readonly actor: TeamUser;
@@ -36,6 +45,18 @@ export interface BackendApi
     UserManagementOperations,
     LocalBackupOperations {
   searchCitizens(query: string, limit: number): readonly CitizenSearchResult[];
+  searchCitizenPage(
+    query: string,
+    page: PageRequest,
+    excludedIds: readonly string[],
+  ): Promise<CursorPage<CitizenSearchResult>>;
+  loadCitizenListPage(
+    query: CitizenListQuery,
+    page: PageRequest,
+    selectedIdBatches: readonly (readonly string[])[],
+  ): Promise<CitizenListPage>;
+  loadCitizenListIds(query: CitizenListQuery, page: PageRequest): Promise<CursorPage<string>>;
+  loadRequestListPage(query: RequestListQuery, page: PageRequest): Promise<RequestListPage>;
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };
   loadTeam(): TeamProfile;
   loadLabelConfiguration(): LabelConfiguration;

@@ -1,0 +1,21 @@
+<div #marker class="page-loader" [attr.aria-busy]="loading() || loadingMore()">
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button type="button" class="button" (click)="retry.emit()">Tentar novamente</button>
+  } @else {
+    @if (loading() || loadingMore()) {
+      <p role="status">Carregando resultados...</p>
+    }
+    @if (hasMore() || loadedCount() > 0) {
+      <button
+        type="button"
+        class="button"
+        [attr.aria-disabled]="loading() || loadingMore() || !hasMore()"
+        [attr.tabindex]="hasMore() ? null : -1"
+        (click)="requestMore()"
+      >
+        {{ hasMore() ? 'Carregar mais resultados' : 'Todos os resultados carregados' }}
+      </button>
+    }
+  }
+</div>

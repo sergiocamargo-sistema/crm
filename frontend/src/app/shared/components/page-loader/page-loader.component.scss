@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+.page-loader {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.page-loader p {
+  margin: 0;
+}

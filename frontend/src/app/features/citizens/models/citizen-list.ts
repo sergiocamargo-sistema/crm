@@ -1,6 +1,7 @@
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
 import type { CitizenDetail, CitizenPhoto } from './citizen-detail';
 import type { DepartmentOption } from '../../requests/models/department-options';
+import type { PageState } from '../../../domain/contracts/pagination';
 
 // Projeção para a listagem; não transporta históricos, conversas ou anexos.
 export interface CitizenListItem extends CitizenSummary {
@@ -20,6 +21,10 @@ export interface CitizenListResult {
   readonly facetChoices: CitizenListFacetChoices;
   readonly categories: readonly string[];
   readonly departments: readonly DepartmentOption[];
+}
+
+export interface CitizenListPage extends CitizenListResult, PageState {
+  readonly matchingSelectedIds: readonly string[];
 }
 
 export const CITIZEN_LIST_FACETS = [

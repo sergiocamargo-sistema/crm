@@ -2,7 +2,8 @@ import { computed, signal } from '@angular/core';
 import {
   CITIZEN_LIST_FACETS,
   type CitizenListQuery,
-  type CitizenListResult,
+  type CitizenListPage,
+  type CitizenListItem,
 } from '../models/citizen-list';
 
 export const initialQuery = (): CitizenListQuery => ({
@@ -21,25 +22,31 @@ export const initialQuery = (): CitizenListQuery => ({
   order: 'name-asc',
 });
 
+import type { PagedReadStore } from '../../../core/stores/paged-read-store';
+import type { WritableSignal } from '@angular/core';
 export class CitizenListStore {
-  readonly model = signal<CitizenListQuery>(initialQuery());
-  private readonly response = signal<CitizenListResult | null>(null);
-  private readonly appliedQuery = signal<CitizenListQuery | null>(null);
-  private readonly pending = signal(true);
-  readonly error = signal<string | null>(null);
-  readonly loading = computed(() => this.pending() || this.appliedQuery() !== this.model());
-  readonly results = computed(() => this.response()?.items ?? []);
-  readonly total = computed(() => this.response()?.total ?? 0);
-  readonly facetChoices = computed(() => this.response()?.facetChoices);
-  readonly categories = computed(() => this.response()?.categories ?? []);
+  readonly catalogue = signal<Pick<
+    CitizenListPage,
+    'total' | 'facetChoices' | 'categories' | 'departments'
+  > | null>(null);
+  readonly results = computed(() => this.pages.items());
+  readonly loading = computed(() => this.pages.loading());
+  readonly error = computed(() => this.pages.error());
+  readonly total = computed(() => this.catalogue()?.total ?? 0);
+  readonly matchedTotal = computed(() => this.pages.matchedTotal());
+  readonly facetChoices = computed(() => this.catalogue()?.facetChoices);
+  readonly categories = computed(() => this.catalogue()?.categories ?? []);
   readonly categoryChoices = computed(() =>
     this.categories().map((name) => ({ value: name, label: name })),
   );
   readonly departmentChoices = computed(() =>
-    (this.response()?.departments ?? []).map(({ id, label }) => ({ value: id, label })),
+    (this.catalogue()?.departments ?? []).map(({ id, label }) => ({ value: id, label })),
   );
   readonly selectionMode = signal(false);
   readonly selection = signal<Record<string, boolean>>({});
+  readonly bulkBusy = signal(false);
+  readonly bulkError = signal('');
+  readonly bulkMatches = signal<{ query: CitizenListQuery; ids: readonly string[] } | null>(null);
   readonly selectedIds = computed(() =>
     Object.entries(this.selection())
       .filter(([, selected]) => selected)
@@ -49,7 +56,12 @@ export class CitizenListStore {
     this.loading() || this.error() ? [] : this.results().map((person) => person.id),
   );
   readonly selectedOutsideResultsCount = computed(() => {
-    const ids = new Set(this.resultIds());
+    const bulk = this.bulkMatches();
+    const ids = new Set([
+      ...this.resultIds(),
+      ...(this.pages.response()?.matchingSelectedIds ?? []),
+      ...(bulk?.query === this.model() ? bulk.ids : []),
+    ]);
     return this.selectedIds().filter((id) => !ids.has(id)).length;
   });
   readonly activeFilterCount = computed(() => {
@@ -65,26 +77,8 @@ export class CitizenListStore {
   readonly hasCriteria = computed(
     () => !!this.model().query.trim() || this.activeFilterCount() > 0,
   );
-
-  startLoading(): void {
-    this.pending.set(true);
-    this.error.set(null);
-  }
-
-  receiveResult(result: CitizenListResult, query: CitizenListQuery): void {
-    this.selection.update((selected) => ({
-      ...Object.fromEntries(result.items.map(({ id }) => [id, false])),
-      ...selected,
-    }));
-    this.response.set(result);
-    this.appliedQuery.set(query);
-    this.pending.set(false);
-  }
-
-  fail(query: CitizenListQuery): void {
-    this.response.update((response) => (response ? { ...response, items: [] } : null));
-    this.appliedQuery.set(query);
-    this.pending.set(false);
-    this.error.set('Não foi possível carregar os munícipes. Tente novamente.');
-  }
+  constructor(
+    readonly pages: PagedReadStore<CitizenListItem, CitizenListPage>,
+    readonly model: WritableSignal<CitizenListQuery>,
+  ) {}
 }

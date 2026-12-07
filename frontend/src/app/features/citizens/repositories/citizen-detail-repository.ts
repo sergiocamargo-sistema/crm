@@ -1,7 +1,10 @@
 import { InjectionToken } from '@angular/core';
-import type { AsyncRepository } from '../../../domain/contracts/backend-api';
+import type { AsyncRepository, BackendApi } from '../../../domain/contracts/backend-api';
 import type { CitizenDetailOperations } from '../../../domain/contracts/citizen-operations';
-export type CitizenDetailRepository = AsyncRepository<CitizenDetailOperations>;
+export type CitizenDetailRepository = AsyncRepository<
+  CitizenDetailOperations &
+    Pick<BackendApi, 'loadCitizenListPage' | 'loadCitizenListIds' | 'loadRequestListPage'>
+>;
 export const CITIZEN_DETAIL_REPOSITORY = new InjectionToken<CitizenDetailRepository>(
   'CitizenDetailRepository',
 );

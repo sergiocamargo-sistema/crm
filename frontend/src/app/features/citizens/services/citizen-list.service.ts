@@ -1,10 +1,19 @@
+import { PagedReadStore } from '../../../core/stores/paged-read-store';
+import { QueryPageCache } from '../../../core/backend/query-page-cache';
+import { ApiError } from '../../../core/backend/api-client';
+import { idBatches } from '../../../domain/contracts/pagination';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { SessionContext } from '../../../core/backend/session-context';
 import { DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../repositories/citizen-detail-repository';
 import { currentCitizenCalendarDate } from '../models/citizen-birth-filters';
 import { CitizenListStore, initialQuery } from '../stores/citizen-list.store';
-import type { CitizenListFacet, CitizenListQuery } from '../models/citizen-list';
+import type {
+  CitizenListFacet,
+  CitizenListQuery,
+  CitizenListItem,
+  CitizenListPage,
+} from '../models/citizen-list';
 import {
   updateDepartmentFilter,
   type DepartmentFilterMode,
@@ -15,9 +24,29 @@ export class CitizenListService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
-  readonly store = new CitizenListStore();
+  private readonly cache = inject(QueryPageCache);
   private readonly calendarDay = signal(currentCitizenCalendarDate());
-  private readonly refresh = signal(0);
+  private readonly query = signal(initialQuery());
+  readonly pages = new PagedReadStore<CitizenListItem, CitizenListPage>(
+    (page) =>
+      this.cache.read(
+        [
+          'loadCitizenListPage',
+          this.query(),
+          page,
+          this.calendarDay(),
+          idBatches(this.store.selectedIds()),
+        ],
+        () =>
+          this.repository.loadCitizenListPage(
+            this.query(),
+            page,
+            idBatches(this.store.selectedIds()),
+          ),
+      ),
+    { key: () => [this.query(), this.calendarDay()], debounceMs: 200 },
+  );
+  readonly store = new CitizenListStore(this.pages, this.query);
   readonly model = this.store.model;
   readonly selectionMode = this.store.selectionMode;
   readonly selection = this.store.selection;
@@ -31,61 +60,125 @@ export class CitizenListService {
   readonly activeFilterCount = this.store.activeFilterCount;
   readonly hasCriteria = this.store.hasCriteria;
   readonly results = this.store.results;
+  private bulkGeneration = 0;
 
   constructor() {
-    effect((onCleanup) => {
-      this.connection.revision();
-      if (!this.session.profile()) {
-        this.store.startLoading();
-        this.selection.set({});
-        return;
+    let owner = '';
+    effect(() => {
+      const profile = this.session.profile();
+      const current = JSON.stringify([profile?.actor.id, profile?.access]);
+      if (current !== owner) {
+        owner = current;
+        untracked(() => {
+          this.selection.set({});
+          this.selectionMode.set(false);
+          this.store.bulkMatches.set(null);
+          this.store.catalogue.set(null);
+          this.bulkGeneration++;
+        });
       }
-      const query = this.model();
-      this.calendarDay();
-      this.refresh();
-      let active = true;
-      onCleanup(() => {
-        active = false;
-      });
-      untracked(() => this.store.startLoading());
-      const request = this.repository.loadCitizenList(query);
-      void request.then(
-        (result) => {
-          if (active && query === this.model()) this.store.receiveResult(result, query);
-        },
-        () => {
-          if (active && query === this.model()) this.store.fail(query);
-        },
+    });
+    effect(() => {
+      const items = this.pages.items();
+      const response = this.pages.response();
+      if (response)
+        untracked(() =>
+          this.store.catalogue.set({
+            total: response.total,
+            facetChoices: response.facetChoices,
+            categories: response.categories,
+            departments: response.departments,
+          }),
+        );
+      untracked(() =>
+        this.selection.update((selected) => {
+          const missing = items.filter((item) => !(item.id in selected));
+          return missing.length
+            ? { ...Object.fromEntries(missing.map((item) => [item.id, false])), ...selected }
+            : selected;
+        }),
       );
     });
-    // Consultar novamente na mudança de dia; o cálculo de idade pertence ao repositório.
     const timer = setInterval(() => this.calendarDay.set(currentCitizenCalendarDate()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
-
   retry(): void {
-    this.refresh.update((value) => value + 1);
+    this.pages.retry();
+  }
+  ensureFresh(): void {
+    this.pages.ensureFresh();
   }
 
   clearSearch(): void {
     this.model.update((value) => ({ ...value, query: '' }));
   }
-  selectResults(): void {
-    if (!this.resultIds().length) return;
+  async selectResults(): Promise<void> {
+    if (this.pages.loading() || !this.pages.matchedTotal() || this.store.bulkBusy()) return;
     if (!this.selectionMode()) {
       this.selectionMode.set(true);
       return;
     }
-    this.selection.update((value) => ({
-      ...value,
-      ...Object.fromEntries(this.resultIds().map((id) => [id, true])),
-    }));
+    try {
+      const ids = await this.collectResultIds();
+      this.selection.update((value) => ({
+        ...value,
+        ...Object.fromEntries(ids.map((id) => [id, true])),
+      }));
+    } catch (error) {
+      this.store.bulkError.set(
+        error instanceof Error ? error.message : 'Não foi possível selecionar os resultados.',
+      );
+    }
   }
-  labelRecipientIds(scope: 'selected' | 'results'): readonly string[] {
-    // results contém a busca inteira; uma eventual página visual não limita a impressão.
-    return [...(scope === 'selected' ? this.selectedIds() : this.resultIds())];
+  async labelRecipientIds(scope: 'selected' | 'results'): Promise<readonly string[]> {
+    this.store.bulkError.set('');
+    return scope === 'selected' ? [...this.selectedIds()] : this.collectResultIds();
+  }
+  private async collectResultIds(): Promise<readonly string[]> {
+    if (this.store.bulkBusy()) throw new Error('Aguarde a preparação dos resultados.');
+    const query = this.model();
+    const owner = JSON.stringify(this.session.profile());
+    const revision = this.connection.revision();
+    const day = this.calendarDay();
+    const generation = ++this.bulkGeneration;
+    this.store.bulkBusy.set(true);
+    this.store.bulkError.set('');
+    const ids: string[] = [];
+    const cursors = new Set<string>();
+    let cursor: string | null = null;
+    try {
+      do {
+        const result = await this.cache.read(
+          ['loadCitizenListIds', query, cursor, this.calendarDay()],
+          () => this.repository.loadCitizenListIds(query, { cursor, limit: 200 }),
+        );
+        if (generation !== this.bulkGeneration) return [];
+        if (
+          query !== this.model() ||
+          owner !== JSON.stringify(this.session.profile()) ||
+          revision !== this.connection.revision() ||
+          day !== this.calendarDay()
+        )
+          throw new Error('A busca mudou. Prepare os resultados novamente.');
+        ids.push(...result.items);
+        cursor = result.nextCursor;
+        if (cursor && cursors.has(cursor))
+          throw new Error('Não foi possível continuar a preparação. Tente novamente.');
+        if (cursor) cursors.add(cursor);
+        if (!cursor && new Set(ids).size !== result.matchedTotal)
+          throw new Error('A lista mudou. Tente novamente.');
+      } while (cursor);
+      this.store.bulkMatches.set({ query, ids });
+      return ids;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'PAGE_EXPIRED') this.connection.refresh();
+      throw error;
+    } finally {
+      this.store.bulkBusy.set(false);
+    }
   }
   clearSelection(): void {
+    this.bulkGeneration++;
     this.selection.set(Object.fromEntries(this.results().map((person) => [person.id, false])));
     this.selectionMode.set(false);
   }

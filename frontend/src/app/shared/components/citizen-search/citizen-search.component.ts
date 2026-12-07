@@ -1,3 +1,4 @@
+import { PageLoaderComponent } from '../page-loader/page-loader.component';
 import {
   afterNextRender,
   Injector,
@@ -25,7 +26,14 @@ import { CitizenActionsComponent } from '../../../features/citizens/components/c
 
 @Component({
   selector: 'app-citizen-search',
-  imports: [IconComponent, FormField, RouterLink, NgTemplateOutlet, CitizenActionsComponent],
+  imports: [
+    PageLoaderComponent,
+    IconComponent,
+    FormField,
+    RouterLink,
+    NgTemplateOutlet,
+    CitizenActionsComponent,
+  ],
   templateUrl: './citizen-search.component.html',
   styleUrl: './citizen-search.component.scss',
   host: {
@@ -195,6 +203,7 @@ export class CitizenSearchComponent {
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      if (index === this.store().results().length - 1) this.store().loadMore();
       this.resultButtons()[
         Math.min(index + 1, this.resultButtons().length - 1)
       ]?.nativeElement.focus();

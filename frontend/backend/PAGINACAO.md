@@ -1,0 +1,33 @@
+# Listagens, busca e caches — 07/12/2026
+
+Solicitações e munícipes usam páginas de 40 registros; a busca compartilhada do cabeçalho e dos seletores usa 20. `PageLoaderComponent` acrescenta páginas ao aproximar o rodapé da área visível, inclusive dentro da busca, e mantém um botão para teclado e ausência de `IntersectionObserver`. Não há limite visual de seis resultados. Erro na continuação preserva os itens já carregados e oferece repetição, sem repetir chamadas automaticamente em um laço de falha.
+
+## Contratos
+
+As consultas autenticadas novas são `loadCitizenListPage(query,page,selectedIdBatches)`, `loadRequestListPage(query,page)`, `searchCitizenPage(query,page,excludedIds)` e `loadCitizenListIds(query,page)`. Exigem `records.read`. A API pública conserva Google, vínculo ativo, App Check, cotas e auditoria. Os contratos anteriores continuam para compatibilidade administrativa; o frontend usa os contratos paginados.
+
+`page` contém `cursor:null` para início e `limit` de 1 a 200. A resposta contém `items`, `matchedTotal`, `nextCursor`, `epoch` e `revision`. As listagens conservam também `total` do cadastro geral; munícipes mantêm catálogos independentes dos filtros e `matchingSelectedIds`. O cabeçalho mostra o total geral e o contador da lista mostra carregados/total correspondente aos critérios.
+
+O cursor contém apenas época, revisão, hash de consulta/ator/permissões/dia e ID do último item. Não contém fichas, observações ou o estado do workspace. A ordenação usa ID como desempate. Continuação de outra consulta, época ou revisão retorna `PAGE_EXPIRED` (409): o frontend invalida as páginas e começa novamente. Logout, troca de usuário, permissões, filtros, ordenação e virada do dia descartam respostas antigas. Requisições de continuação não se sobrepõem.
+
+Filtros, totais, ordenação e buscas são calculados pelo backend. Excluir IDs no seletor ocorre antes da paginação, permitindo continuar mesmo que muitos registros estejam vinculados. A busca global permanece por nome, bairro e telefones; a busca da listagem mantém seus campos próprios. A de solicitações também considera comentários. Nenhum desses fluxos depende de baixar o cadastro completo no navegador.
+
+## Caches
+
+O navegador usa `QueryPageCache`: somente memória, validade de 30 segundos, até 24 respostas e 2 MiB estimados, incluindo as chaves. A chave inclui operação, critérios, cursor e parâmetros; o escopo inclui ator autenticado, permissões e revisão de `DataConnection`. Requisições iguais em andamento são compartilhadas. Troca de escopo limpa páginas e pendências; uma resposta de geração anterior não é recolocada no cache. Erros não são cacheados. Reabrir uma lista ou busca após a validade renova a primeira página, inclusive URLs temporárias de fotos.
+
+A cópia completa de pesquisa em IndexedDB v1/v2 deixa de ser usada. O cliente tenta limpar os bancos do usuário e a chave antiga ao entrar/sair; outra aba pode bloquear a remoção física, mas o novo fluxo não reutiliza esse índice. Não há download integral, sincronização de índice pessoal em segundo plano ou gravação offline neste fluxo. `syncCitizenSearch` permanece somente para compatibilidade de clientes anteriores.
+
+No servidor, `PagedQueries` mantém até oito entradas/12 MiB por instância por 30 segundos, vinculadas ao ator, permissões e época/revisão. Fontes de consulta e resultados compartilham esse limite. Consultas simultâneas iguais compartilham o carregamento. A versão do banco é lida antes de consultar o cache, e revisões anteriores são descartadas. Somente a página escolhida passa pela hidratação de arquivos; não são assinadas fotos de todos os resultados.
+
+Os filtros combinados, facetas e buscas por trechos ainda exigem avaliar o conjunto correspondente no servidor, pois o modelo atual não possui índice de texto integral. Fontes consistentes são reutilizadas entre critérios na mesma revisão; a busca global usa somente a projeção mínima, lida em páginas internas de 200. Não confundir paginação da resposta com ausência dessa leitura inicial. Entradas acima do limite não são retidas no cache. Não houve criação de coleções, migração de dados ou índices novos nesta alteração.
+
+## Seleção e impressão
+
+Seleção acumula entre buscas. O backend informa quais IDs já selecionados ainda correspondem à consulta, sem confundir itens ainda não carregados com pessoas fora da busca. As chaves dos campos de seleção são preparadas antes de usá-las no formulário.
+
+Selecionar todos ou imprimir todos percorre explicitamente `loadCitizenListIds` em páginas de 200, sem baixar fichas ou limitar a ação aos 40 registros visíveis. Nenhuma seleção é aplicada ou impressão iniciada antes de completar a consulta. Mudança de filtro, sessão, dia ou revisão durante essa preparação interrompe o resultado; erro mantém o diálogo aberto. A impressão continua preparando os destinatários pelo fluxo existente em lotes de até 200. Cancelar a seleção durante a preparação descarta a resposta pendente.
+
+## Publicação e validação
+
+Somente compilações necessárias à publicação são autorizadas nesta tarefa. O sucesso do build/deploy não equivale a validação funcional. Testes, navegação, login e verificações de páginas continuam a cargo do usuário, conforme sua preferência registrada.

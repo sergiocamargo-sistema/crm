@@ -69,6 +69,24 @@ const searchRecord = (person: SearchPerson): SearchRecord => ({
 export class SearchCache {
   constructor(private readonly database: DocumentDatabase) {}
 
+  /** Índice leve somente no servidor; leitura consistente em páginas internas de 200. */
+  async index(): Promise<{
+    readonly result: readonly SearchRecord[];
+    readonly version: WorkspaceVersion;
+  }> {
+    return this.withSnapshot(async (reader, version) => {
+      const result: SearchRecord[] = [];
+      let after: string | null = null;
+      for (;;) {
+        const rows = await this.citizenPage(reader, after, PAGE_SIZE);
+        for (const row of rows) if (row.value.value) result.push(searchRecord(row.value.value));
+        if (rows.length < PAGE_SIZE) break;
+        after = rows.at(-1)!.id;
+      }
+      return { result, version };
+    });
+  }
+
   async sync(
     epoch: string | null,
     revision: number,
@@ -163,6 +181,18 @@ export class SearchCache {
 
   async search(query: string, limit: number): Promise<ApiResult<readonly CitizenSearchResult[]>> {
     const maximum = Math.min(100, Math.max(1, limit));
+    return this.searchMatches(query, maximum);
+  }
+
+  /** Projeção mínima para a consulta paginada; nunca enviada integralmente ao navegador. */
+  async allMatches(query: string): Promise<ApiResult<readonly CitizenSearchResult[]>> {
+    return this.searchMatches(query, Infinity);
+  }
+
+  private async searchMatches(
+    query: string,
+    maximum: number,
+  ): Promise<ApiResult<readonly CitizenSearchResult[]>> {
     return this.withSnapshot(async (reader, version) => {
       const matches: SearchRecord[] = [];
       if (normalizeSearch(query.trim()).length >= 2) {
@@ -175,15 +205,17 @@ export class SearchCache {
             const record = searchRecord(person);
             if (matchesSearch(record.searchText, query)) matches.push(record);
           }
-          matches.sort(
-            (first, second) =>
-              first.name.localeCompare(second.name, 'pt-BR') || first.id.localeCompare(second.id),
-          );
-          matches.splice(maximum);
+          if (Number.isFinite(maximum))
+            matches.sort(
+              (first, second) =>
+                first.name.localeCompare(second.name, 'pt-BR') || first.id.localeCompare(second.id),
+            );
+          if (Number.isFinite(maximum)) matches.splice(maximum);
           if (rows.length < PAGE_SIZE) break;
           after = rows.at(-1)!.id;
         }
       }
+      matches.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id));
       return {
         result: matches.map(({ searchText: _text, ...person }) => person),
         revision: version.revision,

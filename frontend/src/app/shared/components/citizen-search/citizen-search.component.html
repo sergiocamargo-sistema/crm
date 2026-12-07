@@ -42,7 +42,7 @@
       aria-label="Buscar munícipe"
       [attr.aria-describedby]="hintId()"
       [attr.aria-controls]="resultsId()"
-      (focus)="opened.set(true)"
+      (focus)="opened.set(true); store().ensureFresh()"
       (input)="opened.set(true)"
       (keydown)="onInputKeydown($event)"
     />
@@ -69,6 +69,7 @@
     class="search-results"
     aria-label="Resultados da busca de munícipes"
     [hidden]="!resultsOpen()"
+    [attr.aria-busy]="store().loading() || store().loadingMore()"
   >
     <div class="results-heading"><span>Munícipes</span></div>
     @if (store().results().length > 0) {
@@ -123,12 +124,22 @@
           </li>
         }
       </ul>
-    } @else {
+    } @else if (!store().loading() && !store().error()) {
       <div class="empty-search">
         <app-icon name="search" /><strong>Nenhum munícipe encontrado</strong>
         <p>Tente outra busca.</p>
       </div>
     }
+    <app-page-loader
+      [enabled]="resultsOpen()"
+      [loading]="store().loading()"
+      [loadingMore]="store().loadingMore()"
+      [hasMore]="store().hasMore()"
+      [error]="store().error()"
+      [loadedCount]="store().results().length"
+      (loadMore)="store().loadMore()"
+      (retry)="store().retry()"
+    />
     <div class="results-footer">
       <span>Encontre um munícipe</span>
       @if (isHeader()) {

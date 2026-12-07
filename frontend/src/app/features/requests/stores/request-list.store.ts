@@ -1,5 +1,6 @@
+import type { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { computed, type Signal, type WritableSignal } from '@angular/core';
-import type { RequestListQuery, RequestListResult } from '../models/request-list';
+import type { RequestListQuery, RequestListItem, RequestListPage } from '../models/request-list';
 import type { DepartmentOption } from '../models/department-options';
 
 export class RequestListStore {
@@ -14,12 +15,13 @@ export class RequestListStore {
   readonly departmentChoices = computed(() =>
     this.departments().map(({ id, label }) => ({ value: id, label })),
   );
-  readonly results = computed(() => this.response().items);
-  readonly total = computed(() => this.response().total);
+  readonly results = computed(() => this.pages.items());
+  readonly matchedTotal = computed(() => this.pages.matchedTotal());
+  readonly total = computed(() => this.pages.response()?.total ?? 0);
 
   constructor(
     readonly query: WritableSignal<RequestListQuery>,
-    private readonly response: Signal<RequestListResult>,
+    readonly pages: PagedReadStore<RequestListItem, RequestListPage>,
     private readonly departments: Signal<readonly DepartmentOption[]>,
   ) {}
 }

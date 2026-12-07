@@ -1,4 +1,5 @@
 import type { CitizenRequest } from '../../citizens/models/citizen-detail';
+import type { PageState } from '../../../domain/contracts/pagination';
 
 export interface RequestListItem extends Pick<
   CitizenRequest,
@@ -20,6 +21,8 @@ export interface RequestListResult {
   readonly items: readonly RequestListItem[];
   readonly total: number;
 }
+
+export interface RequestListPage extends RequestListResult, PageState {}
 
 export const initialRequestListQuery = (): RequestListQuery => ({
   text: '',

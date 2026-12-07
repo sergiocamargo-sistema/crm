@@ -48,7 +48,7 @@
 
   <section class="directory-panel layout-stack" aria-label="Lista de solicitações">
     <p class="results-count" role="status" aria-atomic="true">
-      {{ state.results().length }} de {{ state.total() }} solicitações
+      {{ state.results().length }} de {{ state.matchedTotal() }} solicitações
     </p>
     @if (state.results().length) {
       <div class="request-row column-headings" aria-hidden="true">
@@ -95,7 +95,7 @@
           </li>
         }
       </ul>
-    } @else {
+    } @else if (!state.pages.loading() && !state.pages.error()) {
       <div class="empty-results">
         <p>
           {{
@@ -109,6 +109,15 @@
         }
       </div>
     }
+    <app-page-loader
+      [loading]="state.pages.loading()"
+      [loadingMore]="state.pages.loadingMore()"
+      [hasMore]="state.pages.hasMore()"
+      [error]="state.pages.error() || state.pages.moreError()"
+      [loadedCount]="state.results().length"
+      (loadMore)="state.pages.loadMore()"
+      (retry)="state.pages.retry()"
+    />
   </section>
 </div>
 

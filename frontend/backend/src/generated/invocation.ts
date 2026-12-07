@@ -1,6 +1,6 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
 import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest } from '../../../src/app/features/citizens/models/citizen-detail';
-import type { CitizenListQuery, CitizenListResult } from '../../../src/app/features/citizens/models/citizen-list';
+import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
 import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand } from '../../../src/app/features/citizens/models/citizen-registration';
 import type { LabelRecipient, LabelConfiguration, LabelFormat, LabelTemplate } from '../../../src/app/features/labels/models/label-print';
 import type { TaskStatus } from '../../../src/app/core/models/task';
@@ -11,7 +11,7 @@ import type { TextReference, MentionNotification, TeamUser } from '../../../src/
 import type { ActivityKind, ActivityRecord } from '../../../src/app/features/activities/models/activity-detail';
 import type { TimelineEntry } from '../../../src/app/features/activities/models/timeline-entry';
 import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, RequestWorkspace, RequestEditorDraft, RequestAutomationPlan, NewRequestComment, NewRequestTask, RequestAttachment } from '../../../src/app/features/requests/models/request-detail';
-import type { RequestListQuery, RequestListResult } from '../../../src/app/features/requests/models/request-list';
+import type { RequestListQuery, RequestListResult, RequestListPage } from '../../../src/app/features/requests/models/request-list';
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
@@ -22,6 +22,7 @@ import type { AutomationOperations } from '../../../src/app/domain/contracts/aut
 import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
+import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 export type ConcreteInvocation =
   | { readonly operation: 'loadCitizenRegistration'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'createCitizen'; readonly requestId: string; readonly args: [command: CitizenRegistrationCommand] }
@@ -105,6 +106,10 @@ export type ConcreteInvocation =
       readonly totalBytes: number;
     }] }
   | { readonly operation: 'searchCitizens'; readonly requestId: string; readonly args: [query: string, limit: number] }
+  | { readonly operation: 'searchCitizenPage'; readonly requestId: string; readonly args: [query: string, page: PageRequest, excludedIds: readonly string[]] }
+  | { readonly operation: 'loadCitizenListPage'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest, selectedIdBatches: readonly (readonly string[])[]] }
+  | { readonly operation: 'loadCitizenListIds'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest] }
+  | { readonly operation: 'loadRequestListPage'; readonly requestId: string; readonly args: [query: RequestListQuery, page: PageRequest] }
   | { readonly operation: 'loadWorkspaceVersion'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadTeam'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadLabelConfiguration'; readonly requestId: string; readonly args: [] }

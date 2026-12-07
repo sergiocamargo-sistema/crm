@@ -144,6 +144,10 @@ export function operationPermission(operation: BackendOperation): Permission {
 
 // A lista fechada abaixo é verificada pelo TypeScript ao adicionar uma operação à API.
 const operationPermissions = {
+  searchCitizenPage: 'records.read',
+  loadCitizenListPage: 'records.read',
+  loadCitizenListIds: 'records.read',
+  loadRequestListPage: 'records.read',
   loadBackupManagement: 'access.manage',
   registerBackupDevice: 'access.manage',
   revokeBackupDevice: 'access.manage',

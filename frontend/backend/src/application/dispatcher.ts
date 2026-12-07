@@ -26,6 +26,7 @@ import { UserManagement } from './user-management';
 import { validateBusinessInput } from './business-input';
 import { LocalBackups } from './local-backups';
 import type { FileStorage } from '../ports/file-storage';
+import { PagedQueries } from './paged-queries';
 
 export const isQuery = (operation: BackendOperation): boolean =>
   /^(load|list|prepare|search|sync)/u.test(operation);
@@ -34,6 +35,7 @@ export class Dispatcher {
   private readonly search: SearchCache;
   private readonly userManagement: UserManagement;
   private readonly backups: LocalBackups | null;
+  private readonly pages: PagedQueries;
   constructor(
     private readonly database: DocumentDatabase,
     private readonly files: FilesService,
@@ -44,6 +46,7 @@ export class Dispatcher {
     backupStorage?: FileStorage,
   ) {
     this.workspaces = new WorkspaceRepository(database);
+    this.pages = new PagedQueries(database);
     this.search = new SearchCache(database);
     this.userManagement = new UserManagement(database);
     this.backups = backupStorage ? new LocalBackups(database, backupStorage) : null;
@@ -61,20 +64,60 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     validateBusinessInput(args);
-    if (operation === 'loadBackupManagement' || operation === 'registerBackupDevice' ||
-      operation === 'revokeBackupDevice' || operation === 'prepareLocalBackup' ||
-      operation === 'loadLocalBackupFiles' || operation === 'loadLocalBackupChunk' ||
-      operation === 'completeLocalBackup') {
-      if (!this.backups) throw new ApplicationError(503, 'BACKUP_UNAVAILABLE', 'O armazenamento do backup não está disponível.');
+    if (operation === 'loadCitizenListPage') {
+      const result = await this.pages.citizens(context, ...args);
+      return { result: await this.files.hydrate(result), revision: result.revision };
+    }
+    if (operation === 'loadCitizenListIds') {
+      const result = await this.pages.citizenIds(context, ...args);
+      return { result, revision: result.revision };
+    }
+    if (operation === 'loadRequestListPage') {
+      const result = await this.pages.requests(context, ...args);
+      return { result, revision: result.revision };
+    }
+    if (operation === 'searchCitizenPage') {
+      const result = await this.pages.searchCitizens(context, ...args);
+      return { result, revision: result.revision };
+    }
+    if (
+      operation === 'loadBackupManagement' ||
+      operation === 'registerBackupDevice' ||
+      operation === 'revokeBackupDevice' ||
+      operation === 'prepareLocalBackup' ||
+      operation === 'loadLocalBackupFiles' ||
+      operation === 'loadLocalBackupChunk' ||
+      operation === 'completeLocalBackup'
+    ) {
+      if (!this.backups)
+        throw new ApplicationError(
+          503,
+          'BACKUP_UNAVAILABLE',
+          'O armazenamento do backup não está disponível.',
+        );
       let result: unknown;
       switch (operation) {
-        case 'loadBackupManagement': result = await this.backups.loadBackupManagement(context); break;
-        case 'registerBackupDevice': result = await this.backups.registerBackupDevice(context, args[0]); break;
-        case 'revokeBackupDevice': result = await this.backups.revokeBackupDevice(context, args[0]); break;
-        case 'prepareLocalBackup': result = await this.backups.prepareLocalBackup(context, args[0], requestId); break;
-        case 'loadLocalBackupFiles': result = await this.backups.loadLocalBackupFiles(context, args[0]); break;
-        case 'loadLocalBackupChunk': result = await this.backups.loadLocalBackupChunk(context, args[0]); break;
-        case 'completeLocalBackup': result = await this.backups.completeLocalBackup(context, args[0]); break;
+        case 'loadBackupManagement':
+          result = await this.backups.loadBackupManagement(context);
+          break;
+        case 'registerBackupDevice':
+          result = await this.backups.registerBackupDevice(context, args[0]);
+          break;
+        case 'revokeBackupDevice':
+          result = await this.backups.revokeBackupDevice(context, args[0]);
+          break;
+        case 'prepareLocalBackup':
+          result = await this.backups.prepareLocalBackup(context, args[0], requestId);
+          break;
+        case 'loadLocalBackupFiles':
+          result = await this.backups.loadLocalBackupFiles(context, args[0]);
+          break;
+        case 'loadLocalBackupChunk':
+          result = await this.backups.loadLocalBackupChunk(context, args[0]);
+          break;
+        case 'completeLocalBackup':
+          result = await this.backups.completeLocalBackup(context, args[0]);
+          break;
       }
       return { result: result ?? null, revision: 0 };
     }

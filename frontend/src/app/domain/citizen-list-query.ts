@@ -135,7 +135,7 @@ function compareCitizens(
   b: CitizenQueryRecord,
   order: CitizenListQuery['order'],
 ): number {
-  const byName = a.name.localeCompare(b.name, 'pt-BR');
+  const byName = a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
   if (order === 'name-desc') return -byName;
   if (order === 'recent') {
     const latestA = a.lastInteractionAt ? Date.parse(a.lastInteractionAt) : 0;

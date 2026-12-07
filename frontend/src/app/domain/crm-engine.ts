@@ -276,7 +276,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     });
     items.sort((a, b) => {
       const diff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-      return query.order === 'recent' ? diff : -diff;
+      return (query.order === 'recent' ? diff : -diff) || a.id.localeCompare(b.id);
     });
     return { items, total: requests.length };
   }
