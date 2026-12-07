@@ -24,6 +24,9 @@ export const ATTACHMENT_TYPES = {
   mp4: { kind: 'document', mime: 'video/mp4' },
   // Arquivos compactados são preservados para download, sem extração no servidor.
   zip: { kind: 'document', mime: 'application/zip' },
+  // HTML original é transportado como download binário, sem renderização na aplicação.
+  html: { kind: 'document', mime: 'application/octet-stream' },
+  htm: { kind: 'document', mime: 'application/octet-stream' },
   pdf: { kind: 'document', mime: 'application/pdf' },
   doc: { kind: 'document', mime: 'application/msword' },
   docx: {

@@ -83,6 +83,16 @@ export function verifiedContentType(name: string, data: Uint8Array): string {
     case 'rtf':
       valid = ascii('{\\rtf');
       break;
+    case 'html':
+    case 'htm': {
+      try {
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+        valid = !text.includes('\u0000') && /<\s*(?:!doctype\s+html|html)\b/iu.test(text);
+      } catch {
+        valid = false;
+      }
+      break;
+    }
     case 'txt':
     case 'csv': {
       try {
