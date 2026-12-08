@@ -1,5 +1,5 @@
 @if (selected().length) {
-  <ul class="task-label-list" aria-label="Etiquetas da tarefa">
+  <ul class="task-label-list" aria-label="Etiquetas">
     @for (label of selected(); track label.id) {
       <li>
         <app-task-label-chip
