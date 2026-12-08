@@ -3207,6 +3207,12 @@
     "RequestListQuery": {
       "type": "object",
       "properties": {
+        "labelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "address": {
           "$ref": "#/definitions/RequestAddressFilter"
         },
@@ -3555,6 +3561,13 @@
     "RequestEditorDraft": {
       "type": "object",
       "properties": {
+        "labelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ausente em clientes anteriores preserva as etiquetas; [] limpa o vínculo."
+        },
         "address": {
           "anyOf": [
             {
@@ -3657,6 +3670,12 @@
     "NewCitizenRequest": {
       "type": "object",
       "properties": {
+        "labelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "address": {
           "anyOf": [
             {

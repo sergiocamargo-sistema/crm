@@ -19,7 +19,7 @@
   [id]="panelId()"
   popover="auto"
   role="group"
-  aria-label="Etiquetas da tarefa"
+  [attr.aria-label]="contextLabel()"
   tabindex="-1"
   autofocus
   (toggle)="onPanelToggle()"

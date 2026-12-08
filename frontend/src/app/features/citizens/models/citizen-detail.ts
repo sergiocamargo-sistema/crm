@@ -85,6 +85,7 @@ export interface CitizenAppointmentSummary {
 }
 
 export interface NewCitizenRequest {
+  readonly labelIds?: readonly string[];
   readonly address?: PostalAddress | null;
   readonly patternId?: string | null;
   readonly dueAt?: string;
@@ -99,6 +100,7 @@ export interface NewCitizenRequest {
 }
 
 export interface CitizenRequest extends CitizenRequestSummary {
+  readonly labelIds?: readonly string[];
   readonly address?: PostalAddress | null;
   readonly createdBy: string;
   readonly direction?: CitizenInteraction['direction'];

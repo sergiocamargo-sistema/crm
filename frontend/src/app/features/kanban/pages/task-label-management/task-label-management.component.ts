@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -34,6 +35,8 @@ type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLab
   templateUrl: './task-label-management.component.html',
 })
 export class TaskLabelManagementComponent {
+  readonly backRoute = input('/kanban');
+  readonly backLabel = input('Voltar para Tarefas');
   private readonly service = inject(TaskLabelManagementService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly state = this.service.store;

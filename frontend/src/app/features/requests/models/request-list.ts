@@ -3,7 +3,15 @@ import type { PageState } from '../../../domain/contracts/pagination';
 
 export interface RequestListItem extends Pick<
   CitizenRequest,
-  'id' | 'title' | 'description' | 'protocol' | 'status' | 'createdAt' | 'department' | 'address'
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'protocol'
+  | 'status'
+  | 'createdAt'
+  | 'department'
+  | 'address'
+  | 'labelIds'
 > {
   readonly departmentId: string;
   readonly citizen: { readonly id: string; readonly name: string } | null;
@@ -18,6 +26,7 @@ export interface RequestAddressFilter {
 }
 
 export interface RequestListQuery {
+  readonly labelIds?: readonly string[];
   readonly address?: RequestAddressFilter;
   readonly text: string;
   readonly status: '' | CitizenRequest['status'];
@@ -34,10 +43,12 @@ export interface RequestListResult {
 export interface RequestListPage extends RequestListResult, PageState {}
 
 export interface RequestListFilters extends RequestListQuery {
+  readonly labelIds: readonly string[];
   readonly address: RequestAddressFilter;
 }
 
 export const initialRequestListQuery = (): RequestListFilters => ({
+  labelIds: [],
   address: { street: '', neighborhood: '', city: '', state: '', postalCode: '' },
   text: '',
   status: '',

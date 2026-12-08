@@ -1,3 +1,4 @@
+import type { TaskLabel } from '../../../core/models/task-label';
 import type { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { computed, type Signal, type WritableSignal } from '@angular/core';
 import type { RequestListFilters, RequestListItem, RequestListPage } from '../models/request-list';
@@ -15,11 +16,15 @@ export class RequestListStore {
         ...Object.values(address).map((value) => value.trim()),
       ].filter(Boolean).length +
       includedDepartmentIds.length +
-      excludedDepartmentIds.length
+      excludedDepartmentIds.length +
+      this.query().labelIds.length
     );
   });
   readonly departmentChoices = computed(() =>
     this.departments().map(({ id, label }) => ({ value: id, label })),
+  );
+  readonly labelChoices = computed(() =>
+    this.labels().map((label) => ({ value: label.id, label: label.name })),
   );
   readonly results = computed(() => this.pages.items());
   readonly matchedTotal = computed(() => this.pages.matchedTotal());
@@ -28,6 +33,7 @@ export class RequestListStore {
   constructor(
     readonly query: WritableSignal<RequestListFilters>,
     readonly pages: PagedReadStore<RequestListItem, RequestListPage>,
+    private readonly labels: Signal<readonly TaskLabel[]>,
     private readonly departments: Signal<readonly DepartmentOption[]>,
   ) {}
 }

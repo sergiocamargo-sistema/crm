@@ -264,7 +264,7 @@ async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
 async function loadRequestList(records: WorkspaceRecords, searchText: string): Promise<void> {
   const [entries] = await Promise.all([
     records.group<RequestEntry>(requests),
-    records.groups(requestExtras, departments),
+    records.groups(requestExtras, departments, taskLabels),
   ]);
   await Promise.all([
     loadRequestCitizens(records, entries),
@@ -488,7 +488,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
         const entry = await records.one<RequestEntry>(requests, id);
         await Promise.all([
           loadRequestParts(records, id),
-          records.groups(departments, requestPatterns),
+          records.groups(departments, requestPatterns, taskLabels),
           entry?.citizenId ? records.one(citizens, entry.citizenId) : null,
           applicant ? records.one(citizens, applicant) : null,
         ]);

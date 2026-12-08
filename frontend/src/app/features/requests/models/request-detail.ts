@@ -14,6 +14,8 @@ export type DepartmentDraft = Pick<Department, 'name' | 'parentId'>;
 export const REQUEST_PRIORITIES = ['Baixa', 'Normal', 'Alta'] as const;
 
 export interface RequestEditorDraft {
+  /** Ausente em clientes anteriores preserva as etiquetas; [] limpa o vínculo. */
+  readonly labelIds?: readonly string[];
   /** Ausente em clientes antigos: preservar; null: remover explicitamente. */
   readonly address?: PostalAddress | null;
   readonly citizenId: string | null;

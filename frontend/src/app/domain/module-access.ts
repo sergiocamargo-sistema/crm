@@ -82,7 +82,7 @@ export function routePermissions(path: string): readonly AccessPermission[] | nu
     case 'solicitacoes':
       if (parts.length === 1) return read('requests.access');
       if (parts.length === 2) {
-        if (['departamentos', 'padroes'].includes(parts[1]))
+        if (['departamentos', 'padroes', 'etiquetas'].includes(parts[1]))
           return read('requests.access', 'catalogs.manage');
         return read('requests.access', ...(parts[1] === 'nova' ? ['records.write' as const] : []));
       }

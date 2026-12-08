@@ -68,6 +68,7 @@ const workspaceRoutes: Routes = [
   {
     path: 'kanban/etiquetas',
     title: 'Etiquetas das tarefas · Gabinete Sérgio Camargo',
+    data: { backRoute: '/kanban', backLabel: 'Voltar para Tarefas' },
     loadComponent: () =>
       import('./features/kanban/pages/task-label-management/task-label-management.component').then(
         (module) => module.TaskLabelManagementComponent,
@@ -132,6 +133,15 @@ const workspaceRoutes: Routes = [
     loadComponent: () =>
       import('./features/requests/pages/request-list/request-list.component').then(
         (module) => module.RequestListComponent,
+      ),
+  },
+  {
+    path: 'solicitacoes/etiquetas',
+    title: 'Etiquetas · Gabinete Sérgio Camargo',
+    data: { backRoute: '/solicitacoes', backLabel: 'Voltar para Solicitações' },
+    loadComponent: () =>
+      import('./features/kanban/pages/task-label-management/task-label-management.component').then(
+        (module) => module.TaskLabelManagementComponent,
       ),
   },
   {

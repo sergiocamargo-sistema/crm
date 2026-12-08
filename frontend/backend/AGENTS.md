@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Etiquetas de solicitações — 07/12/2026
+
+Ler [ETIQUETAS-SOLICITACOES.md](ETIQUETAS-SOLICITACOES.md). Solicitações usam o catálogo e os controles de etiquetas dos cards, com vínculos próprios, filtro no backend e histórico de edições. Não duplicar seletores/catálogos ou propagar etiquetas às tarefas. Proteger exclusão em uso e respeitar acesso ao módulo na gestão compartilhada.
+
 ## Troca do solicitante — 07/12/2026
 
 Ler [TROCA-SOLICITANTE.md](TROCA-SOLICITANTE.md). A edição de solicitação pode trocar/remover o munícipe pelo seletor compartilhado; validar o novo vínculo, registrar antes/depois no histórico e preservar as atividades por `requestId`, sem copiar ou reatribuir atendimentos antigos.

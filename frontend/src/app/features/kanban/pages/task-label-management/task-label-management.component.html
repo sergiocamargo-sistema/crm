@@ -3,19 +3,19 @@
     <a
       appAuthorizedRoute
       class="icon-button"
-      routerLink="/kanban"
-      aria-label="Voltar para Tarefas"
-      title="Voltar para Tarefas"
+      [routerLink]="backRoute()"
+      [attr.aria-label]="backLabel()"
+      [title]="backLabel()"
     >
       <app-icon name="back" />
     </a>
-    <h1 #title tabindex="-1">Etiquetas das tarefas</h1>
+    <h1 #title tabindex="-1">Etiquetas</h1>
     <button
       #create
       type="button"
       class="icon-button icon-button--primary create-button"
-      aria-label="Cadastrar etiqueta de tarefa"
-      title="Cadastrar etiqueta de tarefa"
+      aria-label="Cadastrar etiqueta"
+      title="Cadastrar etiqueta"
       aria-haspopup="dialog"
       aria-controls="task-label-editor"
       [disabled]="state.loading() || !!state.loadError() || state.saving()"
@@ -27,7 +27,7 @@
   <p role="status" aria-atomic="true">{{ status() }}</p>
   <section
     class="directory layout-stack"
-    aria-label="Catálogo de etiquetas das tarefas"
+    aria-label="Catálogo de etiquetas"
     [attr.aria-busy]="state.loading()"
   >
     <label>
@@ -59,7 +59,11 @@
               <app-task-label-chip [label]="label" />
               <span class="muted"
                 >{{ label.taskCount }}
-                {{ label.taskCount === 1 ? 'tarefa vinculada' : 'tarefas vinculadas' }}</span
+                {{ label.taskCount === 1 ? 'tarefa vinculada' : 'tarefas vinculadas' }} ·
+                {{ label.requestCount ?? 0 }}
+                {{
+                  label.requestCount === 1 ? 'solicitação vinculada' : 'solicitações vinculadas'
+                }}</span
               >
             </div>
             <div class="label-actions">
@@ -126,9 +130,10 @@
         <p>
           Excluir <strong>{{ action.label.name }}</strong> do catálogo?
         </p>
-        @if (action.label.taskCount) {
+        @if (action.label.taskCount || action.label.requestCount) {
           <p class="form-error">
-            Esta etiqueta está em uso. Remova os vínculos com as tarefas antes de excluir.
+            Esta etiqueta está em uso. Remova os vínculos com tarefas e solicitações antes de
+            excluir.
           </p>
         }
       } @else {
@@ -181,7 +186,9 @@
         <button
           type="submit"
           class="button button--danger"
-          [disabled]="state.saving() || action.label.taskCount > 0"
+          [disabled]="
+            state.saving() || action.label.taskCount > 0 || (action.label.requestCount ?? 0) > 0
+          "
         >
           {{ state.saving() ? 'Excluindo...' : 'Excluir' }}
         </button>

@@ -17,6 +17,10 @@ export class RequestListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly query = signal(initialRequestListQuery());
   private readonly cache = inject(QueryPageCache);
+  readonly labels = new RemoteReadStore(
+    () => this.cache.read(['listTaskLabels'], () => this.repository.listTaskLabels()),
+    [],
+  );
   readonly pages = new PagedReadStore<RequestListItem, RequestListPage>(
     (page) =>
       this.cache.read(['loadRequestListPage', this.query(), page], () =>
@@ -27,6 +31,7 @@ export class RequestListService {
   readonly store = new RequestListStore(
     this.query,
     this.pages,
+    this.labels.state,
     new RemoteReadStore(
       async () =>
         departmentOptions(
@@ -48,6 +53,15 @@ export class RequestListService {
     }));
   }
 
+  setLabelFilter(id: string, selected: boolean): void {
+    if (selected && !this.labels.state().some((label) => label.id === id)) return;
+    this.query.update((query) => ({
+      ...query,
+      labelIds: selected
+        ? [...new Set([...query.labelIds, id])]
+        : query.labelIds.filter((value) => value !== id),
+    }));
+  }
   reset(): void {
     this.query.set(initialRequestListQuery());
   }

@@ -62,6 +62,7 @@
             ><span class="sr-only">Padrão de solicitação: </span>{{ patternLabel() }}</span
           >
         </div>
+        <app-task-labels [labelIds]="detail.request.labelIds ?? []" [catalog]="taskLabels()" />
         <p class="record-description">{{ detail.request.description }}</p>
         <div>
           <button

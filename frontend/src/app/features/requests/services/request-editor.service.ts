@@ -9,6 +9,7 @@ import type { RequestEditorDraft, RequestWorkspace } from '../models/request-det
 export class RequestEditorService {
   private readonly access = inject(ModuleAccessService);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
+  readonly labels = new RemoteReadStore(() => this.repository.listTaskLabels(), []);
   readonly departments = new RemoteReadStore(
     async () => departmentOptions(await this.repository.listDepartments()),
     [],

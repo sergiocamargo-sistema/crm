@@ -238,6 +238,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const requests = this.requests();
     const citizens = new Map(this.citizens().map(({ id, name }) => [id, { id, name }]));
     const extras = this.requestExtras();
+    const labels = new Map(this.listTaskLabels().map((label) => [label.id, label.name]));
     const departmentCatalog = this.departments();
     const departments = new Map(departmentCatalog.map((department) => [department.id, department]));
     const departmentLabels = terms.length
@@ -253,6 +254,8 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       const { id, title, description, protocol, status, createdAt } = record;
       const departmentId = extras[id]?.departmentId ?? '';
       if (query.status && status !== query.status) return [];
+      if (query.labelIds?.length && !query.labelIds.some((id) => record.labelIds?.includes(id)))
+        return [];
       if (excludedDepartments?.has(departmentId)) return [];
       if (includedDepartments && !includedDepartments.has(departmentId)) return [];
       const department = departments.get(departmentId)?.name ?? record.department;
@@ -280,6 +283,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
             description,
             departmentLabels?.get(departmentId) ?? department,
             citizen?.name,
+            ...(record.labelIds ?? []).map((id) => labels.get(id) ?? ''),
             formatPostalAddress(address),
             address?.postalCode.replace(/\D/gu, ''),
             ...comments.map(({ text }) => text),
@@ -298,6 +302,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
           departmentId,
           department,
           citizen,
+          labelIds: record.labelIds ?? [],
           address,
         },
       ];
@@ -790,7 +795,15 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       draft.address === undefined && id
         ? (this.requests().find(({ record }) => record.id === id)?.record.address ?? null)
         : normalizePostalAddress(draft.address);
+    const previousLabels = id
+      ? (this.requests().find(({ record }) => record.id === id)?.record.labelIds ?? [])
+      : [];
+    const selectedLabels =
+      draft.labelIds === undefined ? previousLabels : this.validateTaskLabelIds(draft.labelIds);
+    const labelsChanged =
+      [...new Set(previousLabels)].sort().join('|') !== [...selectedLabels].sort().join('|');
     const fields = {
+      ...(labelsChanged ? { labelIds: selectedLabels } : {}),
       address,
       title,
       description,
@@ -818,6 +831,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const updated: CitizenRequest = { ...previous, ...fields };
     const changed = [
       entry.citizenId !== draft.citizenId && 'Munícipe solicitante',
+      labelsChanged && 'Etiquetas',
       previous.title !== title && 'Título',
       previous.description !== description && 'Descrição',
       JSON.stringify(previous.address ?? null) !== JSON.stringify(address) &&
@@ -840,6 +854,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   createRequest(citizenId: string | null, request: NewCitizenRequest): string {
     const address = normalizePostalAddress(request.address);
+    const labelIds = this.validateTaskLabelIds(request.labelIds ?? []);
     if (
       !request.title.trim() ||
       request.title.length > 120 ||
@@ -865,6 +880,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     }, 0);
     const id = `request-${crypto.randomUUID()}`;
     const record: CitizenRequest = {
+      labelIds,
       address,
       id,
       title: request.title,
@@ -1053,13 +1069,21 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     for (const task of this.loadKanbanWorkspace().tasks) {
       for (const id of task.labelIds) counts.set(id, (counts.get(id) ?? 0) + 1);
     }
+    const requestCounts = new Map<string, number>();
+    for (const { record } of this.requests())
+      for (const id of new Set(record.labelIds ?? []))
+        requestCounts.set(id, (requestCounts.get(id) ?? 0) + 1);
     const terms = this.normalizeDepartmentName(query).split(/\s+/u).filter(Boolean);
     const items = labels
       .filter((label) => {
         const text = this.normalizeDepartmentName(label.name);
         return terms.every((term) => text.includes(term));
       })
-      .map((label) => ({ ...label, taskCount: counts.get(label.id) ?? 0 }));
+      .map((label) => ({
+        ...label,
+        taskCount: counts.get(label.id) ?? 0,
+        requestCount: requestCounts.get(label.id) ?? 0,
+      }));
     return { items, total: labels.length, defaultColor: this.initial.taskLabelDefaultColor };
   }
 
@@ -1100,14 +1124,20 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         'Esta etiqueta está vinculada a tarefas. Remova os vínculos antes de excluir.',
       );
     }
+    if (this.requests().some(({ record }) => record.labelIds?.includes(id)))
+      throw new Error(
+        'Esta etiqueta está vinculada a solicitações. Remova os vínculos antes de excluir.',
+      );
     this.taskLabels.set(labels.filter((label) => label.id !== id));
   }
 
   private validateTaskLabelIds(ids: readonly string[]): readonly string[] {
-    if (!Array.isArray(ids)) throw new Error('Confira as etiquetas da tarefa.');
+    if (!Array.isArray(ids)) throw new Error('Confira as etiquetas selecionadas.');
     const unique = [...new Set(ids)];
     if (unique.some((id) => !this.taskLabels().some((label) => label.id === id))) {
-      throw new Error('Uma etiqueta selecionada não existe mais. Revise as etiquetas da tarefa.');
+      throw new Error(
+        'Uma etiqueta selecionada não existe mais. Revise as etiquetas selecionadas.',
+      );
     }
     return unique;
   }

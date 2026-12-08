@@ -14,6 +14,7 @@
       <span class="badge">{{ state.total() }}</span>
     }
     <div class="page-actions">
+      <a appAuthorizedRoute class="text-button" routerLink="/solicitacoes/etiquetas">Etiquetas</a>
       <button
         #filterButton
         type="button"
@@ -79,6 +80,7 @@
               <a class="request-title" [routerLink]="['/solicitacoes', request.id]">{{
                 request.title
               }}</a>
+              <app-task-labels [labelIds]="request.labelIds ?? []" [catalog]="labels()" />
               <span class="request-protocol">#{{ request.protocol }}</span>
               @if (request.address; as address) {
                 <span class="request-address"
@@ -170,10 +172,21 @@
         class="form-input"
         type="search"
         [formField]="filters.text"
-        placeholder="Título, protocolo, munícipe, rua, bairro..."
+        placeholder="Título, protocolo, munícipe, etiqueta, endereço..."
         autofocus
       />
     </label>
+    <app-filter-selection
+      controlId="request-label-filter"
+      label="Etiquetas"
+      placeholder="Buscar etiqueta..."
+      itemLabel="etiqueta"
+      icon="tag"
+      [choices]="state.labelChoices()"
+      [selected]="state.query().labelIds"
+      (added)="setLabelFilter($event, true)"
+      (removed)="setLabelFilter($event, false)"
+    />
     <fieldset class="address-filters layout-stack">
       <legend class="form-label">Endereço da solicitação</legend>
       <label

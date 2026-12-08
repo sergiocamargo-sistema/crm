@@ -1,3 +1,4 @@
+import { TaskLabelPickerComponent } from '../../../../shared/components/task-label-picker/task-label-picker.component';
 import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
 import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
@@ -21,7 +22,15 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { apply, form, FormField, maxLength, required, submit } from '@angular/forms/signals';
+import {
+  apply,
+  disabled,
+  form,
+  FormField,
+  maxLength,
+  required,
+  submit,
+} from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { CitizenSearchComponent } from '../../../../shared/components/citizen-search/citizen-search.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -34,11 +43,12 @@ import {
 import { RequestEditorService } from '../../services/request-editor.service';
 import { RequestDetailService } from '../../services/request-detail.service';
 
-type EditorForm = Omit<RequestEditorDraft, 'citizenId' | 'patternId' | 'address'> & {
+type EditorForm = Omit<RequestEditorDraft, 'citizenId' | 'patternId' | 'address' | 'labelIds'> & {
   citizenId: string;
   patternId: string;
   address: PostalAddress;
   hasAddress: boolean;
+  labelIds: readonly string[];
 };
 
 function localDateTime(value: string): string {
@@ -60,11 +70,13 @@ function editorForm(workspace: RequestWorkspace | null, citizenId = ''): EditorF
     status: workspace?.request.status ?? 'pending',
     address: { ...emptyPostalAddress(), ...workspace?.request.address },
     hasAddress: !!workspace?.request.address,
+    labelIds: [...(workspace?.request.labelIds ?? [])],
   };
 }
 
 @Component({
   imports: [
+    TaskLabelPickerComponent,
     PostalAddressFieldsComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
@@ -105,6 +117,8 @@ export class RequestEditorComponent {
       ? this.departments().find((department) => department.id === pattern.departmentId)
       : undefined;
   });
+  protected readonly labels = this.service.labels.state;
+  protected readonly labelsLoading = this.service.labels.loading;
   protected readonly priorities = REQUEST_PRIORITIES;
   protected readonly failure = signal('');
   protected readonly attempted = signal(false);
@@ -115,6 +129,7 @@ export class RequestEditorComponent {
   protected readonly hasAddress = computed(() => this.model().hasAddress);
   protected readonly fields = form(this.model, (schema) => {
     apply(schema.address, postalAddressSchema);
+    disabled(schema.labelIds, () => this.labelsLoading());
     required(schema.title);
     maxLength(schema.title, 120);
     required(schema.description);

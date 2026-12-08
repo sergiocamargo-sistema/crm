@@ -85,6 +85,13 @@
           <textarea class="form-input" rows="5" [formField]="fields.description"></textarea>
         </label>
 
+        <app-task-label-picker
+          controlId="request-labels"
+          contextLabel="Etiquetas da solicitação"
+          [formField]="fields.labelIds"
+          [catalog]="labels()"
+        />
+
         <div class="editor-fields">
           <label>
             <span class="form-label">Departamento <span class="optional">(opcional)</span></span>

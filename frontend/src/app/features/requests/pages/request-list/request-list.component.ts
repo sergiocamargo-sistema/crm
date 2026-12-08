@@ -1,3 +1,4 @@
+import { TaskLabelsComponent } from '../../../../shared/components/task-labels/task-labels.component';
 import { formatPostalAddress } from '../../../../domain/postal-address';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
@@ -13,6 +14,7 @@ import { RequestListService } from '../../services/request-list.service';
 
 @Component({
   imports: [
+    TaskLabelsComponent,
     AuthorizedRouteDirective,
     PageLoaderComponent,
     LoadingSpinnerComponent,
@@ -29,6 +31,7 @@ import { RequestListService } from '../../services/request-list.service';
 export class RequestListComponent {
   protected readonly formatAddress = formatPostalAddress;
   private readonly service = inject(RequestListService);
+  protected readonly labels = this.service.labels.state;
   protected readonly state = this.service.store;
   protected readonly filters = form(this.state.query, (schema) => {
     maxLength(schema.address.street, 300);
@@ -49,6 +52,9 @@ export class RequestListComponent {
     this.filterButton().nativeElement.focus({ preventScroll: true });
   }
 
+  protected setLabelFilter(id: string, selected: boolean): void {
+    this.service.setLabelFilter(id, selected);
+  }
   protected resetFilters(): void {
     this.service.reset();
   }
