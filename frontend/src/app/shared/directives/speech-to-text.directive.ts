@@ -26,6 +26,7 @@ import {
 })
 export class SpeechToTextDirective {
   readonly speechLanguage = input('pt-BR');
+  readonly speechInsertion = input<'selection' | 'append'>('selection');
   private readonly document = inject(DOCUMENT);
   private readonly textarea = inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement;
   private readonly createRecognition = speechRecognitionConstructor(this.document.defaultView);
@@ -101,8 +102,11 @@ export class SpeechToTextDirective {
     this.captureStarted = false;
     this.initialValue = this.textarea.value;
     this.lastValue = this.initialValue;
-    this.prefix = this.initialValue.slice(0, this.textarea.selectionStart);
-    this.suffix = this.initialValue.slice(this.textarea.selectionEnd);
+    const append = this.speechInsertion() === 'append';
+    this.prefix = append
+      ? this.initialValue
+      : this.initialValue.slice(0, this.textarea.selectionStart);
+    this.suffix = append ? '' : this.initialValue.slice(this.textarea.selectionEnd);
     if (
       this.textarea.maxLength >= 0 &&
       this.prefix.length + this.suffix.length >= this.textarea.maxLength
