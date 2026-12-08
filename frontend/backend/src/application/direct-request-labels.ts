@@ -97,7 +97,17 @@ export async function addRequestLabelsDirect(
       return await workspaces.commit(
         context,
         snapshot,
-        { ...snapshot.state, crm: engine.snapshot() },
+        {
+          ...snapshot.state,
+          crm: {
+            ...snapshot.state.crm,
+            requests: snapshot.state.crm.requests.map((request) =>
+              request.record.id === targetRequestId
+                ? { ...request, record: { ...request.record, labelIds: merged } }
+                : request,
+            ),
+          },
+        },
         requestId,
         fingerprint,
         {
