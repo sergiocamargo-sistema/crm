@@ -1,5 +1,9 @@
 import { emptyPostalAddress, type PostalAddress } from './contracts/postal-address';
 
+export function postalCodeDigits(value: string): string {
+  return /^\d{5}-?\d{3}$/u.test(value.trim()) ? value.trim().replace('-', '') : '';
+}
+
 export function postalAddressError(address: PostalAddress): string | null {
   if (
     Object.keys(emptyPostalAddress()).some((key) => {

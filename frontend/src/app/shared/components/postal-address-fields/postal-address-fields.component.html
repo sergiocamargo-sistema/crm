@@ -1,8 +1,55 @@
-<div class="editor-grid">
+<div class="editor-grid" (input)="onAddressInput($event)">
+  <div class="postal-code-field wide">
+    <label class="form-label" [for]="inputIdPrefix() + '-postalCode'">CEP</label>
+    <div class="postal-code-controls">
+      <input
+        #postalCodeInput
+        class="form-input"
+        inputmode="numeric"
+        autocomplete="postal-code"
+        placeholder="00000-000"
+        [formField]="fields().postalCode"
+        [id]="inputIdPrefix() + '-postalCode'"
+        [attr.aria-busy]="lookupState().loading"
+        [attr.aria-describedby]="
+          inputIdPrefix() +
+          '-postalCode-status' +
+          ((attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()
+            ? ' ' + inputIdPrefix() + '-postalCode-error'
+            : '')
+        "
+        (input)="onPostalCodeInput($event)"
+      />
+      @if (lookupState().loading) {
+        <app-loading-spinner label="Buscando endereço pelo CEP..." />
+      }
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Buscar endereço pelo CEP"
+        title="Buscar endereço pelo CEP"
+        [disabled]="!canLookup()"
+        (click)="lookupAddress()"
+      >
+        <app-icon name="search" />
+      </button>
+    </div>
+    <span
+      class="form-hint"
+      [class.form-error]="lookupState().failed"
+      [id]="inputIdPrefix() + '-postalCode-status'"
+      role="status"
+      >{{ lookupState().message }}</span
+    >
+    @if ((attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()) {
+      <span class="form-error" [id]="inputIdPrefix() + '-postalCode-error'">{{
+        fields().postalCode().errors()[0]?.message
+      }}</span>
+    }
+  </div>
   <label
     ><span class="form-label">Logradouro</span
     ><input
-      #streetInput
       class="form-input"
       autocomplete="address-line1"
       [formField]="fields().street"
@@ -109,26 +156,6 @@
     @if ((attempted() || fields().state().touched()) && fields().state().invalid()) {
       <span class="form-error" [id]="inputIdPrefix() + '-state-error'">{{
         fields().state().errors()[0]?.message
-      }}</span>
-    }
-  </label>
-  <label
-    ><span class="form-label">CEP</span
-    ><input
-      class="form-input"
-      inputmode="numeric"
-      autocomplete="postal-code"
-      [formField]="fields().postalCode"
-      [id]="inputIdPrefix() + '-postalCode'"
-      [attr.aria-describedby]="
-        (attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()
-          ? inputIdPrefix() + '-postalCode-error'
-          : null
-      "
-    />
-    @if ((attempted() || fields().postalCode().touched()) && fields().postalCode().invalid()) {
-      <span class="form-error" [id]="inputIdPrefix() + '-postalCode-error'">{{
-        fields().postalCode().errors()[0]?.message
       }}</span>
     }
   </label>

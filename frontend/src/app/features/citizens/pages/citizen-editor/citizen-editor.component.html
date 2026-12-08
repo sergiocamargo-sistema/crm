@@ -211,6 +211,7 @@
             <app-postal-address-fields
               [fields]="fields.addresses[index]"
               [inputIdPrefix]="'citizen-address-' + address.key"
+              [busy]="state.saving()"
             />
             @if (index > 0) {
               <button
