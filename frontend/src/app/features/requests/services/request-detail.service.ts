@@ -1,3 +1,4 @@
+import { TaskLabelCatalogService } from '../../../shared/services/task-label-catalog.service';
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
 import { RemoteReadStore } from '../../../core/stores/read-store';
 import { computed, type Signal, DestroyRef, inject, Service } from '@angular/core';
@@ -134,7 +135,7 @@ export class RequestDetailService {
     });
   }
   readonly catalog = {
-    taskLabels: new RemoteReadStore(async () => await this.repository.listTaskLabels(), []).state,
+    taskLabels: inject(TaskLabelCatalogService).store.state,
     departments: new RemoteReadStore(async () => await this.departments(), []).state,
     patterns: new RemoteReadStore(async () => await this.repository.listRequestPatterns(), [])
       .state,

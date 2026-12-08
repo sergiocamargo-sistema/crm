@@ -1,3 +1,4 @@
+import { TaskLabelCatalogService } from '../../../shared/services/task-label-catalog.service';
 import { ModuleAccessService } from '../../../core/services/module-access.service';
 import { computed, inject, Service, type Signal } from '@angular/core';
 import { RemoteReadStore } from '../../../core/stores/read-store';
@@ -9,7 +10,7 @@ import type { RequestEditorDraft, RequestWorkspace } from '../models/request-det
 export class RequestEditorService {
   private readonly access = inject(ModuleAccessService);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
-  readonly labels = new RemoteReadStore(() => this.repository.listTaskLabels(), []);
+  readonly labels = inject(TaskLabelCatalogService).store;
   readonly departments = new RemoteReadStore(
     async () => departmentOptions(await this.repository.listDepartments()),
     [],

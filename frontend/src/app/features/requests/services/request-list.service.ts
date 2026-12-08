@@ -1,3 +1,4 @@
+import { TaskLabelCatalogService } from '../../../shared/services/task-label-catalog.service';
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import type { RequestListItem, RequestListPage } from '../models/request-list';
@@ -17,10 +18,7 @@ export class RequestListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly query = signal(initialRequestListQuery());
   private readonly cache = inject(QueryPageCache);
-  readonly labels = new RemoteReadStore(
-    () => this.cache.read(['listTaskLabels'], () => this.repository.listTaskLabels()),
-    [],
-  );
+  readonly labels = inject(TaskLabelCatalogService).store;
   readonly pages = new PagedReadStore<RequestListItem, RequestListPage>(
     (page) =>
       this.cache.read(['loadRequestListPage', this.query(), page], () =>
