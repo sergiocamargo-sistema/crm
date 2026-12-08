@@ -24,6 +24,7 @@ import { createCitizenDirect } from './application/direct-citizen-registration';
 import { setCitizenAvatarDirect } from './application/direct-citizen-avatar';
 import { createRequestDirect } from './application/direct-request-registration';
 import { addTaskLabelsDirect } from './application/direct-task-labels';
+import { addRequestLabelsDirect } from './application/direct-request-labels';
 import { MAX_ATTACHMENT_SIZE } from '../../src/app/features/requests/models/attachment-files';
 
 const PROJECT = 'sergio-6ceff';
@@ -42,6 +43,7 @@ const allowedActions = new Set<BackendOperation>([
   'listRequestPatterns',
   'loadKanbanWorkspace',
   'listTaskLabels',
+  'saveTaskLabel',
   'addRequestComment',
   'addRequestTask',
   'addRequestAttachments',
@@ -137,6 +139,9 @@ async function main(): Promise<void> {
         const input = command['input'];
         let result: unknown;
         switch (command['operation']) {
+          case 'request-labels':
+            result = await addRequestLabelsDirect(database, context, input);
+            break;
           case 'task-labels':
             result = await addTaskLabelsDirect(database, context, input);
             break;
