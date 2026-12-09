@@ -134,12 +134,16 @@ test('permissão removida durante uma ação impede o commit', async () => {
   assert.equal(await api.database.get('crmMeta', 'head'), null);
 });
 
-test('sessão expira após oito horas e configuração inválida de permissões falha fechada', async () => {
+test('sessão expira após sete dias e configuração inválida de permissões falha fechada', async () => {
   const api = await harness();
+  const now = Date.now() / 1000;
+  let authenticatedAt = now - 6 * 24 * 3600;
   const access = new AccessService(
-    { verify: async () => ({ ...actor, authenticatedAt: Date.now() / 1000 - 9 * 3600 }) },
+    { verify: async () => ({ ...actor, authenticatedAt }) },
     api.database,
   );
+  await access.authorize('test');
+  authenticatedAt = now - 7 * 24 * 3600;
   await assert.rejects(access.authorize('test'), /sessão expirou/u);
   await api.database.atomic(async (tx) =>
     tx.put('teamAccess', actor.id, {

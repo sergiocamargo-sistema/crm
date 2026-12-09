@@ -22,6 +22,8 @@ import {
   type ManagedAccess,
 } from './access-records';
 
+const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+
 export interface MemberAccess {
   readonly active: boolean;
   readonly email: string;
@@ -68,7 +70,7 @@ export function validateAccess(identity: VerifiedIdentity, member: MemberAccess 
   if (
     identity.authenticatedAt !== undefined &&
     (!Number.isFinite(identity.authenticatedAt) ||
-      Date.now() / 1000 - identity.authenticatedAt > 8 * 60 * 60)
+      Date.now() / 1000 - identity.authenticatedAt >= SESSION_MAX_AGE_SECONDS)
   )
     throw new ApplicationError(
       401,

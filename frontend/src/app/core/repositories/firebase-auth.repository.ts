@@ -178,7 +178,7 @@ export class FirebaseAuthRepository implements AuthRepository {
       const [app, sdk] = await Promise.all([firebaseApplication(), import('firebase/auth')]);
       const auth = sdk.getAuth(app);
       auth.languageCode = 'pt-BR';
-      await sdk.setPersistence(auth, sdk.browserSessionPersistence);
+      await sdk.setPersistence(auth, sdk.browserLocalPersistence);
       return { auth, sdk };
     })().catch((error: unknown) => {
       this.runtime = undefined;
