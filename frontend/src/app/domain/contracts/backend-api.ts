@@ -8,7 +8,11 @@ import type {
   LabelTemplate,
 } from '../../features/labels/models/label-print';
 import type { ReferralTreeBranch } from '../../features/referral-tree/models/referral-tree';
-import type { MentionNotification, TeamUser } from '../../core/models/collaboration';
+import type {
+  CrmNotification,
+  TaskMentionNotification,
+  TeamUser,
+} from '../../core/models/collaboration';
 import type { CitizenSearchResult } from '../../core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from './user-management';
 import type { LocalBackupOperations } from './local-backup';

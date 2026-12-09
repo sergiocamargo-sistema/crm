@@ -8,7 +8,7 @@ import type { CitizenAddressCorrection, CitizenAddressReviewItem } from '../../.
 import type { CabinetRating } from '../../../src/app/core/models/cabinet-rating';
 import type { TaskLabel, TaskLabelDraft, TaskLabelManagementResult } from '../../../src/app/core/models/task-label';
 import type { KanbanWorkspace, TaskDraft, TaskCollaboration, KanbanMoveTarget } from '../../../src/app/features/kanban/models/kanban';
-import type { TextReference, MentionNotification, TeamUser } from '../../../src/app/core/models/collaboration';
+import type { TextReference, CrmNotification, TaskMentionNotification, TeamUser } from '../../../src/app/core/models/collaboration';
 import type { ActivityKind, ActivityRecord } from '../../../src/app/features/activities/models/activity-detail';
 import type { TimelineEntry } from '../../../src/app/features/activities/models/timeline-entry';
 import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, RequestWorkspace, RequestEditorDraft, RequestAutomationPlan, NewRequestComment, NewRequestTask, RequestAttachment } from '../../../src/app/features/requests/models/request-detail';
