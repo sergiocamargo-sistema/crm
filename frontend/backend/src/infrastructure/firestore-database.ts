@@ -101,6 +101,18 @@ export class FirestoreDatabase implements DocumentDatabase {
             const snapshot = await transaction.get(this.database.collection(collection).doc(id));
             return snapshot.exists ? decodeDocument<V>(collection, snapshot.data()!) : null;
           },
+          getMany: async <V>(collection: string, ids: readonly string[], select?: readonly string[]) => {
+            if (!ids.length) return [];
+            const references = ids.map((id) => this.database.collection(collection).doc(id));
+            const snapshots = select
+              ? await transaction.getAll(...references, { fieldMask: [...select] })
+              : await transaction.getAll(...references);
+            return snapshots.flatMap((document) =>
+              document.exists
+                ? [{ id: document.id, value: decodeDocument<V>(collection, document.data()!) }]
+                : [],
+            );
+          },
           find: async <V>(
             collection: string,
             options: DatabaseQuery = {},

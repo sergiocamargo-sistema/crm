@@ -296,6 +296,21 @@ async function loadRequestList(records: WorkspaceRecords, searchText: string): P
   );
 }
 
+export function requestListPageScope(ids: readonly string[]): WorkspaceScope {
+  return async (records) => {
+    const [entries] = await Promise.all([
+      records.many<RequestEntry>(requests, ids),
+      records.many(requestExtras, ids, ['departmentId']),
+      records.group(departments),
+    ]);
+    await records.many(
+      citizens,
+      entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+      ['id', 'name'],
+    );
+  };
+}
+
 async function loadRequestCitizens(
   records: WorkspaceRecords,
   entries: readonly RequestEntry[],

@@ -20,6 +20,11 @@ export interface DatabaseQuery {
 
 export interface DatabaseReader {
   get<T>(collection: string, id: string): Promise<T | null>;
+  getMany?<T>(
+    collection: string,
+    ids: readonly string[],
+    select?: readonly string[],
+  ): Promise<readonly DatabaseDocument<T>[]>;
   find<T>(collection: string, query?: DatabaseQuery): Promise<readonly DatabaseDocument<T>[]>;
 }
 

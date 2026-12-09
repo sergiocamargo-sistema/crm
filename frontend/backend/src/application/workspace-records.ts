@@ -28,6 +28,26 @@ export class WorkspaceRecords {
     return record && !record.empty ? (record.value as T) : null;
   }
 
+  async many<T = unknown>(
+    group: string,
+    keys: readonly string[],
+    fields?: readonly string[],
+  ): Promise<readonly T[]> {
+    const unique = [...new Set(keys)];
+    if (!unique.length) return [];
+    if (!this.reader.getMany) {
+      const values = await Promise.all(unique.map((key) => this.one<T>(group, key)));
+      return values.filter((value) => value !== null);
+    }
+    const rows = await this.reader.getMany<StateRecord>(
+      'crmRecords',
+      unique.map((key) => recordId(group, key)),
+      fields && ['group', 'key', 'position', 'empty', ...fields.map((field) => `value.${field}`)],
+    );
+    for (const { id, value } of rows) this.records.set(id, value);
+    return rows.filter(({ value }) => !value.empty).map(({ value }) => value.value as T);
+  }
+
   async group<T = unknown>(group: string, filters: Filters = []): Promise<readonly T[]> {
     const records = await this.find([
       { field: 'group', operator: 'equals', value: group },

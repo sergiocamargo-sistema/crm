@@ -36,7 +36,7 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
       key: () => unknown;
       enabled?: () => boolean;
       limit?: number;
-      debounceMs?: number;
+      debounceMs?: number | (() => number);
     },
   ) {
     inject(DestroyRef).onDestroy(() => {
@@ -58,9 +58,10 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
         this.pendingFirst.set(enabled);
       });
       if (!enabled) return;
+      const delay = this.options.debounceMs;
       const timer = setTimeout(() => {
         void this.fetch(null, generation, key);
-      }, this.options.debounceMs ?? 0);
+      }, typeof delay === 'function' ? delay() : (delay ?? 0));
       onCleanup(() => clearTimeout(timer));
     });
   }

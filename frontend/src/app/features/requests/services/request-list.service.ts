@@ -26,7 +26,7 @@ export class RequestListService {
         this.repository.loadRequestListPage(query, page),
       );
     },
-    { key: () => this.query(), debounceMs: 200 },
+    { key: () => this.query(), debounceMs: () => (this.query().text.trim() ? 200 : 0) },
   );
   readonly store = new RequestListStore(
     this.query,

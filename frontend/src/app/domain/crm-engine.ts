@@ -61,7 +61,11 @@ import type {
 import { REQUEST_PRIORITIES } from '../features/requests/models/request-detail';
 import { requestTimeline } from '../features/requests/models/request-timeline';
 
-import type { RequestListQuery, RequestListResult } from '../features/requests/models/request-list';
+import {
+  compareRequestListOrder,
+  type RequestListQuery,
+  type RequestListResult,
+} from '../features/requests/models/request-list';
 import type { RequestPatternManagementResult } from '../features/requests/models/request-pattern-management';
 import type {
   TaskLabel,
@@ -371,10 +375,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         },
       ];
     });
-    items.sort((a, b) => {
-      const diff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-      return (query.order === 'recent' ? diff : -diff) || a.id.localeCompare(b.id);
-    });
+    items.sort((a, b) => compareRequestListOrder(a, b, query.order));
     return { items, total: requests.length };
   }
 

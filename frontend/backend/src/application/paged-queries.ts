@@ -10,10 +10,12 @@ import type {
   CitizenListResult,
   CitizenListPage,
 } from '../../../src/app/features/citizens/models/citizen-list';
-import type {
-  RequestListQuery,
-  RequestListResult,
-  RequestListPage,
+import {
+  compareRequestListOrder,
+  type RequestListItem,
+  type RequestListQuery,
+  type RequestListResult,
+  type RequestListPage,
 } from '../../../src/app/features/requests/models/request-list';
 import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import { createCrmEngine } from '../../../src/app/domain/crm-engine';
@@ -23,7 +25,7 @@ import type { RequestContext } from './access';
 import { ApplicationError } from './error';
 import { SearchCache, matchesSearch } from './search-cache';
 import { WorkspaceRepository, type WorkspaceVersion } from './workspace-repository';
-import { operationScope } from './workspace-scope';
+import { operationScope, requestListPageScope } from './workspace-scope';
 import { workspaceTeam } from './workspace-team';
 
 interface Snapshot<T> {
@@ -41,6 +43,8 @@ interface Cursor {
   readonly query: string;
   readonly after: string;
 }
+type RequestIndexEntry = Pick<RequestListItem, 'id' | 'createdAt'>;
+
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
 /** Páginas de projeções, com cache limitado e cursores vinculados à consulta e revisão. */
@@ -142,6 +146,17 @@ export class PagedQueries {
   ): Promise<RequestListPage> {
     this.validatePage(page);
     const key = this.queryKey(context, 'requests', query);
+    if (
+      !query.text.trim() &&
+      !query.status &&
+      !query.labelIds?.length &&
+      !query.includedDepartmentIds.length &&
+      !query.excludedDepartmentIds.length &&
+      !Object.values(query.address ?? {}).some((value) => value.trim())
+    ) {
+      const result = await this.unfilteredRequests(context, query, page, key);
+      if (result) return result;
+    }
     const data = await this.cached<RequestListResult>(key, async () => {
       const source = await this.cached(
         this.queryKey(context, 'request-source', !!query.text.trim()),
@@ -166,6 +181,50 @@ export class PagedQueries {
       ...data.value,
       ...this.page(data.value.items, page, data.version, key, (item) => item.id),
     };
+  }
+
+  private async unfilteredRequests(
+    context: RequestContext,
+    query: RequestListQuery,
+    page: PageRequest,
+    key: string,
+  ): Promise<RequestListPage | null> {
+    const readSnapshot = this.database.readSnapshot?.bind(this.database);
+    if (!readSnapshot) return null;
+    const index = await this.cached('request-date-index', () =>
+      readSnapshot(async (reader) => {
+        const [head, rows] = await Promise.all([
+          reader.get<WorkspaceVersion>('crmMeta', 'head'),
+          reader.find<{
+            empty?: boolean;
+            position: number;
+            value: { record: RequestIndexEntry };
+          }>('crmRecords', {
+            filters: [{ field: 'group', operator: 'equals', value: 'crm.requests' }],
+            select: ['empty', 'position', 'value.record.id', 'value.record.createdAt'],
+          }),
+        ]);
+        return {
+          value: rows
+            .filter(({ value }) => !value.empty)
+            .sort((a, b) => a.value.position - b.value.position)
+            .map(({ value }) => value.value.record),
+          version: head ?? { epoch: 'uninitialized', revision: 0 },
+        };
+      }),
+    );
+    const ordered = [...index.value].sort((a, b) => compareRequestListOrder(a, b, query.order));
+    const selected = this.page(ordered, page, index.version, key, (item) => item.id);
+    if (!selected.items.length) return { ...selected, items: [], total: index.value.length };
+    const snapshot = await this.workspaces.load(
+      requestListPageScope(selected.items.map(({ id }) => id)),
+    );
+    // If a write landed between the index and the details, re-evaluate against a single snapshot.
+    if (snapshot.epoch !== index.version.epoch || snapshot.revision !== index.version.revision)
+      return null;
+    const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
+    const { items } = engine.loadRequestList(query);
+    return { ...selected, items, total: index.value.length };
   }
 
   async searchCitizens(

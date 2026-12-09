@@ -42,6 +42,15 @@ export interface RequestListResult {
 
 export interface RequestListPage extends RequestListResult, PageState {}
 
+export function compareRequestListOrder(
+  a: Pick<RequestListItem, 'id' | 'createdAt'>,
+  b: Pick<RequestListItem, 'id' | 'createdAt'>,
+  order: RequestListQuery['order'],
+): number {
+  const difference = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  return (order === 'recent' ? difference : -difference) || a.id.localeCompare(b.id);
+}
+
 export interface RequestListFilters extends RequestListQuery {
   readonly labelIds: readonly string[];
   readonly address: RequestAddressFilter;
