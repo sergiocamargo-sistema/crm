@@ -1,0 +1,119 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+.preview-toolbar,
+.page-controls {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.preview-toolbar {
+  justify-content: space-between;
+}
+.preview-stage {
+  padding: 2.25rem 1rem 1rem;
+  background: var(--color-surface-muted, #eef3fa);
+  border-radius: var(--radius-card);
+}
+.paper {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  margin: auto;
+  background: white;
+  color: #172437;
+  box-shadow: 0 1px 8px #213a5733;
+}
+.print-area,
+.cells,
+.cell,
+.guide,
+.move-content {
+  position: absolute;
+}
+.cells {
+  inset: 0;
+  cursor: move;
+  touch-action: none;
+}
+.cell {
+  box-sizing: border-box;
+  border: 1px dashed #a5b6cd;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.15;
+}
+.bold {
+  font-weight: 700;
+}
+.guide,
+.move-content {
+  touch-action: none;
+  z-index: 1;
+}
+.guide {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.guide::after {
+  content: '';
+  position: absolute;
+  background: #145ac0;
+}
+.guide[data-edge='left'],
+.guide[data-edge='right'] {
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  cursor: ew-resize;
+}
+.guide[data-edge='top'],
+.guide[data-edge='bottom'] {
+  left: 0;
+  right: 0;
+  height: 20px;
+  cursor: ns-resize;
+}
+.guide[data-edge='left'] {
+  left: -10px;
+}
+.guide[data-edge='right'] {
+  right: -10px;
+}
+.guide[data-edge='top'] {
+  top: -10px;
+}
+.guide[data-edge='bottom'] {
+  bottom: -10px;
+}
+.guide[data-edge='left']::after,
+.guide[data-edge='right']::after {
+  inset: 0 9px;
+}
+.guide[data-edge='top']::after,
+.guide[data-edge='bottom']::after {
+  inset: 9px 0;
+}
+.move-content {
+  bottom: 100%;
+  margin-bottom: 10px;
+  left: 0;
+  cursor: move;
+  font: inherit;
+  font-size: 0.75rem;
+  border: 0;
+  border-radius: 4px;
+  background: #145ac0;
+  color: white;
+  padding: 0.25rem 0.5rem;
+  white-space: nowrap;
+}
+.preview-help {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

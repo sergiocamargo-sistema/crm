@@ -47,7 +47,7 @@ export class CitizenListComponent {
       const ids = await this.list.labelRecipientIds(scope);
       if (!ids.length || !this.printDialog().nativeElement.open) return;
       this.printDialog().nativeElement.close();
-      void this.router.navigate(['/etiquetas'], { queryParams: { municipes: ids.join(',') } });
+      await this.router.navigate(['/etiquetas'], { state: { printRecipientIds: ids } });
     } catch (error) {
       this.listState.bulkError.set(
         error instanceof Error ? error.message : 'Não foi possível preparar a impressão.',

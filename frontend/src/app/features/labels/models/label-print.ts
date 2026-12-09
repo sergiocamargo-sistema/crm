@@ -63,6 +63,7 @@ export interface LabelRecipient {
   readonly birthDate: string | null;
 }
 export interface LabelJob {
+  readonly medium?: 'label' | 'envelope';
   readonly recipients: readonly LabelRecipient[];
   readonly template: LabelTemplate;
   readonly format: LabelFormat;

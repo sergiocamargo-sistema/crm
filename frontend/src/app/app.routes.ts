@@ -205,7 +205,7 @@ const workspaceRoutes: Routes = [
   {
     path: 'etiquetas',
     resolve: { configuration: () => inject(LabelPrintService).initialize() },
-    title: 'Imprimir etiquetas · Gabinete Sérgio Camargo',
+    title: 'Impressão · Gabinete Sérgio Camargo',
     loadComponent: () =>
       import('./features/labels/pages/label-print/label-print.component').then(
         (module) => module.LabelPrintComponent,

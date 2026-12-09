@@ -1,3 +1,10 @@
+import { Location } from '@angular/common';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
+import {
+  PrintLayoutPreviewComponent,
+  type PrintDragHandle,
+} from '../../components/print-layout-preview/print-layout-preview.component';
+import { ENVELOPE_SIZES, INITIAL_ENVELOPE, envelopeFormat } from '../../models/envelope-layout';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -13,7 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import {
@@ -24,10 +31,12 @@ import {
   type LabelJob,
   type LabelTemplate,
 } from '../../models/label-print';
-import { composeLabelRows, labelJobError, recipientAddressError } from '../../models/label-layout';
+import { labelFormatError, labelJobError, recipientAddressError } from '../../models/label-layout';
 import { LabelPrintService } from '../../services/label-print.service';
 
 interface EditorState {
+  medium: 'label' | 'envelope';
+  envelope: typeof INITIAL_ENVELOPE;
   formatId: string;
   formatSearch: string;
   templateId: string;
@@ -50,6 +59,8 @@ interface Preview {
   readonly key: string;
 }
 const initialEditor = (configuration: LabelConfiguration): EditorState => ({
+  medium: 'label',
+  envelope: { ...INITIAL_ENVELOPE },
   formatId: configuration.defaultFormatId,
   formatSearch: '',
   templateId: configuration.defaultTemplate.id,
@@ -68,13 +79,44 @@ const normalizeCode = (value: string): string =>
   value.toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]/gu, '');
 
 @Component({
-  imports: [AuthorizedRouteDirective, FormField, RouterLink, IconComponent],
+  imports: [
+    AuthorizedRouteDirective,
+    FormField,
+    RouterLink,
+    IconComponent,
+    LoadingSpinnerComponent,
+    PrintLayoutPreviewComponent,
+  ],
   selector: 'app-label-print',
   styleUrl: './label-print.component.scss',
   templateUrl: './label-print.component.html',
 })
 export class LabelPrintComponent {
   readonly municipes = input('');
+  private readonly navigationState = (inject(Router).currentNavigation()?.extras.state ??
+    inject(Location).getState()) as { printRecipientIds?: unknown } | null;
+  protected readonly selection = computed(() => {
+    const legacy = this.municipes();
+    if (legacy)
+      return legacy
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean);
+    const ids = this.navigationState?.printRecipientIds;
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === 'string' && !!id)
+      : [];
+  });
+  protected readonly retry = signal(0);
+  protected readonly envelopeSizes = ENVELOPE_SIZES;
+  protected readonly envelopeMeasurements = [
+    { key: 'width', label: 'Largura' },
+    { key: 'height', label: 'Altura' },
+    { key: 'left', label: 'Margem esquerda' },
+    { key: 'top', label: 'Margem superior' },
+    { key: 'right', label: 'Margem direita' },
+    { key: 'bottom', label: 'Margem inferior' },
+  ] as const;
   private readonly service = inject(LabelPrintService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
@@ -95,6 +137,7 @@ export class LabelPrintComponent {
   );
   protected readonly format = computed<LabelFormat>(() => {
     const state = this.model();
+    if (state.medium === 'envelope') return envelopeFormat(state.envelope);
     const selected = this.selectedFormat();
     if (state.formatId === 'custom' || selected?.origin === 'custom') return state.custom;
     if (!selected) return this.configuration().customFormatDraft;
@@ -113,30 +156,36 @@ export class LabelPrintComponent {
     () => this.model().formatId === 'custom' || this.selectedFormat()?.origin === 'custom',
   );
   private readonly excluded = signal<ReadonlySet<string>>(new Set());
-  protected readonly preparation = this.service.observeRecipients(this.municipes).state;
+  protected readonly preparation = this.service.observeRecipients(this.selection, this.retry);
   protected readonly recipients = computed(() =>
-    this.preparation().recipients.filter((person) => !this.excluded().has(person.id)),
+    this.preparation.state().filter((person) => !this.excluded().has(person.id)),
   );
   protected readonly job = computed<LabelJob>(() => {
     const state = this.model();
     return {
+      medium: state.medium,
       recipients: this.recipients(),
       template: state.template,
       format: this.format(),
       copies: state.copies,
-      startAt: state.startAt,
-      offsetX: state.offsetX,
-      offsetY: state.offsetY,
+      startAt: state.medium === 'envelope' ? 1 : state.startAt,
+      offsetX: state.medium === 'envelope' ? 0 : state.offsetX,
+      offsetY: state.medium === 'envelope' ? 0 : state.offsetY,
       guides: state.guides,
     };
   });
   private readonly generationKey = computed(() => JSON.stringify(this.job()));
   protected readonly validationError = computed(
     () =>
-      this.preparation().error ||
-      (!this.selectedFormat() && this.model().formatId !== 'custom'
-        ? 'Selecione um formato disponível.'
-        : labelJobError(this.job())),
+      this.preparation.error() ||
+      (this.model().medium === 'envelope' &&
+      [this.model().envelope.right, this.model().envelope.bottom].some((margin) => margin < 0)
+        ? 'Informe margens não negativas.'
+        : this.model().medium === 'label' &&
+            !this.selectedFormat() &&
+            this.model().formatId !== 'custom'
+          ? 'Selecione um formato disponível.'
+          : labelJobError(this.job())),
   );
   protected readonly addressProblems = computed(() =>
     this.recipients().flatMap((person) => {
@@ -144,10 +193,6 @@ export class LabelPrintComponent {
       return error ? [{ id: person.id, name: person.name, error }] : [];
     }),
   );
-  protected readonly exampleLines = computed(() => {
-    const person = this.recipients()[0];
-    return person ? composeLabelRows(person, this.model().template) : [];
-  });
   protected readonly preview = signal<Preview | null>(null);
   protected readonly generating = signal(false);
   protected readonly failure = signal('');
@@ -183,6 +228,67 @@ export class LabelPrintComponent {
       if (preview) URL.revokeObjectURL(preview.url);
     });
   }
+  protected chooseEnvelope(event: Event): void {
+    const id = (event.target as HTMLSelectElement).value;
+    const size = ENVELOPE_SIZES.find((item) => item.id === id);
+    this.model.update((value) => ({
+      ...value,
+      envelope: size
+        ? {
+            ...INITIAL_ENVELOPE,
+            size: id,
+            width: size.width,
+            height: size.height,
+            left: Math.round(size.width * 0.38),
+            top: Math.round(size.height * 0.45),
+          }
+        : { ...value.envelope, size: 'custom' },
+    }));
+  }
+
+  protected moveLayout({ handle, x, y }: { handle: PrintDragHandle; x: number; y: number }): void {
+    const { format, offsetX, offsetY } = this.job();
+    if (labelFormatError(format, offsetX, offsetY)) return;
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(Math.max(value, min), Math.max(min, max));
+    this.model.update((value) => {
+      if (value.medium === 'envelope') {
+        const envelope = { ...value.envelope };
+        const minimum = value.template.padding * 2 + 5;
+        if (handle === 'content') {
+          const dx = clamp(x, -envelope.left, envelope.right);
+          const dy = clamp(y, -envelope.top, envelope.bottom);
+          envelope.left += dx;
+          envelope.right -= dx;
+          envelope.top += dy;
+          envelope.bottom -= dy;
+        } else {
+          const horizontal = handle === 'left' || handle === 'right';
+          const available = horizontal ? format.width : format.height;
+          const delta = horizontal ? x : y;
+          const signed = handle === 'right' || handle === 'bottom' ? -delta : delta;
+          envelope[handle] += clamp(signed, -envelope[handle], Math.max(0, available - minimum));
+        }
+        return { ...value, envelope };
+      }
+      const gridWidth = format.columns * format.width + (format.columns - 1) * format.gapX;
+      const gridHeight = format.rows * format.height + (format.rows - 1) * format.gapY;
+      return {
+        ...value,
+        offsetX: clamp(
+          offsetX + (handle === 'top' ? 0 : x),
+          -format.left,
+          format.paperWidth - format.left - gridWidth,
+        ),
+        offsetY: clamp(
+          offsetY + (handle === 'left' ? 0 : y),
+          -format.top,
+          format.paperHeight - format.top - gridHeight,
+        ),
+      };
+    });
+  }
+
   protected chooseFormat(event: Event): void {
     const id = (event.target as HTMLSelectElement).value;
     const format = this.configuration().formats.find((item) => item.id === id);
@@ -274,6 +380,11 @@ export class LabelPrintComponent {
   }
   protected exclude(id: string): void {
     this.excluded.update((values) => new Set([...values, id]));
+  }
+  protected excludeIncomplete(): void {
+    this.excluded.update(
+      (values) => new Set([...values, ...this.addressProblems().map(({ id }) => id)]),
+    );
   }
   protected restoreRecipients(): void {
     this.excluded.set(new Set());

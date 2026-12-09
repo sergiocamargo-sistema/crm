@@ -18,8 +18,8 @@
         #printTrigger
         type="button"
         class="icon-button icon-button--primary"
-        aria-label="Escolher munícipes para imprimir etiquetas"
-        title="Imprimir etiquetas"
+        aria-label="Escolher munícipes para impressão"
+        title="Imprimir etiquetas ou envelopes"
         aria-haspopup="dialog"
         aria-controls="label-recipient-options"
         [disabled]="!listState.selectedIds().length && !listState.resultIds().length"
@@ -130,7 +130,7 @@
                     type="checkbox"
                     class="row-selection"
                     [formField]="selectionForm[person.id]"
-                    [attr.aria-label]="'Selecionar ' + person.name + ' para etiquetas'"
+                    [attr.aria-label]="'Selecionar ' + person.name + ' para impressão'"
                   />
                 }
                 <app-citizen-actions [citizen]="person" />
@@ -226,7 +226,7 @@
     (close)="onPrintOptionsClose()"
   >
     <div class="dialog__header">
-      <h2 id="label-recipient-title">Imprimir etiquetas</h2>
+      <h2 id="label-recipient-title">Imprimir etiquetas ou envelopes</h2>
       <button
         type="button"
         class="icon-button"
@@ -238,7 +238,7 @@
     </div>
     <div class="dialog__body print-options">
       @if (listState.bulkBusy()) {
-        <p role="status">Preparando a impressão...</p>
+        <app-loading-spinner label="Preparando a impressão..." />
       }
       @if (listState.bulkError()) {
         <p role="alert">{{ listState.bulkError() }}</p>

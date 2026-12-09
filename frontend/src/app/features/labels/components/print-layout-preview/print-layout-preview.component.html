@@ -1,0 +1,90 @@
+@if (valid()) {
+  @let layout = job();
+  @let paper = layout.format;
+  @let area = grid();
+  <div class="preview-toolbar">
+    <span>{{ paper.paperWidth }} × {{ paper.paperHeight }} mm</span>
+    <div class="page-controls">
+      <button type="button" class="button" (click)="previous()" [disabled]="currentPage() === 0">
+        Anterior
+      </button>
+      <span aria-live="polite">{{ currentPage() + 1 }} / {{ pages() }}</span>
+      <button
+        type="button"
+        class="button"
+        (click)="next()"
+        [disabled]="currentPage() + 1 === pages()"
+      >
+        Próxima
+      </button>
+    </div>
+  </div>
+  <div class="preview-stage">
+    <div
+      #paperSurface
+      class="paper"
+      [style.aspect-ratio]="paper.paperWidth + ' / ' + paper.paperHeight"
+      [style.max-width.px]="paper.paperWidth * 3"
+      (pointermove)="update($event)"
+      (lostpointercapture)="end($event)"
+    >
+      <div
+        class="print-area"
+        [style.left.%]="(100 * area.x) / paper.paperWidth"
+        [style.top.%]="(100 * area.y) / paper.paperHeight"
+        [style.width.%]="(100 * area.width) / paper.paperWidth"
+        [style.height.%]="(100 * area.height) / paper.paperHeight"
+      >
+        <button
+          type="button"
+          class="move-content"
+          aria-label="Mover todo o conteúdo"
+          (pointerdown)="start($event, 'content', paperSurface)"
+          (keydown)="nudge($event, 'content')"
+        >
+          Mover conteúdo
+        </button>
+        <div class="cells" (pointerdown)="start($event, 'content', paperSurface)">
+          @for (cell of cells(); track $index) {
+            <div
+              class="cell"
+              [style.left.%]="(100 * cell.x) / area.width"
+              [style.top.%]="(100 * cell.y) / area.height"
+              [style.width.%]="(100 * paper.width) / area.width"
+              [style.height.%]="(100 * paper.height) / area.height"
+              [style.padding.cqw]="(100 * layout.template.padding) / paper.paperWidth"
+              [style.font-size.cqw]="
+                (100 * layout.template.fontSize * 25.4) / 72 / paper.paperWidth
+              "
+              [style.font-family]="layout.template.font"
+              [style.text-align]="layout.template.align"
+            >
+              @for (line of cell.rows; track line.id) {
+                <div>
+                  @for (part of line.parts; track $index) {
+                    <span [class.bold]="part.bold">{{ part.text }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @for (handle of handles(); track handle) {
+          <button
+            type="button"
+            class="guide"
+            [attr.data-edge]="handle"
+            [attr.aria-label]="labels[handle]"
+            [title]="labels[handle]"
+            (pointerdown)="start($event, handle, paperSurface)"
+            (keydown)="nudge($event, handle)"
+          ></button>
+        }
+      </div>
+    </div>
+  </div>
+  <p class="preview-help">
+    Arraste as linhas azuis para ajustar as margens ou o bloco para mover o conteúdo. Use as setas
+    com o controle em foco para ajustar em milímetros.
+  </p>
+}

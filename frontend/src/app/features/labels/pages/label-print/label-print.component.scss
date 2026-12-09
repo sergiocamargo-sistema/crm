@@ -115,8 +115,7 @@ dd {
 .inline-actions a {
   font-size: var(--font-size-xs);
 }
-.editor-hint,
-.sample-caption {
+.editor-hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   line-height: 1.7;
@@ -181,30 +180,6 @@ dd {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-canvas);
-}
-.content-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-8) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--color-canvas);
-}
-.sample-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: min(100%, 360px);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
-}
-.sample-bold {
-  font-weight: var(--font-weight-bold);
 }
 .print-instructions {
   color: var(--color-text-muted);
@@ -304,6 +279,8 @@ dd {
 .join-previous {
   flex-basis: 100%;
 }
-.sample-label p {
-  white-space: pre-wrap;
+
+.media-picker {
+  padding-top: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
 }

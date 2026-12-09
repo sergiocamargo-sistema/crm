@@ -8,112 +8,173 @@
       title="Voltar aos munícipes"
       ><app-icon name="back"
     /></a>
-    <h1 #pageTitle tabindex="-1">Imprimir etiquetas</h1>
-    <span class="badge">{{ recipients().length }} destinatários</span>
+    <h1 #pageTitle tabindex="-1">Impressão</h1>
+    @if (!preparation.loading() && !preparation.error() && preparation.state().length) {
+      <span class="badge">{{ recipients().length }} destinatários</span>
+    }
   </header>
-  @if (preparation().error) {
-    <p class="form-error" role="alert">{{ preparation().error }}</p>
-  }
-  @if (preparation().recipients.length) {
+  @if (preparation.loading()) {
+    <section class="preview-panel empty-labels" aria-busy="true">
+      <app-loading-spinner [label]="'Preparando ' + selection().length + ' destinatários...'" />
+    </section>
+  } @else if (preparation.error()) {
+    <section class="preview-panel empty-labels">
+      <p class="form-error" role="alert">{{ preparation.error() }}</p>
+      <button type="button" class="button" (click)="retry.set(retry() + 1)">
+        Tentar novamente
+      </button>
+    </section>
+  } @else if (preparation.state().length) {
     <div class="label-workspace">
-      <aside class="editor-panel" aria-label="Configuração das etiquetas">
-        <details class="editor-section" open>
-          <summary>
-            <app-icon name="tag" /><span>Formato da etiqueta</span
-            ><app-icon name="down" class="section-chevron" />
-          </summary>
-          <div class="editor-fields">
-            <label
-              ><span class="form-label">Buscar código Pimaco ou formato</span
-              ><input
-                type="search"
-                class="form-input"
-                [formField]="editorForm.formatSearch"
-                placeholder="Ex.: 6182, A4360, A5..."
-                autocomplete="off"
-            /></label>
-            <label
-              ><span class="form-label">Formato</span>
-              <select
-                class="form-select"
-                [formField]="editorForm.formatId"
-                (change)="chooseFormat($event)"
-              >
-                <option value="custom">Medidas personalizadas</option>
-                @for (format of formatChoices(); track format.id) {
-                  <option [value]="format.id">{{ format.name }}</option>
-                }
-              </select>
-            </label>
-            @if (isCustom()) {
-              <label
-                ><span class="form-label">Nome do formato</span
-                ><input class="form-input" [formField]="editorForm.custom.name"
-              /></label>
+      <aside class="editor-panel" aria-label="Configuração de impressão">
+        <div class="editor-fields media-picker">
+          <label>
+            <span class="form-label">O que você quer imprimir?</span>
+            <select class="form-select" [formField]="editorForm.medium">
+              <option value="label">Etiquetas</option>
+              <option value="envelope">Envelopes</option>
+            </select>
+          </label>
+        </div>
+        @if (model().medium === 'envelope') {
+          <details class="editor-section" open>
+            <summary>
+              <app-icon name="settings" /><span>Tamanho e margens do envelope</span>
+              <app-icon name="down" class="section-chevron" />
+            </summary>
+            <div class="editor-fields">
+              <label>
+                <span class="form-label">Tamanho do envelope</span>
+                <select
+                  class="form-select"
+                  [value]="model().envelope.size"
+                  (change)="chooseEnvelope($event)"
+                >
+                  @for (size of envelopeSizes; track size.id) {
+                    <option [value]="size.id">{{ size.name }}</option>
+                  }
+                  <option value="custom">Medidas personalizadas</option>
+                </select>
+              </label>
               <div class="measurements">
-                @for (dimension of dimensions; track dimension.key) {
-                  <label
-                    ><span class="form-label">{{ dimension.label }}</span
-                    ><input
-                      type="number"
-                      step="any"
-                      class="form-input"
-                      [formField]="editorForm.custom[dimension.key]"
-                  /></label>
+                @for (dimension of envelopeMeasurements; track dimension.key) {
+                  @if (
+                    model().envelope.size === 'custom' ||
+                    (dimension.key !== 'width' && dimension.key !== 'height')
+                  ) {
+                    <label>
+                      <span class="form-label">{{ dimension.label }} (mm)</span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        class="form-input"
+                        [formField]="editorForm.envelope[dimension.key]"
+                      />
+                    </label>
+                  }
                 }
               </div>
-              <button type="button" class="button" (click)="saveFormat()">Salvar formato</button>
-            } @else {
-              <dl class="format-summary">
-                <div>
-                  <dt>Etiqueta</dt>
-                  <dd>{{ format().width }} × {{ format().height }} mm</dd>
+            </div>
+          </details>
+        } @else {
+          <details class="editor-section" open>
+            <summary>
+              <app-icon name="tag" /><span>Formato da etiqueta</span
+              ><app-icon name="down" class="section-chevron" />
+            </summary>
+            <div class="editor-fields">
+              <label
+                ><span class="form-label">Buscar código Pimaco ou formato</span
+                ><input
+                  type="search"
+                  class="form-input"
+                  [formField]="editorForm.formatSearch"
+                  placeholder="Ex.: 6182, A4360, A5..."
+                  autocomplete="off"
+              /></label>
+              <label
+                ><span class="form-label">Formato</span>
+                <select
+                  class="form-select"
+                  [formField]="editorForm.formatId"
+                  (change)="chooseFormat($event)"
+                >
+                  <option value="custom">Medidas personalizadas</option>
+                  @for (format of formatChoices(); track format.id) {
+                    <option [value]="format.id">{{ format.name }}</option>
+                  }
+                </select>
+              </label>
+              @if (isCustom()) {
+                <label
+                  ><span class="form-label">Nome do formato</span
+                  ><input class="form-input" [formField]="editorForm.custom.name"
+                /></label>
+                <div class="measurements">
+                  @for (dimension of dimensions; track dimension.key) {
+                    <label
+                      ><span class="form-label">{{ dimension.label }}</span
+                      ><input
+                        type="number"
+                        step="any"
+                        class="form-input"
+                        [formField]="editorForm.custom[dimension.key]"
+                    /></label>
+                  }
                 </div>
-                <div>
-                  <dt>Grade</dt>
-                  <dd>{{ format().columns }} colunas × {{ format().rows }} linhas</dd>
-                </div>
-                @if (!paperRequired()) {
+                <button type="button" class="button" (click)="saveFormat()">Salvar formato</button>
+              } @else {
+                <dl class="format-summary">
                   <div>
-                    <dt>Folha</dt>
-                    <dd>{{ format().paperWidth }} × {{ format().paperHeight }} mm</dd>
+                    <dt>Etiqueta</dt>
+                    <dd>{{ format().width }} × {{ format().height }} mm</dd>
+                  </div>
+                  <div>
+                    <dt>Grade</dt>
+                    <dd>{{ format().columns }} colunas × {{ format().rows }} linhas</dd>
+                  </div>
+                  @if (!paperRequired()) {
+                    <div>
+                      <dt>Folha</dt>
+                      <dd>{{ format().paperWidth }} × {{ format().paperHeight }} mm</dd>
+                    </div>
+                  }
+                </dl>
+                @if (paperRequired()) {
+                  <p class="editor-hint">
+                    Informe o tamanho do seu formulário contínuo ou papel especial.
+                  </p>
+                  <div class="measurements">
+                    <label
+                      ><span class="form-label">Largura da folha (mm)</span
+                      ><input
+                        type="number"
+                        step="any"
+                        class="form-input"
+                        [formField]="editorForm.continuousWidth"
+                    /></label>
+                    <label
+                      ><span class="form-label">Altura da folha (mm)</span
+                      ><input
+                        type="number"
+                        step="any"
+                        class="form-input"
+                        [formField]="editorForm.continuousHeight"
+                    /></label>
                   </div>
                 }
-              </dl>
-              @if (paperRequired()) {
-                <p class="editor-hint">
-                  Informe o tamanho do seu formulário contínuo ou papel especial.
-                </p>
-                <div class="measurements">
-                  <label
-                    ><span class="form-label">Largura da folha (mm)</span
-                    ><input
-                      type="number"
-                      step="any"
-                      class="form-input"
-                      [formField]="editorForm.continuousWidth"
-                  /></label>
-                  <label
-                    ><span class="form-label">Altura da folha (mm)</span
-                    ><input
-                      type="number"
-                      step="any"
-                      class="form-input"
-                      [formField]="editorForm.continuousHeight"
-                  /></label>
+                <div class="inline-actions">
+                  <button type="button" class="text-button" (click)="customizeFormat()">
+                    Usar como personalizado
+                  </button>
+                  <a [href]="format().source" target="_blank" rel="noopener noreferrer"
+                    >Tabela oficial</a
+                  >
                 </div>
               }
-              <div class="inline-actions">
-                <button type="button" class="text-button" (click)="customizeFormat()">
-                  Usar como personalizado
-                </button>
-                <a [href]="format().source" target="_blank" rel="noopener noreferrer"
-                  >Tabela oficial</a
-                >
-              </div>
-            }
-          </div>
-        </details>
+            </div>
+          </details>
+        }
         <details class="editor-section" open>
           <summary>
             <app-icon name="filePen" /><span>Conteúdo e modelo</span
@@ -280,31 +341,35 @@
                 ><span class="form-label">Cópias por munícipe</span
                 ><input type="number" class="form-input" [formField]="editorForm.copies"
               /></label>
-              <label
-                ><span class="form-label"
-                  >Posição inicial (1–{{ format().columns * format().rows }})</span
-                ><input type="number" class="form-input" [formField]="editorForm.startAt"
-              /></label>
-              <label
-                ><span class="form-label">Deslocamento horizontal (mm)</span
-                ><input
-                  type="number"
-                  step="0.1"
-                  class="form-input"
-                  [formField]="editorForm.offsetX"
-              /></label>
-              <label
-                ><span class="form-label">Deslocamento vertical (mm)</span
-                ><input
-                  type="number"
-                  step="0.1"
-                  class="form-input"
-                  [formField]="editorForm.offsetY"
-              /></label>
+              @if (model().medium === 'label') {
+                <label
+                  ><span class="form-label"
+                    >Posição inicial (1–{{ format().columns * format().rows }})</span
+                  ><input type="number" class="form-input" [formField]="editorForm.startAt"
+                /></label>
+                <label
+                  ><span class="form-label">Deslocamento horizontal (mm)</span
+                  ><input
+                    type="number"
+                    step="0.1"
+                    class="form-input"
+                    [formField]="editorForm.offsetX"
+                /></label>
+                <label
+                  ><span class="form-label">Deslocamento vertical (mm)</span
+                  ><input
+                    type="number"
+                    step="0.1"
+                    class="form-input"
+                    [formField]="editorForm.offsetY"
+                /></label>
+              }
             </div>
-            <p class="editor-hint">
-              A posição inicial conta da esquerda para a direita e continua nas folhas seguintes.
-            </p>
+            @if (model().medium === 'label') {
+              <p class="editor-hint">
+                A posição inicial conta da esquerda para a direita e continua nas folhas seguintes.
+              </p>
+            }
             <label class="checkbox-label"
               ><input type="checkbox" [formField]="editorForm.guides" />Incluir contornos para
               conferir o alinhamento</label
@@ -315,7 +380,7 @@
       <div class="preview-column layout-stack">
         <section class="preview-panel layout-stack" aria-labelledby="label-preview-title">
           <div class="preview-heading">
-            <h2 id="label-preview-title">Prévia das etiquetas</h2>
+            <h2 id="label-preview-title">Prévia de impressão</h2>
             <button
               type="button"
               class="button button--primary"
@@ -325,10 +390,14 @@
               <app-icon name="print" />{{ generating() ? 'Gerando PDF...' : 'Gerar prévia em PDF' }}
             </button>
           </div>
+          <app-print-layout-preview [job]="job()" (move)="moveLayout($event)" />
           @if (validationError()) {
             <p class="form-error" role="alert">{{ validationError() }}</p>
           }
           @if (addressProblems().length) {
+            <button type="button" class="button" (click)="excludeIncomplete()">
+              Retirar {{ addressProblems().length }} destinatários com dados incompletos
+            </button>
             <ul class="address-errors" aria-label="Endereços que precisam de ajuste">
               @for (problem of addressProblems(); track problem.id) {
                 <li>
@@ -345,8 +414,17 @@
           }
           @if (preview(); as pdf) {
             <div class="pdf-actions">
-              <span>{{ pdf.labels }} etiquetas · {{ pdf.pages }} folhas</span
-              ><a class="button" [href]="pdf.url" download="etiquetas-municipes.pdf"
+              <span
+                >{{ pdf.labels }} {{ model().medium === 'envelope' ? 'envelopes' : 'etiquetas' }} ·
+                {{ pdf.pages }} páginas</span
+              ><a
+                class="button"
+                [href]="pdf.url"
+                [download]="
+                  model().medium === 'envelope'
+                    ? 'envelopes-municipes.pdf'
+                    : 'etiquetas-municipes.pdf'
+                "
                 ><app-icon name="download" />Baixar PDF</a
               ><button type="button" class="button" (click)="print()">
                 <app-icon name="print" />Imprimir
@@ -356,27 +434,11 @@
               #pdfFrame
               class="pdf-frame"
               [src]="pdf.safeUrl"
-              title="PDF das etiquetas para conferência e impressão"
+              title="PDF para conferência e impressão"
             ></iframe>
             <a [href]="pdf.url" target="_blank" rel="noopener noreferrer"
               >Abrir o mesmo PDF em outra aba</a
             >
-          } @else {
-            <div class="content-preview">
-              <span class="sample-caption">Modelo de conteúdo · primeiro destinatário</span>
-              <div class="sample-label" [style.text-align]="model().template.align">
-                @for (line of exampleLines(); track line.id) {
-                  <p>
-                    @for (part of line.parts; track $index) {
-                      <span [class.sample-bold]="part.bold">{{ part.text }}</span>
-                    }
-                  </p>
-                }
-              </div>
-              <p class="editor-hint">
-                Gere o PDF para conferir todas as etiquetas nas medidas da folha.
-              </p>
-            </div>
           }
           <p class="print-instructions">
             Na impressão, use escala 100% / tamanho real e o papel indicado no formato.
@@ -412,7 +474,7 @@
               </li>
             }
           </ul>
-          @if (recipients().length < preparation().recipients.length) {
+          @if (recipients().length < preparation.state().length) {
             <button
               type="button"
               class="text-button restore-recipients"
@@ -428,7 +490,7 @@
     <section class="preview-panel empty-labels">
       <app-icon name="users" />
       <h2>Selecione os destinatários</h2>
-      <p>Escolha os munícipes na lista para preparar suas etiquetas.</p>
+      <p>Escolha os munícipes na lista para preparar a impressão.</p>
       <a appAuthorizedRoute class="button button--primary" routerLink="/municipes"
         >Selecionar munícipes</a
       >

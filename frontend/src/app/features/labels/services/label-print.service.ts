@@ -26,27 +26,20 @@ export class LabelPrintService {
   async initialize(): Promise<void> {
     this.configuration.set(await this.repository.loadConfiguration());
   }
-  observeRecipients(selection: Signal<string>) {
+  observeRecipients(selection: Signal<readonly string[]>, retry: Signal<number>) {
     return new RemoteReadStore(
       async () => {
-        const ids = [
-          ...new Set(
-            selection()
-              .split(',')
-              .map((id) => id.trim())
-              .filter(Boolean),
-          ),
-        ];
+        const ids = [...new Set(selection())];
         const recipients: LabelRecipient[] = [];
         // A seleção inteira pode ser impressa; cada lote transfere só os campos de impressão.
         for (let offset = 0; offset < ids.length; offset += 200)
           recipients.push(
             ...(await this.citizens.prepareLabelRecipients(ids.slice(offset, offset + 200))),
           );
-        return { recipients, error: '' };
+        return recipients;
       },
-      { recipients: [] as LabelRecipient[], error: '' },
-      selection,
+      [] as LabelRecipient[],
+      () => [selection(), retry()],
     );
   }
   async saveTemplate(template: LabelTemplate, asNew: boolean): Promise<LabelTemplate> {

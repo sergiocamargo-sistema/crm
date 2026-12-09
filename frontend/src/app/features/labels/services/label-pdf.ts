@@ -89,7 +89,7 @@ export async function createLabelPdf(job: LabelJob): Promise<LabelPdf> {
   const invalid = labelJobError(job);
   if (invalid) throw new Error(invalid);
   const pdf = await PDFDocument.create();
-  pdf.setTitle('Etiquetas de munícipes');
+  pdf.setTitle(job.medium === 'envelope' ? 'Envelopes de munícipes' : 'Etiquetas de munícipes');
   pdf.setCreator('Gabinete CRM');
   const fonts = {
     helvetica: [StandardFonts.Helvetica, StandardFonts.HelveticaBold],
@@ -126,14 +126,14 @@ export async function createLabelPdf(job: LabelJob): Promise<LabelPdf> {
     );
     if ((lines.length - 1) * lineHeight + lastHeight > innerHeight)
       throw new Error(
-        `${recipient.name}: o conteúdo não cabe na etiqueta. Reduza a fonte/margem, ajuste os campos ou escolha um formato maior.`,
+        `${recipient.name}: o conteúdo não cabe na área de impressão. Reduza a fonte/margem, ajuste os campos ou escolha um formato maior.`,
       );
     layouts.push(lines);
   }
   const capacity = format.columns * format.rows;
   const count = job.recipients.length * job.copies;
   const sheets = Math.ceil((job.startAt - 1 + count) / capacity);
-  if (sheets > 500)
+  if (job.medium !== 'envelope' && sheets > 500)
     throw new Error('O lote ultrapassa 500 folhas. Reduza cópias ou destinatários.');
   for (let sheet = 0; sheet < sheets; sheet++) {
     const page = pdf.addPage([pt(format.paperWidth), pt(format.paperHeight)]);
