@@ -1,0 +1,182 @@
+<main class="review-page layout-stack">
+  <header class="review-heading">
+    <a
+      class="icon-button"
+      routerLink="/municipes"
+      aria-label="Voltar para Munícipes"
+      title="Voltar para Munícipes"
+    >
+      <app-icon name="back" />
+    </a>
+    <h1 #heading tabindex="-1">Regularizar endereços</h1>
+  </header>
+
+  <section class="panel layout-stack" aria-label="Endereços pendentes">
+    <div class="list-toolbar">
+      <label>
+        <span class="form-label">Buscar pendências</span>
+        <input
+          class="form-input"
+          type="search"
+          #queryInput
+          placeholder="Nome, rua, bairro ou CEP"
+          [value]="state.query()"
+          (input)="state.query.set(queryInput.value)"
+        />
+      </label>
+      @if (pages.response(); as result) {
+        <span class="badge" role="status">{{ result.matchedTotal }} endereços pendentes</span>
+      }
+    </div>
+
+    @if (pages.items().length) {
+      <ul class="address-list">
+        @for (item of pages.items(); track item.id) {
+          <li class="address-row">
+            <div class="address-info">
+              <a class="text-button" [routerLink]="['/municipes', item.citizenId]">{{
+                item.citizenName
+              }}</a>
+              <p class="address-label">
+                {{ item.index === 0 ? 'Endereço principal' : 'Endereço ' + (item.index + 1) }}
+              </p>
+              <p>{{ formatAddress(item.address) || 'Endereço sem dados cadastrados' }}</p>
+              <p class="missing">Pendências · {{ missingLabel(item) }}</p>
+            </div>
+            <button
+              #editTrigger
+              type="button"
+              class="button"
+              [attr.aria-label]="'Corrigir endereço de ' + item.citizenName"
+              (click)="open(item, editTrigger)"
+            >
+              Corrigir
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (pages.response()) {
+      <p>
+        {{
+          state.query().trim()
+            ? 'Nenhuma pendência corresponde à busca.'
+            : 'Nenhum endereço pendente.'
+        }}
+      </p>
+    }
+
+    <app-page-loader
+      [loading]="pages.loading()"
+      [loadingMore]="pages.loadingMore()"
+      [hasMore]="pages.hasMore()"
+      [error]="pages.error() || pages.moreError()"
+      [loadedCount]="pages.items().length"
+      (loadMore)="pages.loadMore()"
+      (retry)="pages.retry()"
+    />
+  </section>
+
+  <app-management-dialog
+    #dialog
+    dialogId="citizen-address-review"
+    heading="Corrigir endereço"
+    initialFocus="#address-review-postalCode"
+    [busy]="state.saving()"
+    [fallbackFocus]="heading"
+    (closed)="close()"
+  >
+    @if (editing(); as item) {
+      <form (submit)="save($event)" novalidate>
+        <div class="dialog__body editor-body">
+          <p class="editor-person">
+            {{ item.citizenName }} ·
+            {{ item.index === 0 ? 'Endereço principal' : 'Endereço ' + (item.index + 1) }}
+          </p>
+          <fieldset [disabled]="state.saving()" (input)="review.clearSuggestions()">
+            <app-postal-address-fields
+              [fields]="fields"
+              inputIdPrefix="address-review"
+              [attempted]="attempted()"
+              [busy]="state.saving()"
+              [lookupEnabled]="false"
+            />
+          </fieldset>
+          <section class="suggestion-panel layout-stack" aria-label="Sugestões de endereço">
+            <div class="suggestion-actions">
+              <button
+                type="button"
+                class="button"
+                [disabled]="state.saving() || state.lookupPending()"
+                (click)="review.suggest(draft(), 'street')"
+              >
+                Buscar CEP pelo logradouro
+              </button>
+              <button
+                type="button"
+                class="button"
+                [disabled]="state.saving() || state.lookupPending() || !hasPostalCode()"
+                (click)="review.suggest(draft(), 'cep')"
+              >
+                Consultar CEP informado
+              </button>
+            </div>
+            @if (state.lookupPending()) {
+              <app-loading-spinner label="Buscando sugestões no ViaCEP..." />
+            }
+            @if (state.lookupMessage()) {
+              <p class="form-hint" role="status">{{ state.lookupMessage() }}</p>
+            }
+            @if (state.suggestions().length) {
+              <ul class="suggestions">
+                @for (suggestion of state.suggestions(); track $index) {
+                  <li>
+                    <div>
+                      <strong>{{ suggestion.postalCode }}</strong>
+                      <p>{{ formatAddress(suggestion) }}</p>
+                      @if (suggestion.section) {
+                        <p class="form-hint">Trecho · {{ suggestion.section }}</p>
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="state.saving()"
+                      [attr.aria-label]="
+                        'Usar sugestão ' + suggestion.postalCode + ' ' + suggestion.section
+                      "
+                      (click)="useSuggestion(suggestion)"
+                    >
+                      Usar sugestão
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+          @if (state.saveError()) {
+            <p class="form-error" role="alert">{{ state.saveError() }}</p>
+          }
+        </div>
+        <footer class="dialog__footer">
+          <button type="button" class="button" [disabled]="state.saving()" (click)="dialog.close()">
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="button button--primary"
+            [disabled]="state.saving() || !changed()"
+          >
+            {{ state.saving() ? 'Salvando...' : 'Salvar endereço' }}
+          </button>
+        </footer>
+      </form>
+    }
+  </app-management-dialog>
+  <app-toast
+    [message]="notice()"
+    [messageId]="noticeId()"
+    tone="success"
+    [returnFocus]="heading"
+    (dismissed)="notice.set('')"
+  />
+</main>

@@ -1,3 +1,4 @@
+import type { CitizenAddressReviewItem } from './citizen-address-review';
 import type { RecordHistoryOperations } from './record-history';
 import type { CitizenDetailOperations } from './citizen-operations';
 import type { AutomationOperations } from './automation-operations';
@@ -57,6 +58,10 @@ export interface BackendApi
     page: PageRequest,
     selectedIdBatches: readonly (readonly string[])[],
   ): Promise<CitizenListPage>;
+  loadCitizenAddressReview(
+    query: string,
+    page: PageRequest,
+  ): Promise<CursorPage<CitizenAddressReviewItem>>;
   loadCitizenListIds(query: CitizenListQuery, page: PageRequest): Promise<CursorPage<string>>;
   loadRequestListPage(query: RequestListQuery, page: PageRequest): Promise<RequestListPage>;
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };

@@ -13,6 +13,14 @@
       <span class="badge">{{ listState.total() }}</span>
     }
     <div class="page-actions">
+      <a
+        appAuthorizedRoute
+        class="icon-button"
+        routerLink="/municipes/enderecos"
+        aria-label="Regularizar endereços dos munícipes"
+        title="Regularizar endereços"
+        ><app-icon name="location"
+      /></a>
       <button
         appAuthorizedRoute="/etiquetas"
         #printTrigger

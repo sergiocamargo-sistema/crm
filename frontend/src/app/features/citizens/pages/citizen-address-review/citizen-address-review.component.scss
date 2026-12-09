@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+.review-page {
+  max-width: var(--layout-width);
+  margin-inline: auto;
+  padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-8)) var(--space-12);
+}
+
+.review-heading,
+.list-toolbar,
+.suggestion-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+h1 {
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.panel {
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.list-toolbar {
+  align-items: end;
+  justify-content: space-between;
+}
+
+.list-toolbar label {
+  display: grid;
+  gap: var(--space-1);
+  flex: 0 1 30rem;
+}
+
+.address-list,
+.suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.address-row,
+.suggestions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding-block: var(--space-3);
+}
+
+.address-info {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.address-label,
+.missing {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.editor-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.editor-body fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.editor-person {
+  font-weight: var(--font-weight-semibold);
+}
+
+.suggestion-panel {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}

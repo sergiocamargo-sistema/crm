@@ -99,6 +99,14 @@ const workspaceRoutes: Routes = [
       ),
   },
   {
+    path: 'municipes/enderecos',
+    title: 'Regularizar endereços · Gabinete Sérgio Camargo',
+    loadComponent: () =>
+      import('./features/citizens/pages/citizen-address-review/citizen-address-review.component').then(
+        (module) => module.CitizenAddressReviewComponent,
+      ),
+  },
+  {
     path: 'municipes/novo',
     title: 'Adicionar munícipe · Gabinete Sérgio Camargo',
     canDeactivate: [canLeaveCitizenEditor],

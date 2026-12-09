@@ -76,6 +76,7 @@ export function inverseValue(current: unknown, before: unknown, after: unknown):
 
 const editOperations = new Set<string>([
   'updateCitizen',
+  'correctCitizenAddress',
   'saveObservations',
   'saveCabinetRating',
   'addCategory',
@@ -96,6 +97,7 @@ export function isRecordEdit(event: StoredHistoryEvent): boolean {
 
 const summaries: Partial<Record<BackendOperation, string>> = {
   updateCitizen: 'Dados do munícipe editados',
+  correctCitizenAddress: 'Endereço do munícipe corrigido',
   saveObservations: 'Observações editadas',
   saveCabinetRating: 'Avaliação do gabinete editada',
   addCategory: 'Categorias editadas',

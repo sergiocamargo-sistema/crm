@@ -227,6 +227,7 @@ function auditResourceIds(invocation: ApiInvocation): readonly string[] {
     'loadDetail',
     'loadCitizenForEdit',
     'updateCitizen',
+    'correctCitizenAddress',
     'loadCitizenTimeline',
     'saveObservations',
     'saveCabinetRating',

@@ -3,7 +3,13 @@ import type { AsyncRepository, BackendApi } from '../../../domain/contracts/back
 import type { CitizenDetailOperations } from '../../../domain/contracts/citizen-operations';
 export type CitizenDetailRepository = AsyncRepository<
   CitizenDetailOperations &
-    Pick<BackendApi, 'loadCitizenListPage' | 'loadCitizenListIds' | 'loadRequestListPage'>
+    Pick<
+      BackendApi,
+      | 'loadCitizenListPage'
+      | 'loadCitizenListIds'
+      | 'loadRequestListPage'
+      | 'loadCitizenAddressReview'
+    >
 >;
 export const CITIZEN_DETAIL_REPOSITORY = new InjectionToken<CitizenDetailRepository>(
   'CitizenDetailRepository',

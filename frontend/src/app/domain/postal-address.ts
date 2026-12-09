@@ -47,3 +47,19 @@ export function formatPostalAddress(address: PostalAddress | null | undefined): 
     .filter(Boolean)
     .join(' · ');
 }
+
+export function splitAddressLine({ street, number }: { street: string; number?: string }): {
+  street: string;
+  number: string;
+} {
+  if (number !== undefined) {
+    if (street === number) return { street: '', number };
+    const suffix = `, ${number}`;
+    return {
+      street: number && street.endsWith(suffix) ? street.slice(0, -suffix.length) : street,
+      number,
+    };
+  }
+  const match = /^(.*),\s*(\d[\da-z/-]*|s\/n)$/iu.exec(street);
+  return match ? { street: match[1], number: match[2] } : { street, number: '' };
+}

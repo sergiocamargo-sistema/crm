@@ -94,6 +94,10 @@ export class Dispatcher {
       const result = await this.pages.citizens(context, ...args);
       return { result: await this.files.hydrate(result), revision: result.revision };
     }
+    if (operation === 'loadCitizenAddressReview') {
+      const result = await this.pages.citizenAddressReview(context, ...args);
+      return { result, revision: result.revision };
+    }
     if (operation === 'loadCitizenListIds') {
       const result = await this.pages.citizenIds(context, ...args);
       return { result, revision: result.revision };

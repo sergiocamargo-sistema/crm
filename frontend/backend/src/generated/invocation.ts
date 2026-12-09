@@ -4,6 +4,7 @@ import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../..
 import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand } from '../../../src/app/features/citizens/models/citizen-registration';
 import type { LabelRecipient, LabelConfiguration, LabelFormat, LabelTemplate } from '../../../src/app/features/labels/models/label-print';
 import type { TaskStatus } from '../../../src/app/core/models/task';
+import type { CitizenAddressCorrection, CitizenAddressReviewItem } from '../../../src/app/domain/contracts/citizen-address-review';
 import type { CabinetRating } from '../../../src/app/core/models/cabinet-rating';
 import type { TaskLabel, TaskLabelDraft, TaskLabelManagementResult } from '../../../src/app/core/models/task-label';
 import type { KanbanWorkspace, TaskDraft, TaskCollaboration, KanbanMoveTarget } from '../../../src/app/features/kanban/models/kanban';
@@ -29,6 +30,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'createCitizen'; readonly requestId: string; readonly args: [command: CitizenRegistrationCommand] }
   | { readonly operation: 'loadCitizenForEdit'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'updateCitizen'; readonly requestId: string; readonly args: [id: string, command: CitizenUpdateCommand] }
+  | { readonly operation: 'correctCitizenAddress'; readonly requestId: string; readonly args: [id: string, correction: CitizenAddressCorrection] }
   | { readonly operation: 'listTaskLabels'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadTaskLabelManagement'; readonly requestId: string; readonly args: [query: string] }
   | { readonly operation: 'saveTaskLabel'; readonly requestId: string; readonly args: [id: string | null, draft: TaskLabelDraft] }
@@ -109,6 +111,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'searchCitizens'; readonly requestId: string; readonly args: [query: string, limit: number] }
   | { readonly operation: 'searchCitizenPage'; readonly requestId: string; readonly args: [query: string, page: PageRequest, excludedIds: readonly string[]] }
   | { readonly operation: 'loadCitizenListPage'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest, selectedIdBatches: readonly (readonly string[])[]] }
+  | { readonly operation: 'loadCitizenAddressReview'; readonly requestId: string; readonly args: [query: string, page: PageRequest] }
   | { readonly operation: 'loadCitizenListIds'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest] }
   | { readonly operation: 'loadRequestListPage'; readonly requestId: string; readonly args: [query: RequestListQuery, page: PageRequest] }
   | { readonly operation: 'loadWorkspaceVersion'; readonly requestId: string; readonly args: [] }

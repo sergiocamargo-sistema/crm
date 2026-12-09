@@ -1,3 +1,8 @@
+import type { CitizenAddressReviewItem } from '../../../src/app/domain/contracts/citizen-address-review';
+import {
+  addressReviewSearchKey,
+  pendingCitizenAddresses,
+} from '../../../src/app/domain/citizen-address-review';
 import { createHash } from 'node:crypto';
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type {
@@ -71,6 +76,47 @@ export class PagedQueries {
         .filter((item) => selected.has(item.id))
         .map((item) => item.id),
     };
+  }
+
+  async citizenAddressReview(
+    context: RequestContext,
+    query: string,
+    page: PageRequest,
+  ): Promise<CursorPage<CitizenAddressReviewItem>> {
+    this.validatePage(page);
+    const terms = addressReviewSearchKey(query).split(/\s+/u).filter(Boolean);
+    const data = await this.cached(
+      this.queryKey(context, 'citizen-address-review-source', ''),
+      async () => {
+        const snapshot = await this.workspaces.load((records) => records.groups('crm.citizens'));
+        return {
+          value: pendingCitizenAddresses(snapshot.state.crm.citizens),
+          version: { epoch: snapshot.epoch, revision: snapshot.revision },
+        };
+      },
+    );
+    const results = terms.length
+      ? data.value.filter(({ citizenName, address }) => {
+          const text = addressReviewSearchKey(
+            [
+              citizenName,
+              address.street,
+              address.neighborhood,
+              address.city,
+              address.state,
+              address.postalCode,
+            ].join(' '),
+          );
+          return terms.every((term) => text.includes(term));
+        })
+      : data.value;
+    return this.page(
+      results,
+      page,
+      data.version,
+      this.queryKey(context, 'citizen-address-review', terms),
+      (item) => item.id,
+    );
   }
 
   async citizenIds(

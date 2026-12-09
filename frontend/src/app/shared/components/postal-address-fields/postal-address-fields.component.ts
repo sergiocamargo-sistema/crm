@@ -30,12 +30,14 @@ export class PostalAddressFieldsComponent {
   readonly inputIdPrefix = input.required<string>();
   readonly attempted = input(false);
   readonly busy = input(false);
+  readonly lookupEnabled = input(true);
   private readonly edits = { street: 0, neighborhood: 0, city: 0, state: 0 };
   private readonly lookup = inject(PostalCodeLookupService);
   protected readonly lookupState = this.lookup.state.snapshot;
   protected readonly canLookup = computed(() => {
     const field = this.fields().postalCode();
     return (
+      this.lookupEnabled() &&
       !!postalCodeDigits(field.value()) &&
       !field.disabled() &&
       !field.readonly() &&
@@ -67,7 +69,13 @@ export class PostalAddressFieldsComponent {
 
   protected async lookupAddress(value = this.fields().postalCode().value()): Promise<void> {
     const fields = this.fields();
-    if (this.busy() || fields.postalCode().disabled() || fields.postalCode().readonly()) return;
+    if (
+      !this.lookupEnabled() ||
+      this.busy() ||
+      fields.postalCode().disabled() ||
+      fields.postalCode().readonly()
+    )
+      return;
     const before = Object.fromEntries(autofillFields.map((key) => [key, fields[key]().value()]));
     const edits = { ...this.edits };
     const result = await this.lookup.lookup(value, fields);

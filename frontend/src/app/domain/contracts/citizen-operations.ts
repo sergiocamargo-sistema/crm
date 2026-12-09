@@ -16,6 +16,7 @@ import type {
 } from '../../features/citizens/models/citizen-registration';
 import type { LabelRecipient } from '../../features/labels/models/label-print';
 import type { TaskStatus } from '../../core/models/task';
+import type { CitizenAddressCorrection } from './citizen-address-review';
 import type { CabinetRating } from '../../core/models/cabinet-rating';
 import type {
   TaskLabel,
@@ -60,6 +61,7 @@ export interface CitizenDetailOperations {
   createCitizen(command: CitizenRegistrationCommand): Promise<CitizenRegistrationResult>;
   loadCitizenForEdit(id: string): Promise<CitizenEditingData | null>;
   updateCitizen(id: string, command: CitizenUpdateCommand): Promise<CitizenRegistrationResult>;
+  correctCitizenAddress(id: string, correction: CitizenAddressCorrection): void;
   listTaskLabels(): readonly TaskLabel[];
   loadTaskLabelManagement(query: string): Promise<TaskLabelManagementResult>;
   saveTaskLabel(id: string | null, draft: TaskLabelDraft): Promise<TaskLabel>;

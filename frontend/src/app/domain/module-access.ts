@@ -75,7 +75,10 @@ export function routePermissions(path: string): readonly AccessPermission[] | nu
         : null;
     case 'municipes':
       if (parts.length === 1 || parts.length === 2)
-        return read('citizens.access', ...(parts[1] === 'novo' ? ['records.write' as const] : []));
+        return read(
+          'citizens.access',
+          ...(['novo', 'enderecos'].includes(parts[1]) ? ['records.write' as const] : []),
+        );
       return parts.length === 3 && parts[2] === 'editar'
         ? read('citizens.access', 'records.write')
         : null;

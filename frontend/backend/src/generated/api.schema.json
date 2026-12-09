@@ -119,6 +119,39 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "correctCitizenAddress"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/CitizenAddressCorrection",
+                  "title": "correction"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "listTaskLabels"
             },
             "requestId": {
@@ -2404,6 +2437,39 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadCitizenAddressReview"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "query"
+                },
+                {
+                  "$ref": "#/definitions/PageRequest",
+                  "title": "page"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadCitizenListIds"
             },
             "requestId": {
@@ -3182,6 +3248,67 @@
       },
       "additionalProperties": false
     },
+    "CitizenAddressCorrection": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "number"
+        },
+        "expected": {
+          "$ref": "#/definitions/PostalAddress"
+        },
+        "address": {
+          "$ref": "#/definitions/PostalAddress"
+        }
+      },
+      "required": [
+        "index",
+        "expected",
+        "address"
+      ],
+      "additionalProperties": false
+    },
+    "PostalAddress": {
+      "type": "object",
+      "properties": {
+        "street": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "complement": {
+          "type": "string"
+        },
+        "neighborhood": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "street",
+        "number",
+        "complement",
+        "neighborhood",
+        "city",
+        "state",
+        "postalCode",
+        "reference"
+      ],
+      "additionalProperties": false,
+      "description": "Endereço informado explicitamente; não implica vínculo ao endereço de uma pessoa."
+    },
     "TaskLabelDraft": {
       "$ref": "#/definitions/Omit%3CTaskLabel%2C%22id%22%3E"
     },
@@ -3625,47 +3752,6 @@
         "status"
       ],
       "additionalProperties": false
-    },
-    "PostalAddress": {
-      "type": "object",
-      "properties": {
-        "street": {
-          "type": "string"
-        },
-        "number": {
-          "type": "string"
-        },
-        "complement": {
-          "type": "string"
-        },
-        "neighborhood": {
-          "type": "string"
-        },
-        "city": {
-          "type": "string"
-        },
-        "state": {
-          "type": "string"
-        },
-        "postalCode": {
-          "type": "string"
-        },
-        "reference": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "street",
-        "number",
-        "complement",
-        "neighborhood",
-        "city",
-        "state",
-        "postalCode",
-        "reference"
-      ],
-      "additionalProperties": false,
-      "description": "Endereço informado explicitamente; não implica vínculo ao endereço de uma pessoa."
     },
     "NewCitizenRequest": {
       "type": "object",

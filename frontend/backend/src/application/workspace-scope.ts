@@ -376,6 +376,10 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return async (records) => {
         await records.one('config', 'registrationConfiguration');
       };
+    case 'correctCitizenAddress':
+      return async (records) => {
+        await records.one(citizens, args[0]);
+      };
     case 'loadCitizenForEdit':
       return (records) => loadCitizenForEdit(records, args[0]);
     case 'loadDetail':

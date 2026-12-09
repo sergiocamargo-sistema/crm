@@ -1,3 +1,5 @@
+import type { CitizenAddressCorrection } from './contracts/citizen-address-review';
+import { citizenAddressEntries, editableCitizenAddress } from './citizen-address-review';
 import { formatPostalAddress, normalizePostalAddress } from './postal-address';
 import { CITIZEN_GENDERS, CITIZEN_DOCUMENT_TYPES } from './registration-catalog';
 import {
@@ -229,6 +231,43 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   updateCitizen(id: string, command: CitizenUpdateCommand) {
     return this.registration.update(id, command, this.listCategories());
+  }
+
+  correctCitizenAddress(id: string, correction: CitizenAddressCorrection): void {
+    const citizen = this.citizens().find((person) => person.id === id);
+    if (!citizen) throw new Error('Munícipe não encontrado.');
+    const entries = citizenAddressEntries(citizen);
+    const current = entries[correction.index];
+    const expected = correction.expected;
+    if (
+      !current ||
+      Object.entries(editableCitizenAddress(current)).some(
+        ([key, value]) => value !== expected[key as keyof typeof expected],
+      )
+    )
+      throw new Error('O endereço foi alterado. Feche a edição e abra a versão atualizada.');
+    const next = normalizePostalAddress(correction.address);
+    if (!next) throw new Error('Preencha pelo menos um campo do endereço.');
+    const previous = editableCitizenAddress(current);
+    if (
+      Object.entries(next).every(([key, value]) => value === previous[key as keyof typeof previous])
+    )
+      return;
+    const updated = { ...next, street: [next.street, next.number].filter(Boolean).join(', ') };
+    const addresses = entries.map((entry, index) => (index === correction.index ? updated : entry));
+    this.registry.citizens.update((people) =>
+      people.map((person) =>
+        person.id !== id
+          ? person
+          : {
+              ...person,
+              addresses,
+              ...(correction.index === 0
+                ? { address: updated, neighborhood: updated.neighborhood }
+                : {}),
+            },
+      ),
+    );
   }
 
   loadRequestList(query: RequestListQuery): RequestListResult {

@@ -23,16 +23,18 @@
       @if (lookupState().loading) {
         <app-loading-spinner label="Buscando endereço pelo CEP..." />
       }
-      <button
-        type="button"
-        class="icon-button"
-        aria-label="Buscar endereço pelo CEP"
-        title="Buscar endereço pelo CEP"
-        [disabled]="!canLookup()"
-        (click)="lookupAddress()"
-      >
-        <app-icon name="search" />
-      </button>
+      @if (lookupEnabled()) {
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Buscar endereço pelo CEP"
+          title="Buscar endereço pelo CEP"
+          [disabled]="!canLookup()"
+          (click)="lookupAddress()"
+        >
+          <app-icon name="search" />
+        </button>
+      }
     </div>
     <span
       class="form-hint"
