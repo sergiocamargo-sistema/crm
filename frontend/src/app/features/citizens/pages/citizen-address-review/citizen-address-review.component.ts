@@ -28,7 +28,7 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
 import type { PostalStreetSuggestion } from '../../../../shared/repositories/postal-code.repository';
 import { CitizenAddressReviewService } from '../../services/citizen-address-review.service';
 
-const defaultSearchPlace = { city: 'São José dos Campos', state: 'SP' };
+const defaultCepSearch = { city: 'São José dos Campos', state: 'SP' };
 
 const fieldLabels: Record<AddressReviewField, string> = {
   street: 'Logradouro',
@@ -61,8 +61,9 @@ export class CitizenAddressReviewComponent {
   protected readonly editing = signal<CitizenAddressReviewItem | null>(null);
   protected readonly attempted = signal(false);
   protected readonly cepSearchOpen = signal(false);
-  protected readonly searchPlace = signal({ ...defaultSearchPlace });
-  protected readonly searchFields = form(this.searchPlace, (fields) => {
+  protected readonly searchCriteria = signal({ ...defaultCepSearch, street: '' });
+  protected readonly searchFields = form(this.searchCriteria, (fields) => {
+    maxLength(fields.street, 300);
     maxLength(fields.city, 300);
     maxLength(fields.state, 2);
   });
@@ -95,7 +96,7 @@ export class CitizenAddressReviewComponent {
   protected readonly hasPostalCode = computed(() => !!postalCodeDigits(this.draft().postalCode));
   protected readonly dialog = viewChild.required(ManagementDialogComponent);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
-  private readonly searchCity = viewChild<ElementRef<HTMLInputElement>>('searchCity');
+  private readonly searchStreet = viewChild<ElementRef<HTMLInputElement>>('searchStreet');
   private readonly injector = inject(Injector);
 
   constructor() {
@@ -124,7 +125,7 @@ export class CitizenAddressReviewComponent {
     this.state.saveError.set('');
     this.attempted.set(false);
     this.cepSearchOpen.set(false);
-    this.searchFields().reset({ ...defaultSearchPlace });
+    this.searchFields().reset({ ...defaultCepSearch, street: item.address.street });
     this.editing.set(item);
     this.fields().reset({ ...item.address });
     this.dialog().open(trigger);
@@ -144,7 +145,7 @@ export class CitizenAddressReviewComponent {
     }
     this.cepSearchOpen.set(true);
     this.searchCep();
-    afterNextRender(() => this.searchCity()?.nativeElement.focus({ preventScroll: true }), {
+    afterNextRender(() => this.searchStreet()?.nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });
   }
@@ -152,7 +153,7 @@ export class CitizenAddressReviewComponent {
   protected searchCep(event?: Event): void {
     event?.preventDefault();
     if (this.state.saving() || this.state.lookupPending()) return;
-    void this.review.suggest({ ...this.draft(), ...this.searchPlace() }, 'street');
+    void this.review.suggest({ ...this.draft(), ...this.searchCriteria() }, 'street');
   }
 
   protected useSuggestion(suggestion: PostalStreetSuggestion): void {

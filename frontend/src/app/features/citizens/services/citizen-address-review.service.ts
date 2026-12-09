@@ -1,36 +1,12 @@
 import { DestroyRef, inject, Service } from '@angular/core';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
-import { addressReviewSearchKey } from '../../../domain/citizen-address-review';
 import type { CitizenAddressReviewItem } from '../../../domain/contracts/citizen-address-review';
 import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import { postalCodeDigits } from '../../../domain/postal-address';
 import { POSTAL_CODE_REPOSITORY } from '../../../shared/repositories/postal-code.repository';
 import { CITIZEN_DETAIL_REPOSITORY } from '../repositories/citizen-detail-repository';
 import { CitizenAddressReviewStore } from '../stores/citizen-address-review.store';
-
-const addressKey = (value: string): string =>
-  addressReviewSearchKey(value)
-    .replace(/[^a-z0-9]+/gu, ' ')
-    .trim()
-    .replace(/^av /u, 'avenida ')
-    .replace(/^r /u, 'rua ')
-    .replace(/^jd /u, 'jardim ')
-    .replace(/^vl /u, 'vila ')
-    .replace(/^pq /u, 'parque ')
-    .replace(/^res /u, 'residencial ');
-
-const streetType = /^(?:rua|avenida|alameda|travessa|estrada|praca|rodovia|viela|largo) /u;
-const matchesStreet = (value: string, expected: string): boolean => {
-  if (!expected) return true;
-  const found = addressKey(value);
-  return (
-    found === expected || (!streetType.test(expected) && found.replace(streetType, '') === expected)
-  );
-};
-
-const cityName = (value: string): string =>
-  addressKey(value) === 'sjc' ? 'São José dos Campos' : value.trim();
 
 @Service()
 export class CitizenAddressReviewService {
@@ -64,7 +40,8 @@ export class CitizenAddressReviewService {
   async suggest(address: PostalAddress, mode: 'street' | 'cep'): Promise<void> {
     this.clearSuggestions();
     const state = address.state.trim().toUpperCase();
-    const city = cityName(address.city);
+    const city =
+      address.city.trim().toLowerCase() === 'sjc' ? 'São José dos Campos' : address.city.trim();
     const street = address.street
       .trim()
       .replace(/^(?:r\.|av\.)\s*/iu, (prefix) =>
@@ -78,7 +55,7 @@ export class CitizenAddressReviewService {
         mode === 'cep'
           ? 'Informe um CEP com oito dígitos.'
           : street.length < 3
-            ? 'Preencha o logradouro no endereço para buscar o CEP.'
+            ? 'Informe pelo menos três caracteres do logradouro para pesquisar.'
             : 'Informe a cidade e a sigla da UF para pesquisar.',
       );
       return;
@@ -96,22 +73,8 @@ export class CitizenAddressReviewService {
             ? [{ section: '', ...byCep }]
             : [];
       if (this.lookup !== controller) return;
-      const neighborhood = addressKey(address.neighborhood);
-      const streetKey = addressKey(street);
-      const accepted = results.filter(
-        (result) =>
-          (!neighborhood || addressKey(result.neighborhood) === neighborhood) &&
-          matchesStreet(result.street, streetKey) &&
-          (!city || addressKey(result.city) === addressKey(city)) &&
-          (!state || result.state === state),
-      );
-      this.state.suggestions.set(accepted);
-      if (!accepted.length)
-        this.state.lookupMessage.set(
-          results.length
-            ? 'A consulta retornou endereços diferentes dos campos informados. Confira o endereço ou corrija manualmente.'
-            : 'Nenhuma sugestão encontrada. Confira os campos ou corrija manualmente.',
-        );
+      this.state.suggestions.set(results);
+      if (!results.length) this.state.lookupMessage.set('Nenhum endereço encontrado no ViaCEP.');
     } catch {
       if (this.lookup === controller)
         this.state.lookupMessage.set(
