@@ -159,7 +159,7 @@ export class PagedQueries {
           };
         },
       );
-      const engine = createCrmEngine(structuredClone(source.value), workspaceTeam(context, []));
+      const engine = createCrmEngine(source.value, workspaceTeam(context, []));
       return { value: engine.loadRequestList(query), version: source.version };
     });
     return {

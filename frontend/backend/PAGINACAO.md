@@ -12,6 +12,10 @@ O cursor contém apenas época, revisão, hash de consulta/ator/permissões/dia 
 
 Filtros, totais, ordenação e buscas são calculados pelo backend. Excluir IDs no seletor ocorre antes da paginação, permitindo continuar mesmo que muitos registros estejam vinculados. A busca global permanece por nome, bairro e telefones; a busca da listagem mantém seus campos próprios. A de solicitações também considera comentários. Nenhum desses fluxos depende de baixar o cadastro completo no navegador.
 
+## Solicitações
+
+A listagem e a busca por texto usam a mesma paginação por cursor de 40 itens. A leitura no servidor projeta os campos de lista, o nome de cada munícipe e os metadados de departamento, com o texto dos comentários carregado quando a consulta precisa dele. O servidor aplica os filtros antes de recortar a página. Ao fechar os filtros após alterá-los, a tela retorna ao início dos resultados e retoma o carregamento automático pelo rodapé.
+
 ## Caches
 
 O navegador usa `QueryPageCache`: somente memória, validade de 30 segundos, até 24 respostas e 2 MiB estimados, incluindo as chaves. A chave inclui operação, critérios, cursor e parâmetros; o escopo inclui ator autenticado, permissões e revisão de `DataConnection`. Requisições iguais em andamento são compartilhadas. Troca de escopo limpa páginas e pendências; uma resposta de geração anterior não é recolocada no cache. Erros não são cacheados. Reabrir uma lista ou busca após a validade renova a primeira página, inclusive URLs temporárias de fotos.

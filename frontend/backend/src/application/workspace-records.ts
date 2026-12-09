@@ -3,6 +3,7 @@ import { recordId, type StateRecord } from './state-records';
 
 export type WorkspaceScope = (records: WorkspaceRecords) => Promise<void>;
 type Filters = NonNullable<DatabaseQuery['filters']>;
+type FindOptions = Pick<DatabaseQuery, 'order' | 'limit' | 'select'>;
 const pageSize = 200;
 
 /** Lê registros existentes sem materializar outras partes do workspace. */
@@ -42,10 +43,7 @@ export class WorkspaceRecords {
     await Promise.all(groups.map((group) => this.group(group)));
   }
 
-  find(
-    filters: Filters,
-    options: Pick<DatabaseQuery, 'order' | 'limit'> = {},
-  ): Promise<readonly StateRecord[]> {
+  find(filters: Filters, options: FindOptions = {}): Promise<readonly StateRecord[]> {
     const key = JSON.stringify([filters, options]);
     let query = this.queries.get(key);
     if (!query) {
@@ -55,24 +53,24 @@ export class WorkspaceRecords {
     return query;
   }
 
-  private async readPages(
-    filters: Filters,
-    options: Pick<DatabaseQuery, 'order' | 'limit'>,
-  ): Promise<readonly StateRecord[]> {
+  private async readPages(filters: Filters, options: FindOptions): Promise<readonly StateRecord[]> {
     if (options.limit !== undefined) {
       const rows = await this.reader.find<StateRecord>('crmRecords', { ...options, filters });
       for (const { id, value } of rows) this.records.set(id, value);
       return rows.map(({ value }) => value);
     }
     const result: StateRecord[] = [];
-    const order: NonNullable<DatabaseQuery['order']> =
-      options.order ?? { field: '__name__', direction: 'ascending' };
+    const order: NonNullable<DatabaseQuery['order']> = options.order ?? {
+      field: '__name__',
+      direction: 'ascending',
+    };
     let startAfterId: string | undefined;
     let startAfterValue: string | number | undefined;
     for (;;) {
       const rows = await this.reader.find<StateRecord>('crmRecords', {
         filters,
         order,
+        select: options.select,
         limit: pageSize,
         startAfterId,
         startAfterValue,
@@ -85,13 +83,15 @@ export class WorkspaceRecords {
       const last = rows.at(-1)!;
       startAfterId = last.id;
       if (order.field !== '__name__') {
-        const value = order.field.split('.').reduce<unknown>(
-          (cursor, key) =>
-            typeof cursor === 'object' && cursor !== null
-              ? (Reflect.get(cursor, key) as unknown)
-              : undefined,
-          last.value,
-        );
+        const value = order.field
+          .split('.')
+          .reduce<unknown>(
+            (cursor, key) =>
+              typeof cursor === 'object' && cursor !== null
+                ? (Reflect.get(cursor, key) as unknown)
+                : undefined,
+            last.value,
+          );
         if (typeof value !== 'number' && typeof value !== 'string')
           throw new Error('O campo de ordenação não pode ser usado como cursor.');
         startAfterValue = value;

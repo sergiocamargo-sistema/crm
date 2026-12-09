@@ -10,7 +10,7 @@
       <app-icon name="back" />
     </a>
     <h1 #pageTitle tabindex="-1">Solicitações</h1>
-    @if (!state.pages.loading() && !state.pages.error()) {
+    @if (state.pages.response()) {
       <span class="badge">{{ state.total() }}</span>
     }
     <div class="page-actions">
@@ -23,7 +23,7 @@
         title="Busca e filtros"
         aria-haspopup="dialog"
         aria-controls="request-list-filters"
-        (click)="filterDialog.showModal()"
+        (click)="openFilters(filterDialog)"
       >
         <app-icon name="filterFunnel" />
         @if (state.activeFilterCount(); as count) {
@@ -64,7 +64,7 @@
     [attr.aria-busy]="state.pages.loading() || state.pages.loadingMore()"
   >
     <p class="results-count" role="status" aria-atomic="true">
-      @if (!state.pages.loading() && !state.pages.error()) {
+      @if (state.pages.response()) {
         {{ state.results().length }} de {{ state.matchedTotal() }} solicitações
       }
     </p>
@@ -122,7 +122,7 @@
           <li class="empty-results"><app-loading-spinner label="Carregando solicitações..." /></li>
         }
       </ul>
-    } @else if (!state.pages.loading() && !state.pages.error()) {
+    } @else if (state.pages.response()) {
       <div class="empty-results">
         <p>
           {{
@@ -137,6 +137,7 @@
       </div>
     }
     <app-page-loader
+      [enabled]="!filtersOpen()"
       [loadingMore]="state.pages.loadingMore()"
       [hasMore]="state.pages.hasMore()"
       [error]="state.pages.error() || state.pages.moreError()"
@@ -152,7 +153,7 @@
   id="request-list-filters"
   class="dialog filter-sidebar"
   aria-labelledby="request-filters-title"
-  (close)="restoreFilterFocus()"
+  (close)="closeFilters()"
 >
   <div class="dialog__header">
     <h2 id="request-filters-title">Buscar e filtrar</h2>

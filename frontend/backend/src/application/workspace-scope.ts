@@ -261,20 +261,39 @@ async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
   ]);
 }
 
+/** Projeção exclusiva de leitura para a listagem e sua busca. */
 async function loadRequestList(records: WorkspaceRecords, searchText: string): Promise<void> {
-  const [entries] = await Promise.all([
-    records.group<RequestEntry>(requests),
-    records.groups(requestExtras, departments, taskLabels),
+  const search = !!searchText.trim();
+  const select = (group: string, fields: readonly string[]) =>
+    records.find([equals('group', group)], {
+      select: ['group', 'key', 'position', 'empty', ...fields.map((field) => `value.${field}`)],
+    });
+  const [, metadata] = await Promise.all([
+    select(requests, [
+      'citizenId',
+      'record.id',
+      'record.title',
+      'record.description',
+      'record.protocol',
+      'record.status',
+      'record.createdAt',
+      'record.department',
+      'record.address',
+      'record.labelIds',
+    ]),
+    records.find([equals('group', requestExtras)]),
+    select(citizens, ['id', 'name']),
+    select(departments, ['id', 'name', 'parentId']),
+    search ? select(taskLabels, ['id', 'name']) : null,
   ]);
-  await Promise.all([
-    loadRequestCitizens(records, entries),
-    searchText.trim()
-      ? forEach(
-          entries.map(({ record }) => record.id),
-          (id) => loadRequestParts(records, id, 'comments'),
-        )
-      : null,
-  ]);
+  if (!search) return;
+  // Comentários legados podem estar na metadata. Os demais estão nas coleções filhas.
+  await forEach(
+    metadata
+      .filter(({ value }) => !!value && (value as Partial<RequestExtras>).comments === undefined)
+      .map(({ key }) => key),
+    (id) => select(requestGroup(id, 'comments'), ['text']),
+  );
 }
 
 async function loadRequestCitizens(

@@ -3,7 +3,7 @@ import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import type { RequestListItem, RequestListPage } from '../models/request-list';
 import { RemoteReadStore } from '../../../core/stores/read-store';
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import {
   departmentOptions,
@@ -20,10 +20,12 @@ export class RequestListService {
   private readonly cache = inject(QueryPageCache);
   readonly labels = inject(TaskLabelCatalogService).store;
   readonly pages = new PagedReadStore<RequestListItem, RequestListPage>(
-    (page) =>
-      this.cache.read(['loadRequestListPage', this.query(), page], () =>
-        this.repository.loadRequestListPage(this.query(), page),
-      ),
+    (page) => {
+      const query = this.query();
+      return this.cache.read(['loadRequestListPage', query, page], () =>
+        this.repository.loadRequestListPage(query, page),
+      );
+    },
     { key: () => this.query(), debounceMs: 200 },
   );
   readonly store = new RequestListStore(
