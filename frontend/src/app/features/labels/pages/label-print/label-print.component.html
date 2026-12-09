@@ -507,95 +507,41 @@
     heading="Campos faltantes na impressão"
   >
     <div class="dialog__body review-body">
-      <div class="review-actions" role="group" aria-label="Listas de revisão">
-        <button
-          type="button"
-          class="button"
-          data-dialog-first
-          [attr.aria-pressed]="reviewTab() === 'current'"
-          [class.button--primary]="reviewTab() === 'current'"
-          (click)="reviewTab.set('current')"
-        >
-          Neste lote ({{ fieldProblems().length }})
-        </button>
-        <button
-          type="button"
-          class="button"
-          [attr.aria-pressed]="reviewTab() === 'saved'"
-          [class.button--primary]="reviewTab() === 'saved'"
-          (click)="reviewTab.set('saved')"
-        >
-          Para corrigir ({{ corrections.contacts().length }})
-        </button>
-      </div>
-      @if (reviewTab() === 'current') {
-        @if (fieldProblems().length) {
-          <p>
-            Marque os contatos incompletos que você quer incluir. Os demais destinatários do lote
-            continuam selecionados.
-          </p>
-          <ul class="review-list">
-            @for (person of fieldProblems(); track person.id) {
-              <li>
-                <app-checkbox-option
-                  [checked]="reviewSelection().has(person.id)"
-                  (checkedChange)="selectForPrint(person.id, $event)"
-                >
-                  <span class="review-person"
-                    ><strong>{{ person.name }}</strong>
-                    <span>Revisar {{ person.fields }}</span>
-                  </span>
-                </app-checkbox-option>
-              </li>
-            }
-          </ul>
-          <div class="review-actions">
-            <button type="button" class="button button--primary" (click)="applyReview(fieldReview)">
-              {{
-                reviewCount()
-                  ? 'Incluir marcados (' + reviewCount() + ')'
-                  : 'Imprimir só os completos'
-              }}
-            </button>
-            <button type="button" class="button" (click)="applyReview(fieldReview, true)">
-              Imprimir todos assim mesmo
-            </button>
-            <button type="button" class="button" (click)="saveCorrections()">
-              Guardar para corrigir
-            </button>
-          </div>
-        } @else {
-          <p>Não há campos faltantes no modelo deste lote.</p>
-        }
+      @if (fieldProblems().length) {
+        <p tabindex="-1" data-dialog-first>
+          Marque os contatos incompletos que você quer incluir. Os demais destinatários do lote
+          continuam selecionados.
+        </p>
+        <ul class="review-list">
+          @for (person of fieldProblems(); track person.id) {
+            <li>
+              <app-checkbox-option
+                [checked]="reviewSelection().has(person.id)"
+                (checkedChange)="selectForPrint(person.id, $event)"
+              >
+                <span class="review-person"
+                  ><strong>{{ person.name }}</strong>
+                  <span>Campos faltantes · {{ person.fields }}</span>
+                </span>
+              </app-checkbox-option>
+            </li>
+          }
+        </ul>
+        <div class="review-actions">
+          <button type="button" class="button button--primary" (click)="applyReview(fieldReview)">
+            {{
+              reviewCount()
+                ? 'Incluir marcados (' + reviewCount() + ')'
+                : 'Imprimir só os completos'
+            }}
+          </button>
+          <button type="button" class="button" (click)="applyReview(fieldReview, true)">
+            Imprimir todos assim mesmo
+          </button>
+        </div>
       } @else {
-        <p>Esta lista fica guardada neste navegador para sua conta.</p>
-        @if (!corrections.contacts().length) {
-          <p>Nenhum contato guardado.</p>
-        } @else {
-          <ul class="review-list">
-            @for (contact of corrections.contacts(); track contact.id) {
-              <li class="saved-contact">
-                <a
-                  appAuthorizedRoute
-                  [routerLink]="['/municipes', contact.id]"
-                  target="_blank"
-                  rel="noopener"
-                  >{{ contact.name }}</a
-                >
-                <button
-                  type="button"
-                  class="icon-button"
-                  [attr.aria-label]="'Retirar ' + contact.name + ' da lista de correções'"
-                  (click)="removeCorrection(contact.id)"
-                >
-                  <app-icon name="close" />
-                </button>
-              </li>
-            }
-          </ul>
-        }
+        <p tabindex="-1" data-dialog-first>Não há campos faltantes no modelo deste lote.</p>
       }
-      <p class="editor-hint" role="status">{{ reviewStatus() }}</p>
     </div>
   </app-management-dialog>
 </div>

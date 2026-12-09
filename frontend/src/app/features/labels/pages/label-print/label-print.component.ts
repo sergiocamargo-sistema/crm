@@ -1,6 +1,5 @@
 import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
 import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
-import { PrintCorrectionListService } from '../../services/print-correction-list.service';
 import { Location } from '@angular/common';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import {
@@ -160,9 +159,6 @@ export class LabelPrintComponent {
   protected readonly isCustom = computed(
     () => this.model().formatId === 'custom' || this.selectedFormat()?.origin === 'custom',
   );
-  protected readonly corrections = inject(PrintCorrectionListService);
-  protected readonly reviewStatus = signal('');
-  protected readonly reviewTab = signal<'current' | 'saved'>('current');
   protected readonly reviewSelection = signal<ReadonlySet<string>>(new Set());
   private readonly acceptedMissingFields = signal<ReadonlyMap<string, string>>(new Map());
   private readonly excluded = signal<ReadonlySet<string>>(new Set());
@@ -407,10 +403,6 @@ export class LabelPrintComponent {
   }
 
   protected openReview(dialog: ManagementDialogComponent, trigger: HTMLElement): void {
-    this.reviewTab.set(
-      this.fieldProblems().length || !this.corrections.contacts().length ? 'current' : 'saved',
-    );
-    this.reviewStatus.set('');
     this.reviewSelection.set(
       new Set(
         this.fieldProblems()
@@ -442,28 +434,6 @@ export class LabelPrintComponent {
     this.excluded.set(excluded);
     this.acceptedMissingFields.set(accepted);
     dialog.close();
-  }
-
-  protected saveCorrections(): void {
-    try {
-      this.corrections.add(this.fieldProblems());
-      this.reviewStatus.set('Contatos guardados na lista Para corrigir.');
-    } catch (error) {
-      this.reviewStatus.set(
-        error instanceof Error ? error.message : 'Não foi possível guardar os contatos.',
-      );
-    }
-  }
-
-  protected removeCorrection(id: string): void {
-    try {
-      this.corrections.remove(id);
-      this.reviewStatus.set('Contato retirado da lista Para corrigir.');
-    } catch (error) {
-      this.reviewStatus.set(
-        error instanceof Error ? error.message : 'Não foi possível retirar o contato.',
-      );
-    }
   }
 
   protected restoreRecipients(): void {

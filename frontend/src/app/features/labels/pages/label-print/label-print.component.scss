@@ -300,8 +300,7 @@ dd {
   font-size: var(--font-size-xs);
 }
 
-.review-actions,
-.saved-contact {
+.review-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -320,9 +319,4 @@ dd {
 
 .review-list li + li {
   border-top: 1px solid var(--color-border);
-}
-
-.saved-contact {
-  justify-content: space-between;
-  padding: var(--space-2);
 }
