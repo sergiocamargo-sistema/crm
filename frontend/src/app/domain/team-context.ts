@@ -1,4 +1,8 @@
-import type { TeamUser } from '../core/models/collaboration';
+import type {
+  RecordMentionTarget,
+  TaskMentionTarget,
+  TeamUser,
+} from '../core/models/collaboration';
 
 /** Tarefas podem ficar sem responsável; IDs informados devem pertencer à equipe. */
 export function validateTaskAssignees(
@@ -18,10 +22,6 @@ export interface TeamContext {
   notifyMentions(
     previousText: string,
     text: string,
-    context: {
-      readonly taskId: string;
-      readonly taskTitle: string;
-      readonly commentId?: string;
-    },
+    context: TaskMentionTarget | RecordMentionTarget,
   ): void;
 }

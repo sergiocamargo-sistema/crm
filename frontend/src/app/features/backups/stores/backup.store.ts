@@ -17,7 +17,6 @@ export class BackupStore {
   readonly progress = signal<LocalBackupProgress | null>(null);
   readonly deviceId = signal<string | null>(null);
   readonly folderName = signal('');
-  readonly prompt = signal<'enroll' | 'update' | null>(null);
   readonly localDevice = computed(
     () => this.management()?.devices.find((d) => d.id === this.deviceId()) ?? null,
   );
@@ -31,7 +30,6 @@ export class BackupStore {
 
   clear(): void {
     this.management.set(null);
-    this.prompt.set(null);
     this.error.set('');
     this.notice.set('');
     this.progress.set(null);

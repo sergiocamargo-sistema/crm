@@ -221,16 +221,41 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     return this.registration.configuration();
   }
 
-  createCitizen(command: CitizenRegistrationCommand) {
-    return this.registration.create(command, this.listCategories());
+  async createCitizen(command: CitizenRegistrationCommand) {
+    const before = this.citizens();
+    const result = await this.registration.create(command, this.listCategories());
+    if (result.kind === 'created' && this.citizens() !== before) {
+      const citizen = this.citizens().find(({ id }) => id === result.id);
+      if (citizen)
+        this.team.notifyMentions('', citizen.observations, {
+          kind: 'citizen',
+          id: citizen.id,
+          title: citizen.name,
+        });
+    }
+    return result;
   }
 
   loadCitizenForEdit(id: string) {
     return this.registration.loadForEdit(id);
   }
 
-  updateCitizen(id: string, command: CitizenUpdateCommand) {
-    return this.registration.update(id, command, this.listCategories());
+  async updateCitizen(id: string, command: CitizenUpdateCommand) {
+    const previous =
+      this.profileEdits()[id]?.observations ??
+      this.citizens().find((person) => person.id === id)?.observations ??
+      '';
+    const result = await this.registration.update(id, command, this.listCategories());
+    if (result.kind === 'updated') {
+      const citizen = this.loadDetail(id);
+      if (citizen)
+        this.team.notifyMentions(previous, citizen.observations, {
+          kind: 'citizen',
+          id,
+          title: citizen.name,
+        });
+    }
+    return result;
   }
 
   correctCitizenAddress(id: string, correction: CitizenAddressCorrection): void {
@@ -490,7 +515,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     this.team.notifyMentions(
       `${existing.title}\n${existing.description}`,
       `${task.title}\n${task.description}`,
-      { taskId: task.id, taskTitle: task.title },
+      { taskId: task.id, taskTitle: task.title, requestId },
     );
     this.advanceAfterCompletion(existing, task);
     return task.id;
@@ -888,6 +913,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       ),
     );
     this.updateRequest(id, (value) => ({ ...value, departmentId, patternId: draft.patternId }));
+    this.team.notifyMentions(
+      `${previous.title}\n${previous.description}`,
+      `${title}\n${description}`,
+      { kind: 'request', id, title },
+    );
     return id;
   }
 
@@ -947,6 +977,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       },
     }));
     this.requests.update((entries) => [{ citizenId, record }, ...entries]);
+    this.team.notifyMentions('', `${record.title}\n${record.description}`, {
+      kind: 'request',
+      id,
+      title: record.title,
+    });
     this.startAutomations({
       kind: 'request-created',
       id,
@@ -1394,7 +1429,17 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         taskId: task.id,
         taskTitle: task.title,
         commentId,
+        requestId,
       });
+    } else {
+      const request = this.requests().find(({ record }) => record.id === requestId)?.record;
+      if (request)
+        this.team.notifyMentions('', comment.text, {
+          kind: 'request',
+          id: requestId,
+          title: request.title,
+          commentId,
+        });
     }
   }
 
@@ -1480,6 +1525,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       ...items,
       [requestId]: [interaction, ...(items[requestId] ?? [])],
     }));
+    this.notifyInteractionMentions(interaction);
     this.startInteractionAutomations(interaction);
   }
 
@@ -1531,6 +1577,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       this.team.notifyMentions('', `${task.title}\n${task.description}`, {
         taskId: task.id,
         taskTitle: task.title,
+        ...(requestId ? { requestId } : {}),
       });
     }
     return tasks;
@@ -1586,7 +1633,14 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     version: number | null,
     draft: TaskTemplateDraft,
   ) {
-    return this.automation.saveTemplate(id, version, draft, this.automationCatalog());
+    const previous = this.automation.snapshot().templates.find((template) => template.id === id);
+    const saved = this.automation.saveTemplate(id, version, draft, this.automationCatalog());
+    this.team.notifyMentions(
+      `${previous?.title ?? ''}\n${previous?.description ?? ''}`,
+      `${saved.title}\n${saved.description}`,
+      { kind: 'template', id: saved.id, title: saved.title },
+    );
+    return saved;
   }
   async deleteAutomationTemplate(id: string, version: number) {
     this.automation.deleteTemplate(id, version);
@@ -1708,11 +1762,17 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   saveObservations(citizenId: string, text: string): void {
     if (text.length > 5000) throw new Error('A observação deve ter até 5.000 caracteres.');
-    if (!this.loadDetail(citizenId)) throw new Error('Munícipe não encontrado.');
+    const citizen = this.loadDetail(citizenId);
+    if (!citizen) throw new Error('Munícipe não encontrado.');
     this.profileEdits.update((edits) => ({
       ...edits,
       [citizenId]: { ...edits[citizenId], observations: text },
     }));
+    this.team.notifyMentions(citizen.observations, text, {
+      kind: 'citizen',
+      id: citizenId,
+      title: citizen.name,
+    });
   }
 
   saveCabinetRating(citizenId: string, rating: CabinetRating | null): void {
@@ -1800,8 +1860,18 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       ...contacts,
       [citizenId]: [interaction, ...(contacts[citizenId] ?? citizen.interactions)],
     }));
+    this.notifyInteractionMentions(interaction);
     this.startInteractionAutomations(interaction);
   }
+
+  private notifyInteractionMentions(interaction: CitizenInteraction): void {
+    this.team.notifyMentions('', `${interaction.title}\n${interaction.description}`, {
+      kind: interaction.conversation ? 'conversation' : 'interaction',
+      id: interaction.id,
+      title: interaction.title,
+    });
+  }
+
   private validateTaskDraft(draft: NewRequestTask): void {
     if (
       !draft.title.trim() ||

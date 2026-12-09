@@ -5,10 +5,9 @@ import { WorkspaceSyncService } from '../../core/services/workspace-sync.service
 import { DataConnection } from '../../core/backend/data-connection';
 import { AuthStore } from '../../core/stores/auth.store';
 import { AppHeaderComponent } from '../app-header/app-header.component';
-import { BackupPromptComponent } from '../../features/backups/components/backup-prompt.component';
 
 @Component({
-  imports: [RouterOutlet, AppHeaderComponent, BackupPromptComponent],
+  imports: [RouterOutlet, AppHeaderComponent],
   selector: 'app-authenticated-shell',
   styleUrl: './authenticated-shell.component.scss',
   templateUrl: './authenticated-shell.component.html',

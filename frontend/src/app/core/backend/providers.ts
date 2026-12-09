@@ -58,9 +58,8 @@ export const BACKEND_PROVIDERS: Provider[] = [
     useFactory: () => {
       const api = inject(ApiClient);
       return {
-        load: () => api.call('loadNotifications'),
-        markRead: (id: string) => api.call('markNotificationRead', id),
-        markAllRead: () => api.call('markAllNotificationsRead'),
+        load: () => api.call('loadNotificationCenter'),
+        markRead: (id: string | null) => api.call('markNotificationCenterRead', id),
       };
     },
   },

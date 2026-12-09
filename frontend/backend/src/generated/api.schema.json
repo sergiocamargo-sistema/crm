@@ -2754,6 +2754,59 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadNotificationCenter"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "markNotificationCenterRead"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "title": "notificationId"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "markNotificationRead"
             },
             "requestId": {
@@ -4307,7 +4360,8 @@
         "labels.print",
         "files.upload",
         "search.sync",
-        "access.manage"
+        "access.manage",
+        "backups.notify"
       ]
     },
     "UserAccessBatchTarget": {

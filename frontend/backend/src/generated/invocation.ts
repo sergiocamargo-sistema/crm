@@ -122,6 +122,8 @@ export type ConcreteInvocation =
   | { readonly operation: 'saveLabelFormat'; readonly requestId: string; readonly args: [format: LabelFormat] }
   | { readonly operation: 'loadReferralBranch'; readonly requestId: string; readonly args: [id: string | null] }
   | { readonly operation: 'loadNotifications'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadNotificationCenter'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'markNotificationCenterRead'; readonly requestId: string; readonly args: [notificationId: string | null] }
   | { readonly operation: 'markNotificationRead'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'markAllNotificationsRead'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadHomeMessage'; readonly requestId: string; readonly args: [] }

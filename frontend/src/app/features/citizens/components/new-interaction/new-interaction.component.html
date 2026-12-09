@@ -59,25 +59,16 @@
           <p class="channel-label" role="status">{{ selectedChannelLabel() }}</p>
         </div>
         <div class="conversation-text-field">
-          <label class="form-label" for="conversation-description">O que foi conversado?</label>
-          <textarea
-            id="conversation-description"
-            appSpeechToText
-            #conversationDictation="speechToText"
-            autofocus
-            rows="6"
-            class="form-input"
-            placeholder="Registre a conversa e os encaminhamentos."
-            [formField]="conversationForm.description"
-            [attr.aria-describedby]="
-              attempted() && conversationForm.description().invalid()
-                ? 'conversation-description-dictation-status conversation-description-error'
-                : 'conversation-description-dictation-status'
-            "
-          ></textarea>
-          <app-dictation-button
-            [target]="conversationDictation"
+          <app-mention-editor
             controlId="conversation-description"
+            label="O que foi conversado?"
+            [rows]="6"
+            [formField]="conversationForm.description"
+            [describedBy]="
+              attempted() && conversationForm.description().invalid()
+                ? 'conversation-description-error'
+                : ''
+            "
           />
           @if (attempted() && conversationForm.description().invalid()) {
             <span class="form-error" id="conversation-description-error"
@@ -171,25 +162,21 @@
             >
           }
         </label>
-        <label class="full-width"
-          ><span class="form-label">Descrição</span
-          ><textarea
-            rows="4"
-            class="form-input"
-            placeholder="Registre o que foi conversado e os encaminhamentos."
+        <div class="full-width">
+          <app-mention-editor
+            controlId="contact-description"
+            label="Descrição"
             [formField]="contactForm.description"
-            [attr.aria-describedby]="
-              attempted() && contactForm.description().invalid()
-                ? 'contact-description-error'
-                : null
+            [describedBy]="
+              attempted() && contactForm.description().invalid() ? 'contact-description-error' : ''
             "
-          ></textarea>
+          />
           @if (attempted() && contactForm.description().invalid()) {
             <span class="form-error" id="contact-description-error"
               >Descreva o contato em até 1.500 caracteres.</span
             >
           }
-        </label>
+        </div>
         @if (failure()) {
           <p class="form-error full-width" role="alert">{{ failure() }}</p>
         }

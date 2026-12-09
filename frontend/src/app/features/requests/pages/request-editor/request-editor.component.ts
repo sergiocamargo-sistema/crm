@@ -1,3 +1,4 @@
+import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { TaskLabelPickerComponent } from '../../../../shared/components/task-label-picker/task-label-picker.component';
 import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
@@ -76,6 +77,7 @@ function editorForm(workspace: RequestWorkspace | null, citizenId = ''): EditorF
 
 @Component({
   imports: [
+    MentionEditorComponent,
     TaskLabelPickerComponent,
     PostalAddressFieldsComponent,
     LoadingSpinnerComponent,

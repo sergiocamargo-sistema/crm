@@ -7,6 +7,7 @@ import type { BackupDevice } from '../../../domain/contracts/local-backup';
 import { CheckboxOptionComponent } from '../../../shared/components/checkbox-option/checkbox-option.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { ManagementDialogComponent } from '../../../shared/components/management-dialog/management-dialog.component';
+import { ToastComponent } from '../../../shared/components/toast/toast.component';
 import { BackupService } from '../services/backup.service';
 import { sameBackupVersion } from '../stores/backup.store';
 
@@ -20,6 +21,7 @@ import { sameBackupVersion } from '../stores/backup.store';
     CheckboxOptionComponent,
     IconComponent,
     ManagementDialogComponent,
+    ToastComponent,
   ],
   templateUrl: './backup-page.component.html',
   styleUrl: './backup-page.component.scss',

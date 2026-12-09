@@ -22,6 +22,7 @@ export const ACCESS_PERMISSIONS = [
   'files.upload',
   'search.sync',
   'access.manage',
+  'backups.notify',
 ] as const;
 export type AccessPermission = (typeof ACCESS_PERMISSIONS)[number];
 export const MAX_USER_ACCESS_BATCH = 100;

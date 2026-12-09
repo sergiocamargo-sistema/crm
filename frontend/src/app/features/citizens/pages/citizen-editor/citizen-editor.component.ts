@@ -1,3 +1,4 @@
+import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
 import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
@@ -30,8 +31,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { CitizenSearchComponent } from '../../../../shared/components/citizen-search/citizen-search.component';
 import { CitizenCategoriesComponent } from '../../../../shared/components/citizen-categories/citizen-categories.component';
-import { DictationButtonComponent } from '../../../../shared/components/dictation-button/dictation-button.component';
-import { SpeechToTextDirective } from '../../../../shared/directives/speech-to-text.directive';
 import { PhotoGalleryComponent } from '../../../../shared/components/photo-gallery/photo-gallery.component';
 import { CabinetRatingComponent } from '../../../../shared/components/cabinet-rating/cabinet-rating.component';
 import {
@@ -46,6 +45,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    MentionEditorComponent,
     PostalAddressFieldsComponent,
     AuthorizedRouteDirective,
     RouterLink,
@@ -53,8 +53,6 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
     IconComponent,
     CitizenSearchComponent,
     CitizenCategoriesComponent,
-    DictationButtonComponent,
-    SpeechToTextDirective,
     PhotoGalleryComponent,
     CabinetRatingComponent,
   ],

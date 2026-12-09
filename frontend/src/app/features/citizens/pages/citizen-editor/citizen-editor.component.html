@@ -289,20 +289,13 @@
         }
       </section>
       <section class="record-panel" aria-labelledby="citizen-notes-title">
-        <div class="record-heading-row">
-          <h2 id="citizen-notes-title">Observações</h2>
-          <app-dictation-button [target]="dictation" controlId="new-citizen-observations" />
-        </div>
-        <label class="sr-only" for="new-citizen-observations">Observações sobre o munícipe</label>
-        <textarea
-          id="new-citizen-observations"
-          class="form-input"
-          rows="6"
-          appSpeechToText
-          #dictation="speechToText"
+        <h2 id="citizen-notes-title">Observações</h2>
+        <app-mention-editor
+          controlId="new-citizen-observations"
+          label="Observações sobre o munícipe"
+          [rows]="6"
           [formField]="fields.observations"
-          aria-describedby="new-citizen-observations-dictation-status"
-        ></textarea>
+        />
       </section>
     </form>
     <section class="record-panel" aria-labelledby="new-citizen-categories-title">

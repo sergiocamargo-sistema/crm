@@ -1,3 +1,4 @@
+import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import {
   afterNextRender,
   Component,
@@ -19,19 +20,11 @@ import {
 } from '@angular/forms/signals';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { CitizenCategoriesComponent } from '../../../../shared/components/citizen-categories/citizen-categories.component';
-import { DictationButtonComponent } from '../../../../shared/components/dictation-button/dictation-button.component';
-import { SpeechToTextDirective } from '../../../../shared/directives/speech-to-text.directive';
 import type { CitizenDetail } from '../../models/citizen-detail';
 import { CitizenDetailService } from '../../services/citizen-detail';
 
 @Component({
-  imports: [
-    IconComponent,
-    FormField,
-    CitizenCategoriesComponent,
-    DictationButtonComponent,
-    SpeechToTextDirective,
-  ],
+  imports: [MentionEditorComponent, IconComponent, FormField, CitizenCategoriesComponent],
   selector: 'app-citizen-notes',
   styleUrl: './citizen-notes.component.scss',
   templateUrl: './citizen-notes.component.html',
@@ -42,7 +35,7 @@ export class CitizenNotesComponent {
   private readonly service = inject(CitizenDetailService);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
-  private readonly dictation = viewChild(SpeechToTextDirective);
+  private readonly mentionEditor = viewChild(MentionEditorComponent);
   protected readonly observationInputId = computed(() => `citizen-observation-${this.citizenId()}`);
   private trigger: HTMLElement | null = null;
   private readonly model = signal({ text: '' });
@@ -59,7 +52,7 @@ export class CitizenNotesComponent {
       this.citizenId();
       afterNextRender(
         () => {
-          this.dictation()?.stop();
+          this.mentionEditor()?.stop();
           this.trigger = null;
           this.status.set('');
           if (this.dialog().nativeElement.open) this.dialog().nativeElement.close();
@@ -70,7 +63,7 @@ export class CitizenNotesComponent {
   }
 
   protected open(event: MouseEvent): void {
-    this.dictation()?.reset();
+    this.mentionEditor()?.reset();
     this.trigger = event.currentTarget as HTMLElement;
     this.observationForm().reset({ text: this.citizen().observations });
     this.attempted.set(false);
@@ -84,7 +77,7 @@ export class CitizenNotesComponent {
 
   protected save(event: SubmitEvent): void {
     event.preventDefault();
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     this.attempted.set(true);
     this.failure.set('');
     void submit(this.observationForm, async () => {
@@ -101,7 +94,7 @@ export class CitizenNotesComponent {
   }
 
   protected onClose(): void {
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     const trigger = this.trigger;
     this.trigger = null;
     if (trigger)

@@ -499,13 +499,17 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     }
     case 'addRequestComment':
-      return (records) =>
-        loadRequestParts(
-          records,
-          args[0],
-          'comments',
-          ...(args[1].taskId ? (['tasks'] as const) : []),
-        );
+      return async (records) => {
+        await Promise.all([
+          records.one(requests, args[0]),
+          loadRequestParts(
+            records,
+            args[0],
+            'comments',
+            ...(args[1].taskId ? (['tasks'] as const) : []),
+          ),
+        ]);
+      };
     case 'addRequestAttachments':
       return (records) => loadRequestParts(records, args[0], 'attachments');
     case 'addRequestAwareness':

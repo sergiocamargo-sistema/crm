@@ -15,19 +15,20 @@ import {
   labelTemplateError,
 } from '../../../src/app/features/labels/models/label-layout';
 import type { DatabaseReader, DocumentDatabase } from '../ports/document-database';
-import { validateAccess, type MemberAccess, type RequestContext } from './access';
+import type { RequestContext } from './access';
 import { WorkspaceRepository } from './workspace-repository';
 import { ApplicationError, RevisionConflict } from './error';
 import { SearchCache } from './search-cache';
 import { operationScope } from './workspace-scope';
 import { attachmentType } from '../../../src/app/features/requests/models/attachment-files';
 import type { FilesService } from './files';
-import { appendAudit, auditEntry, requirePermission, requireOperationPermission } from './security';
+import { requirePermission, requireOperationPermission } from './security';
 import { UserManagement } from './user-management';
 import { validateBusinessInput } from './business-input';
 import { LocalBackups } from './local-backups';
 import type { FileStorage } from '../ports/file-storage';
 import { PagedQueries } from './paged-queries';
+import { Notifications } from './notifications';
 import { canAccessRoute } from '../../../src/app/domain/module-access';
 import { canManageUsers, grantedPermissions } from './security';
 
@@ -40,6 +41,7 @@ export class Dispatcher {
   private readonly backups: LocalBackups | null;
   private readonly pages: PagedQueries;
   private readonly history: RecordHistory;
+  private readonly notifications: Notifications;
   constructor(
     private readonly database: DocumentDatabase,
     private readonly files: FilesService,
@@ -52,6 +54,7 @@ export class Dispatcher {
     this.workspaces = new WorkspaceRepository(database);
     this.history = new RecordHistory(database, this.workspaces, files);
     this.pages = new PagedQueries(database);
+    this.notifications = new Notifications(database);
     this.search = new SearchCache(database);
     this.userManagement = new UserManagement(database);
     this.backups = backupStorage ? new LocalBackups(database, backupStorage) : null;
@@ -179,58 +182,21 @@ export class Dispatcher {
       const result = await this.search.sync(...args);
       return { result, revision: result.revision };
     }
-    if (operation === 'loadNotifications') {
-      const items = await this.database.find<MentionNotification>('crmNotifications', {
-        filters: [{ field: 'recipientId', operator: 'equals', value: context.actor.id }],
-      });
-      return {
-        result: items
-          .map(({ value }) => value)
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        revision: 0,
-      };
-    }
-    if (operation === 'markNotificationRead' || operation === 'markAllNotificationsRead') {
-      let remaining: boolean;
-      do {
-        remaining = await this.database.atomic(async (transaction) => {
-          const member = await transaction.get<MemberAccess>('teamAccess', context.identity.id);
-          validateAccess(context.identity, member);
-          requireOperationPermission(member!, operation);
-          const items =
-            operation === 'markNotificationRead'
-              ? [
-                  {
-                    id: args[0],
-                    value: await transaction.get<MentionNotification>('crmNotifications', args[0]),
-                  },
-                ]
-              : await transaction.find<MentionNotification>('crmNotifications', {
-                  filters: [
-                    { field: 'recipientId', operator: 'equals', value: context.actor.id },
-                    { field: 'readAt', operator: 'equals', value: null },
-                  ],
-                  limit: 200,
-                });
-          let changed = 0;
-          for (const { id, value } of items)
-            if (value?.recipientId === context.actor.id && !value.readAt) {
-              changed++;
-              transaction.put('crmNotifications', id, {
-                ...value,
-                readAt: new Date().toISOString(),
-              });
-            }
-          if (changed)
-            appendAudit(
-              transaction,
-              auditEntry(context, operation, 'committed', { count: changed }),
-            );
-          return operation === 'markAllNotificationsRead' && items.length === 200;
-        });
-      } while (remaining);
+    if (operation === 'loadNotificationCenter' || operation === 'loadNotifications')
+      return { result: await this.notifications.load(context, operation), revision: 0 };
+    if (
+      operation === 'markNotificationCenterRead' ||
+      operation === 'markNotificationRead' ||
+      operation === 'markAllNotificationsRead'
+    ) {
+      await this.notifications.markRead(
+        context,
+        operation,
+        operation === 'markAllNotificationsRead' ? null : args[0],
+      );
       return { result: null, revision: 0 };
     }
+
     const fingerprint = createHash('sha256')
       .update(JSON.stringify({ operation, args }))
       .digest('hex');

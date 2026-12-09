@@ -70,7 +70,9 @@ export interface BackendApi
   saveLabelTemplate(template: LabelTemplate, asNew: boolean): LabelTemplate;
   saveLabelFormat(format: LabelFormat): LabelFormat;
   loadReferralBranch(id: string | null): ReferralTreeBranch | null;
-  loadNotifications(): readonly MentionNotification[];
+  loadNotifications(): readonly TaskMentionNotification[];
+  loadNotificationCenter(): readonly CrmNotification[];
+  markNotificationCenterRead(notificationId: string | null): void;
   markNotificationRead(id: string): void;
   markAllNotificationsRead(): void;
   loadHomeMessage(): string;

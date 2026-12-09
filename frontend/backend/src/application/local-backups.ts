@@ -8,6 +8,7 @@ import type { FileStorage } from '../ports/file-storage';
 import { type MemberAccess, type RequestContext, validateAccess } from './access';
 import { appendAudit, auditEntry, canManageUsers } from './security';
 import { ApplicationError } from './error';
+import { localBackupStatus } from './backup-status';
 import { exportBackup, type PortableBackup } from './backup';
 import { createSqliteBackup } from './backup-sqlite';
 import type { StoredFile } from './files';
@@ -48,13 +49,7 @@ export class LocalBackups {
       const devices = (await reader.find<DeviceRecord>('crmBackupDevices'))
         .map(({ value }) => publicDevice(value))
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      const lastCompletedAt = devices.filter((item) => !item.revokedAt)
-        .map((item) => item.lastCompletedAt).filter((value): value is string => !!value)
-        .sort().at(-1) ?? null;
-      return {
-        version: await currentVersion(reader), devices, lastCompletedAt,
-        overdue: !lastCompletedAt || Date.now() - Date.parse(lastCompletedAt) > 7 * DAY,
-      };
+      return { version: await currentVersion(reader), devices, ...localBackupStatus(devices) };
     };
     return this.database.readSnapshot ? this.database.readSnapshot(read) : read(this.database);
   }

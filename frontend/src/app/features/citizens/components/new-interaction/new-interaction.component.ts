@@ -1,3 +1,4 @@
+import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -15,8 +16,6 @@ import {
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import { DictationButtonComponent } from '../../../../shared/components/dictation-button/dictation-button.component';
-import { SpeechToTextDirective } from '../../../../shared/directives/speech-to-text.directive';
 import {
   INTERACTION_CHANNELS,
   INTERACTION_TYPES,
@@ -43,14 +42,7 @@ function initialContact(department: string): NewCitizenInteraction {
 }
 
 @Component({
-  imports: [
-    AuthorizedRouteDirective,
-    IconComponent,
-    FormField,
-    SpeechToTextDirective,
-    DictationButtonComponent,
-    RouterLink,
-  ],
+  imports: [MentionEditorComponent, AuthorizedRouteDirective, IconComponent, FormField, RouterLink],
   selector: 'app-new-interaction',
   styleUrl: './new-interaction.component.scss',
   templateUrl: './new-interaction.component.html',
@@ -65,7 +57,7 @@ export class NewInteractionComponent {
   private readonly requestService = inject(RequestDetailService);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('contactDialog');
-  private readonly dictation = viewChild(SpeechToTextDirective);
+  private readonly mentionEditor = viewChild(MentionEditorComponent);
   private trigger: HTMLElement | null = null;
   private readonly model = signal(initialContact(''));
   private readonly conversation = signal<NewConversationInteraction>({
@@ -122,7 +114,7 @@ export class NewInteractionComponent {
       this.requestId();
       afterNextRender(
         () => {
-          this.dictation()?.stop();
+          this.mentionEditor()?.stop();
           this.trigger = null;
           if (this.dialog().nativeElement.open) this.dialog().nativeElement.close();
         },
@@ -140,7 +132,7 @@ export class NewInteractionComponent {
   }
 
   private showEditor(trigger: HTMLElement, mode: 'interaction' | 'contact'): void {
-    this.dictation()?.reset();
+    this.mentionEditor()?.reset();
     this.trigger = trigger;
     this.mode.set(mode);
     this.model.set({
@@ -154,7 +146,13 @@ export class NewInteractionComponent {
     this.conversation.set({ channel: 'in-person', description: '' });
     this.attempted.set(false);
     this.failure.set('');
-    afterNextRender(() => this.dialog().nativeElement.showModal(), { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.dialog().nativeElement.showModal();
+        if (mode === 'interaction') this.mentionEditor()?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected selectChannel(channel: InteractionChannel): void {
@@ -163,7 +161,7 @@ export class NewInteractionComponent {
 
   protected saveConversation(event: SubmitEvent): void {
     event.preventDefault();
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     this.attempted.set(true);
     this.failure.set('');
     void submit(this.conversationForm, async () => {
@@ -186,6 +184,7 @@ export class NewInteractionComponent {
 
   protected save(event: SubmitEvent): void {
     event.preventDefault();
+    this.mentionEditor()?.stop();
     this.attempted.set(true);
     this.failure.set('');
     void submit(this.contactForm, async () => {
@@ -210,7 +209,7 @@ export class NewInteractionComponent {
   }
 
   protected onClose(): void {
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true });
     this.trigger = null;
   }

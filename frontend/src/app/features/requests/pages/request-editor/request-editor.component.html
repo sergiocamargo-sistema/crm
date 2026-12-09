@@ -80,10 +80,12 @@
           <span class="form-label">Título</span>
           <input class="form-input" [formField]="fields.title" />
         </label>
-        <label>
-          <span class="form-label">Descrição</span>
-          <textarea class="form-input" rows="5" [formField]="fields.description"></textarea>
-        </label>
+        <app-mention-editor
+          controlId="request-description"
+          label="Descrição"
+          [rows]="5"
+          [formField]="fields.description"
+        />
 
         <app-task-label-picker
           controlId="request-labels"

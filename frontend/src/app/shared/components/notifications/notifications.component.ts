@@ -1,38 +1,70 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
+import { Router, RouterLink } from '@angular/router';
+import type { CrmNotification } from '../../../core/models/collaboration';
+import { NotificationsService } from '../../../core/services/notifications.service';
 import { IconComponent } from '../icon/icon.component';
-import { BackupService } from '../../../features/backups/services/backup.service';
+import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
+
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe, RouterLink, IconComponent],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, IconComponent, LoadingSpinnerComponent],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
 })
 export class NotificationsComponent {
-  protected readonly team = inject(TeamCollaborationService);
-  protected readonly backups = inject(BackupService).store;
+  protected readonly notifications = inject(NotificationsService);
+  private readonly router = inject(Router);
   protected readonly items = computed(() =>
-    this.team.notifications().filter((item) => item.recipientId === this.team.recipient().userId),
+    this.notifications.items().map((item) => {
+      const href = this.notifications.link(item);
+      return {
+        ...this.describe(item),
+        id: item.id,
+        createdAt: item.createdAt,
+        unread: !item.readAt,
+        link: href ? this.router.parseUrl(href) : null,
+      };
+    }),
   );
-  protected readonly unreadMentions = computed(
-    () => this.items().filter((item) => !item.readAt).length,
-  );
-  protected readonly unread = computed(
-    () => this.unreadMentions() + (this.backups.management()?.overdue ? 1 : 0),
-  );
-  protected readonly recipientName = computed(
-    () => this.team.users.find((user) => user.id === this.team.recipient().userId)?.name ?? '',
-  );
+  protected readonly unread = this.notifications.unread;
   private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private trigger: HTMLElement | null = null;
+
   protected open(trigger: HTMLElement): void {
     this.trigger = trigger;
+    this.notifications.refresh();
     this.panel().nativeElement.showModal();
   }
+
+  protected follow(id: string, unread: boolean): void {
+    if (unread) void this.notifications.markRead(id);
+    this.panel().nativeElement.close();
+  }
+
   protected closed(): void {
     if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true });
     this.trigger = null;
+  }
+
+  private describe(item: CrmNotification) {
+    if ('kind' in item)
+      return {
+        title: 'Backup local pendente',
+        message: item.lastCompletedAt
+          ? 'Há mais de uma semana sem um backup concluído.'
+          : 'Nenhum backup local foi concluído.',
+        showTime: !!item.lastCompletedAt,
+        icon: 'help' as const,
+      };
+    const target = 'taskId' in item ? item.taskTitle : item.target.title;
+    return {
+      title: target,
+      message: `${item.actor} mencionou você${
+        ('taskId' in item ? item.commentId : item.target.commentId) ? ' em um comentário' : ''
+      }.`,
+      showTime: true,
+      icon: 'message' as const,
+    };
   }
 }

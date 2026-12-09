@@ -284,3 +284,11 @@
     </div>
   </div>
 </app-management-dialog>
+
+<app-toast
+  [message]="state.error()"
+  tone="error"
+  [durationMs]="10000"
+  (dismissed)="state.error.set('')"
+/>
+<app-toast [message]="state.notice()" tone="success" (dismissed)="state.notice.set('')" />

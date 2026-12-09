@@ -15,7 +15,7 @@ import type { IdentityProvider, VerifiedIdentity } from '../src/ports/identity-p
 import type { ApiInvocation } from '../../src/app/domain/contracts/backend-api';
 import type { NewCitizenRequest } from '../../src/app/features/citizens/models/citizen-detail';
 import type { TaskSet, TaskTemplate } from '../../src/app/features/automations/models/automation';
-import type { MentionNotification } from '../../src/app/core/models/collaboration';
+import type { TaskMentionNotification } from '../../src/app/core/models/collaboration';
 
 const executor: VerifiedIdentity = {
   id: 'direct-request-admin-test',
@@ -401,7 +401,7 @@ test('criação executa automações por padrão e permite ignorá-las apenas na
   assert.equal(state.automation.runs.length, 1);
   assert.equal(state.automation.runs[0].requestId, created.result.id);
   assert.equal(state.automation.runs[0].error, '');
-  const notifications = await api.database.find<MentionNotification>('crmNotifications');
+  const notifications = await api.database.find<TaskMentionNotification>('crmNotifications');
   assert.equal(notifications.length, 1);
   assert.equal(notifications[0].value.taskId, tasks[0].id);
   assert.equal(notifications[0].value.recipientId, executor.id);

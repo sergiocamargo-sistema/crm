@@ -36,9 +36,9 @@ export function workspaceTeam(
             id: randomUUID(),
             recipientId: user.id,
             actor: context.actor.name,
-            taskId: record.taskId,
-            taskTitle: record.taskTitle,
-            commentId: record.commentId ?? null,
+            ...('taskId' in record
+              ? { ...record, commentId: record.commentId ?? null }
+              : { target: record }),
             createdAt: new Date().toISOString(),
             readAt: null,
           }),

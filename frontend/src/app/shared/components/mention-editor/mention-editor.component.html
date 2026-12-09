@@ -7,11 +7,13 @@
     [rows]="rows()"
     [value]="value()"
     [disabled]="disabled()"
+    [readonly]="readonly()"
     [required]="required()"
     [attr.maxlength]="maxLength() ?? null"
     [attr.aria-invalid]="invalid()"
     [placeholder]="placeholder()"
     appSpeechToText
+    [speechInsertion]="speechInsertion()"
     #dictation="speechToText"
     aria-autocomplete="list"
     aria-haspopup="listbox"
@@ -19,7 +21,9 @@
     [attr.aria-activedescendant]="
       suggestions().length ? controlId() + '-user-' + activeIndex() : null
     "
-    [attr.aria-describedby]="controlId() + '-dictation-status'"
+    [attr.aria-describedby]="
+      controlId() + '-dictation-status' + (describedBy() ? ' ' + describedBy() : '')
+    "
     (input)="changed()"
     (click)="updateSuggestions()"
     (keydown)="keydown($event)"

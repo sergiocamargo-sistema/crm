@@ -2,7 +2,7 @@
   #trigger
   type="button"
   class="icon-button"
-  [attr.aria-label]="'Notificações de ' + recipientName() + ': ' + unread() + ' não lidas'"
+  [attr.aria-label]="'Notificações · ' + unread() + ' não lidas'"
   title="Notificações"
   aria-haspopup="dialog"
   aria-controls="notification-panel"
@@ -10,7 +10,9 @@
 >
   <app-icon name="bell" />
   @if (unread()) {
-    <span class="icon-button__badge" aria-hidden="true">{{ unread() }}</span>
+    <span class="icon-button__badge icon-button__badge--danger" aria-hidden="true">{{
+      unread()
+    }}</span>
   }
 </button>
 <dialog
@@ -32,49 +34,79 @@
     </button>
   </div>
   <div class="dialog__body notification-content">
-    <button
-      type="button"
-      class="text-button"
-      [disabled]="!unreadMentions()"
-      (click)="team.markAllRead()"
-    >
-      Marcar todas como lidas
-    </button>
+    @if (notifications.browserPermission() === 'default') {
+      <button type="button" class="button" (click)="notifications.enableBrowserNotifications()">
+        Ativar notificações do navegador
+      </button>
+    } @else if (notifications.browserPermission() === 'denied') {
+      <p class="empty-notifications">
+        Os avisos do navegador estão bloqueados. Você pode ativá-los nas permissões deste site.
+      </p>
+    }
+
+    @if (unread()) {
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="notifications.marking()"
+        (click)="notifications.markRead(null)"
+      >
+        Marcar todas como lidas
+      </button>
+    }
+    @if (notifications.markError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    @if (notifications.error(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+      <button type="button" class="text-button" (click)="notifications.refresh()">
+        Tentar novamente
+      </button>
+    }
+
     <ul class="notification-list">
-      @if (backups.management()?.overdue) {
-        <li class="is-unread">
-          <a routerLink="/configuracoes/backups" (click)="panel.close()">
-            <app-icon name="help" />
-            <span
-              ><strong>Backup local pendente</strong
-              ><span>{{
-                backups.management()?.lastCompletedAt
-                  ? 'Há mais de uma semana sem um backup concluído.'
-                  : 'Nenhum backup local foi concluído.'
-              }}</span></span
-            >
-          </a>
-        </li>
-      }
       @for (item of items(); track item.id) {
-        <li [class.is-unread]="!item.readAt">
-          <a
-            [routerLink]="['/kanban']"
-            [queryParams]="{ tarefa: item.taskId, comentario: item.commentId }"
-            (click)="team.markRead(item.id); panel.close()"
-          >
-            <app-icon name="message" />
-            <span
-              ><strong>{{ item.actor }}</strong> mencionou você
-              {{ item.commentId ? 'em um comentário de' : 'no cartão' }}
-              <strong>{{ item.taskTitle }}</strong><time [attr.datetime]="item.createdAt">{{
-                item.createdAt | date: 'dd/MM HH:mm' : '-0300'
-              }}</time></span
+        <li [class.is-unread]="item.unread">
+          <ng-template #content>
+            <app-icon [name]="item.icon" />
+            <span class="notification-copy">
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.message }}</span>
+              @if (item.showTime) {
+                <time [attr.datetime]="item.createdAt">{{
+                  item.createdAt | date: 'dd/MM HH:mm' : '-0300'
+                }}</time>
+              }
+            </span>
+          </ng-template>
+          @if (item.link) {
+            <a
+              class="notification-entry"
+              [routerLink]="item.link"
+              (click)="follow(item.id, item.unread)"
             >
-          </a>
+              <ng-container [ngTemplateOutlet]="content" />
+            </a>
+          } @else {
+            <div class="notification-entry"><ng-container [ngTemplateOutlet]="content" /></div>
+          }
+          @if (item.unread) {
+            <button
+              type="button"
+              class="icon-button"
+              title="Marcar como lida"
+              [attr.aria-label]="'Marcar como lida · ' + item.title"
+              [disabled]="notifications.marking()"
+              (click)="notifications.markRead(item.id)"
+            >
+              <app-icon name="check" />
+            </button>
+          }
         </li>
       } @empty {
-        @if (!backups.management()?.overdue) {
+        @if (notifications.loading()) {
+          <li><app-loading-spinner label="Carregando notificações..." /></li>
+        } @else if (!notifications.error()) {
           <li class="empty-notifications">Nenhuma notificação por enquanto.</li>
         }
       }

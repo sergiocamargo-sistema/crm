@@ -13,9 +13,7 @@
     @if (access.canOpen('/municipes')) {
       <app-citizen-search />
     }
-    @if (access.has('records.read')) {
-      <app-notifications />
-    }
+    <app-notifications />
     <span
       class="avatar profile-avatar"
       role="img"

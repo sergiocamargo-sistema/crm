@@ -22,6 +22,10 @@ Implementação da tela **Configurações → Usuários e permissões**, rota `/
 
 O login Google permanece como estava. Não há lista pública pré-login nem ativação de MFA. A implementação não cadastrou contas reais ou enviou mensagens. Validação manual da aplicação continua com o usuário; testes novos foram escritos para autorização, concorrência e cache, mas ainda não foram executados nesta tarefa.
 
+## Notificações
+
+O sino lista menções para o próprio usuário e lembretes de backup autorizados por `backups.notify`. A API confere o acesso atual ao registro mencionado e persiste as leituras. Menções novas são gravadas junto ao registro. O navegador pede permissão pelo botão da central e entrega avisos do sistema enquanto houver uma aba do CRM aberta. Veja [Backup local](BACKUP-LOCAL.md) para a regra de vencimento.
+
 ## Estado atual
 
 Programação no Kanban, pedido de 04/12/2026: `TaskStatus` inclui `programming`, apresentado após Concluída na visão por status e disponível na criação/edição. É um estado aberto: não define `completedAt`, não libera tarefas dependentes de automações e não contabiliza horas; esses critérios continuam exclusivos de `completed` e `in-progress`, respectivamente. Contrato, histórico e persistência usam o mesmo modelo compartilhado, sem migração dos registros existentes.

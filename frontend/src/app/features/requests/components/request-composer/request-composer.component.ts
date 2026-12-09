@@ -1,3 +1,4 @@
+import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import {
   afterNextRender,
   Component,
@@ -14,19 +15,16 @@ import {
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { AssigneePickerComponent } from '../../../../shared/components/assignee-picker/assignee-picker.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import { SpeechToTextDirective } from '../../../../shared/directives/speech-to-text.directive';
-import { DictationButtonComponent } from '../../../../shared/components/dictation-button/dictation-button.component';
 import type { RequestWorkspace } from '../../models/request-detail';
 import { RequestDetailService } from '../../services/request-detail.service';
 import { TaskLabelPickerComponent } from '../../../../shared/components/task-label-picker/task-label-picker.component';
 
 @Component({
   imports: [
+    MentionEditorComponent,
     IconComponent,
     FormField,
     AssigneePickerComponent,
-    SpeechToTextDirective,
-    DictationButtonComponent,
     TaskLabelPickerComponent,
   ],
   selector: 'app-request-composer',
@@ -40,7 +38,7 @@ export class RequestComposerComponent {
   protected readonly taskLabels = this.service.catalog.taskLabels;
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
-  private readonly dictation = viewChild(SpeechToTextDirective);
+  private readonly mentionEditor = viewChild(MentionEditorComponent);
   private trigger: HTMLElement | null = null;
   protected readonly mode = signal<'comment' | 'task'>('comment');
   protected readonly taskId = signal<string | null>(null);
@@ -91,7 +89,7 @@ export class RequestComposerComponent {
       requestId();
       afterNextRender(
         () => {
-          this.dictation()?.stop();
+          this.mentionEditor()?.stop();
           this.trigger = null;
           this.dialog().nativeElement.close();
         },
@@ -116,7 +114,7 @@ export class RequestComposerComponent {
     this.open(trigger);
   }
   private open(trigger: HTMLElement): void {
-    this.dictation()?.reset();
+    this.mentionEditor()?.reset();
     this.trigger = trigger;
     this.commentModel.set({ text: '' });
     this.taskModel.set({
@@ -138,7 +136,7 @@ export class RequestComposerComponent {
   }
   protected saveComment(event: SubmitEvent): void {
     event.preventDefault();
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     this.attempted.set(true);
     void submit(this.commentForm, async () =>
       this.persist(
@@ -153,6 +151,7 @@ export class RequestComposerComponent {
   }
   protected saveTask(event: SubmitEvent): void {
     event.preventDefault();
+    this.mentionEditor()?.stop();
     this.attempted.set(true);
     void submit(this.taskForm, async () =>
       this.persist(
@@ -171,11 +170,11 @@ export class RequestComposerComponent {
     }
   }
   protected close(): void {
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     this.dialog().nativeElement.close();
   }
   protected onClose(): void {
-    this.dictation()?.stop();
+    this.mentionEditor()?.stop();
     if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true });
     this.trigger = null;
   }

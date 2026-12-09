@@ -6,6 +6,10 @@ A cópia inclui o inventário de documentos do CRM e os bytes dos arquivos vincu
 
 Interface simplificada por pedido do usuário em 05/12/2026: a senha do backup é digitada uma única vez por execução, sem campo de confirmação. O botão de olho dentro do campo permite mostrar e ocultar a senha por teclado ou clique; abrir, fechar ou enviar o formulário restaura a senha oculta. Permanecem o mínimo de 12 caracteres e a conferência local da senha da pasta existente; criptografia, formato e recuperação usam a mesma senha de antes.
 
+## Avisos de backup
+
+O sino oferece um lembrete por período em atraso a quem tiver a permissão **Receber avisos de backup**. O lembrete é gerado quando ainda não há cópia ou quando a última cópia ativa tem mais de uma semana. A leitura é registrada por usuário e sincronizada entre sessões. A próxima cópia concluída encerra o período anterior. O lembrete substitui o diálogo de backup no login e a gestão de máquinas continua restrita aos administradores autorizados.
+
 ## Formato portátil
 
 Cada geração completa contém `dados.json` e `crm.sqlite`, protegidos pelo formato de criptografia local. O JSON mantém o envelope `gabinete-crm`, versão 1, e o SHA-256 do conteúdo original. O SQLite tem formato próprio `gabinete-crm-sqlite`, versão 1, registrado em `backup_meta` e `PRAGMA user_version`.

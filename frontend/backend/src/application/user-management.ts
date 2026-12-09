@@ -90,6 +90,13 @@ const catalog: readonly AccessPermissionOption[] = [
     adminOnly: false,
   },
   {
+    id: 'backups.notify',
+    name: 'Receber avisos de backup',
+    description:
+      'Ver lembretes de backup local no sino. O acesso à área de backups continua restrito aos administradores autorizados.',
+    adminOnly: false,
+  },
+  {
     id: 'access.manage',
     name: 'Gerenciar usuários e permissões',
     description:

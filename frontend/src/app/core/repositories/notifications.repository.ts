@@ -1,9 +1,8 @@
 import { InjectionToken } from '@angular/core';
-import type { MentionNotification } from '../models/collaboration';
+import type { CrmNotification } from '../models/collaboration';
 export interface NotificationsRepository {
-  load(): Promise<readonly MentionNotification[]>;
-  markRead(id: string): Promise<void>;
-  markAllRead(): Promise<void>;
+  load(): Promise<readonly CrmNotification[]>;
+  markRead(id: string | null): Promise<void>;
 }
 export const NOTIFICATIONS_REPOSITORY = new InjectionToken<NotificationsRepository>(
   'NotificationsRepository',

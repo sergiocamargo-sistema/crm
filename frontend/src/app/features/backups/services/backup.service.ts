@@ -27,7 +27,6 @@ export class BackupService {
   private identity: LocalBackupIdentity | null = null;
   private actorId: string | null = null;
   private loadSequence = 0;
-  private prompted = false;
   private nextRequestAt = 0;
   private activeRun: AbortController | null = null;
 
@@ -38,14 +37,12 @@ export class BackupService {
       if (!profile?.access?.canManageUsers) {
         this.activeRun?.abort();
         this.actorId = null;
-        this.prompted = false;
         this.loadSequence++;
         untracked(() => this.store.clear());
         return;
       }
       if (this.actorId !== profile.actor.id) {
         this.activeRun?.abort();
-        this.prompted = false;
         this.actorId = profile.actor.id;
       }
       untracked(() => {
@@ -82,11 +79,6 @@ export class BackupService {
       this.identity = identity;
       this.store.deviceId.set(identity?.id ?? null);
       this.store.management.set(management);
-      if (!this.prompted && this.supported) {
-        this.prompted = true;
-        if (!this.store.localActive()) this.store.prompt.set('enroll');
-        else if (!this.store.current() || management.overdue) this.store.prompt.set('update');
-      }
     } catch (error: unknown) {
       if (sequence === this.loadSequence && this.allowed()) this.fail(error);
     } finally {
@@ -119,7 +111,6 @@ export class BackupService {
       this.identity = identity;
       this.store.folderName.set(folder);
       await this.load();
-      this.store.prompt.set(null);
       this.store.notice.set('Máquina cadastrada. Defina a senha e faça a primeira cópia.');
       return true;
     } catch (error: unknown) {
@@ -193,7 +184,6 @@ export class BackupService {
         ...result,
       });
       await this.load();
-      this.store.prompt.set(null);
       this.store.notice.set('Backup concluído nesta máquina, incluindo dados e arquivos.');
       return true;
     } catch (error: unknown) {

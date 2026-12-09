@@ -30,17 +30,13 @@
             <p>{{ original.text }}</p>
           </blockquote>
         }
-        <label class="form-label" for="request-comment-text">Comentário</label>
-        <textarea
-          id="request-comment-text"
-          rows="5"
-          class="form-input"
-          appSpeechToText
-          #dictation="speechToText"
+        <app-mention-editor
+          controlId="request-comment-text"
+          label="Comentário"
+          [rows]="5"
           [formField]="commentForm.text"
-          aria-describedby="request-comment-text-dictation-status request-comment-error"
-        ></textarea>
-        <app-dictation-button [target]="dictation" controlId="request-comment-text" />
+          describedBy="request-comment-error"
+        />
         <p id="request-comment-error" class="form-error">
           {{
             attempted() && commentForm.text().invalid()
@@ -70,10 +66,12 @@
           ><span class="form-label">Título</span
           ><input type="text" class="form-input" [formField]="taskForm.title"
         /></label>
-        <label
-          ><span class="form-label">Descrição</span
-          ><textarea class="form-input" rows="3" [formField]="taskForm.description"></textarea>
-        </label>
+        <app-mention-editor
+          controlId="request-task-description"
+          label="Descrição"
+          [rows]="3"
+          [formField]="taskForm.description"
+        />
         <app-assignee-picker [formField]="taskForm.assigneeIds" />
         <app-task-label-picker
           controlId="request-task-labels"

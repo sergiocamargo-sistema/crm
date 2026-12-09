@@ -41,6 +41,7 @@ Somente vínculo ativo, perfil `admin` e permissão efetiva `access.manage` pode
 - `files.upload`: fotos/anexos.
 - `search.sync`: índice local, dependente de `records.read`.
 - `access.manage`: administrar usuários, exclusivo do perfil administrador.
+- `backups.notify`: receber lembretes de backup local no sino. O perfil Administrador inclui essa permissão. Ela também pode ser concedida separadamente, sem liberar a área de backups.
 
 Esses controles são por operação. Não constituem separação por departamento, cidadão ou campo. As demais telas continuam sujeitas às negativas do servidor quando uma conta não possuir a operação solicitada. A lista administrativa e seu histórico não são entregues a membros comuns ou visitantes sem login.
 

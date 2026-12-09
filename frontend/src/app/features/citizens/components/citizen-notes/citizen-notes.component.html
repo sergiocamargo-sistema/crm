@@ -32,26 +32,16 @@
   </div>
   <form (submit)="save($event)" novalidate>
     <div class="dialog__body layout-stack">
-      <div class="observation-heading">
-        <label class="form-label" [for]="observationInputId()">Observação</label>
-        <app-dictation-button [target]="observationDictation" [controlId]="observationInputId()" />
-      </div>
-      <textarea
-        [id]="observationInputId()"
-        class="form-input"
-        rows="6"
-        appSpeechToText
+      <app-mention-editor
+        [controlId]="observationInputId()"
+        label="Observação"
+        [rows]="6"
         speechInsertion="append"
-        #observationDictation="speechToText"
         [formField]="observationForm.text"
-        [attr.aria-describedby]="
-          observationInputId() +
-          '-dictation-status' +
-          (attempted() && observationForm.text().invalid()
-            ? ' ' + observationInputId() + '-error'
-            : '')
+        [describedBy]="
+          attempted() && observationForm.text().invalid() ? observationInputId() + '-error' : ''
         "
-      ></textarea>
+      />
       @if (attempted() && observationForm.text().invalid()) {
         <p class="form-error" role="alert" [id]="observationInputId() + '-error'">
           A observação deve ter até 5.000 caracteres.

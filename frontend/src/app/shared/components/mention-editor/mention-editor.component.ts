@@ -32,11 +32,14 @@ export class MentionEditorComponent implements FormValueControl<string> {
   readonly value = model('');
   readonly disabled = input(false);
   readonly invalid = input(false);
+  readonly readonly = input(false);
   readonly required = input(false);
   readonly maxLength = input<number>();
   readonly controlId = input.required<string>();
   readonly label = input.required<string>();
   readonly rows = input(4);
+  readonly describedBy = input('');
+  readonly speechInsertion = input<'selection' | 'append'>('selection');
   readonly placeholder = input('Escreva, use @ para mencionar ou cole o link de um registro...');
   readonly touch = output<void>();
   private readonly team = inject(TeamCollaborationService);
@@ -63,6 +66,10 @@ export class MentionEditorComponent implements FormValueControl<string> {
   focus(options?: FocusOptions): void {
     this.textarea().nativeElement.focus(options);
   }
+  reset(): void {
+    this.dictation()?.reset();
+    this.mention.set(null);
+  }
   stop(): void {
     this.dictation()?.stop();
     this.mention.set(null);
@@ -72,6 +79,10 @@ export class MentionEditorComponent implements FormValueControl<string> {
     this.updateSuggestions();
   }
   protected updateSuggestions(): void {
+    if (this.disabled() || this.readonly()) {
+      this.mention.set(null);
+      return;
+    }
     const textarea = this.textarea().nativeElement;
     if (textarea.selectionStart !== textarea.selectionEnd) {
       this.mention.set(null);
@@ -91,7 +102,7 @@ export class MentionEditorComponent implements FormValueControl<string> {
   }
   protected choose(user: TeamUser): void {
     const mention = this.mention();
-    if (!mention || this.disabled()) return;
+    if (!mention || this.disabled() || this.readonly()) return;
     this.dictation()?.stop();
     const textarea = this.textarea().nativeElement;
     textarea.setRangeText(`@${user.handle} `, mention.start, mention.end, 'end');
