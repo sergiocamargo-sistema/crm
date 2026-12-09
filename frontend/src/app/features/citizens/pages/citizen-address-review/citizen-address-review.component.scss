@@ -72,12 +72,28 @@ h1 {
 }
 
 .suggestions {
+  display: grid;
+  gap: var(--space-2);
   max-block-size: min(24rem, 42vh);
   overflow: auto;
+  padding: var(--space-1);
 }
 
-.address-row,
-.suggestions li {
+.suggestion-card {
+  display: grid;
+  justify-content: stretch;
+  width: 100%;
+  gap: var(--space-1);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-card strong {
+  color: var(--color-primary);
+}
+
+.address-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

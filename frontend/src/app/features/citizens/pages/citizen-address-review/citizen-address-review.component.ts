@@ -143,11 +143,19 @@ export class CitizenAddressReviewComponent {
       this.review.clearSuggestions();
       return;
     }
+    if (!this.searchFields.street().dirty()) {
+      this.searchCriteria.update((criteria) => ({ ...criteria, street: this.draft().street }));
+    }
     this.cepSearchOpen.set(true);
-    this.searchCep();
-    afterNextRender(() => this.searchStreet()?.nativeElement.focus({ preventScroll: true }), {
-      injector: this.injector,
-    });
+    if (this.searchCriteria().street.trim().length >= 3) {
+      this.searchCep();
+    } else if (this.hasPostalCode()) {
+      void this.review.suggest(this.draft(), 'cep');
+    } else {
+      afterNextRender(() => this.searchStreet()?.nativeElement.focus({ preventScroll: true }), {
+        injector: this.injector,
+      });
+    }
   }
 
   protected searchCep(event?: Event): void {
