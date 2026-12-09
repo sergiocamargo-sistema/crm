@@ -2065,6 +2065,42 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "saveUserAccessBatch"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/UserAccessBatchTarget"
+                  },
+                  "title": "targets"
+                },
+                {
+                  "$ref": "#/definitions/UserAccessBatchPatch",
+                  "title": "patch"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadBackupManagement"
             },
             "requestId": {
@@ -4273,6 +4309,93 @@
         "search.sync",
         "access.manage"
       ]
+    },
+    "UserAccessBatchTarget": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "UserAccessBatchPatch": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AccessRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "permissions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "keep",
+                    "profile"
+                  ]
+                }
+              },
+              "required": [
+                "mode"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "remove",
+                    "replace"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/AccessPermission"
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "role",
+        "active",
+        "permissions"
+      ],
+      "additionalProperties": false
     },
     "BackupCredentials": {
       "type": "object",

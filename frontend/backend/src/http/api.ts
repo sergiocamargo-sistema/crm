@@ -157,7 +157,7 @@ export function createApi(
       )
         throw new ApplicationError(400, 'INVALID_INPUT', 'Confira os dados enviados.');
       const entry = invocation as ApiInvocation;
-      if (entry.operation === 'saveUserAccess')
+      if (entry.operation === 'saveUserAccess' || entry.operation === 'saveUserAccessBatch')
         await quotas.consume(context.identity.id, 'access-changes', 20);
       if (entry.operation === 'prepareLocalBackup')
         await quotas.consume(context.identity.id, 'backup-exports', 2);
@@ -185,7 +185,8 @@ export function createApi(
         auditEntry(actionContext, entry.operation, 'attempt'),
       );
       const body = await dispatcher.execute(actionContext, entry);
-      if (entry.operation === 'saveUserAccess') access.invalidateTeamCache();
+      if (entry.operation === 'saveUserAccess' || entry.operation === 'saveUserAccessBatch')
+        access.invalidateTeamCache();
       if (isQuery(entry.operation))
         await recordAudit(
           dependencies.database,

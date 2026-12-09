@@ -1,8 +1,12 @@
 import { MODULE_ACCESS_OPTIONS } from '../../../src/app/domain/module-access';
 import { createHash, randomUUID } from 'node:crypto';
+import { MAX_USER_ACCESS_BATCH } from '../../../src/app/domain/contracts/user-management';
 import type {
   AccessPermissionOption,
   AccessRoleOption,
+  UserAccessBatchPatch,
+  UserAccessBatchResult,
+  UserAccessBatchTarget,
   UserAccessDraft,
   UserAccessRecord,
   UserAccessHistory,
@@ -108,9 +112,9 @@ const roles: readonly AccessRoleOption[] = [
     permissions,
   },
 ];
-interface Receipt {
+interface Receipt<T = UserAccessRecord> {
   readonly fingerprint: string;
-  readonly result: UserAccessRecord;
+  readonly result: T;
 }
 
 function requireManager(
@@ -165,17 +169,21 @@ function normalizeDraft(draft: UserAccessDraft): UserAccessDraft {
     throw new ApplicationError(422, 'INVALID_INPUT', 'Informe um nome de até 120 caracteres.');
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))
     throw new ApplicationError(422, 'INVALID_INPUT', 'Informe um e-mail válido.');
+  return { name, email, ...normalizePolicy(draft) };
+}
+
+type AccessPolicy = Pick<UserAccessDraft, 'role' | 'active' | 'permissions'>;
+
+function normalizePolicy(policy: AccessPolicy): AccessPolicy {
+  const { role, active, permissions: custom } = policy;
   if (
-    !['admin', 'member'].includes(draft.role) ||
-    typeof draft.active !== 'boolean' ||
-    (draft.permissions !== null &&
-      (!Array.isArray(draft.permissions) ||
-        draft.permissions.some((p) => !permissions.includes(p))))
+    !['admin', 'member'].includes(role) ||
+    typeof active !== 'boolean' ||
+    (custom !== null && (!Array.isArray(custom) || custom.some((p) => !permissions.includes(p))))
   )
     throw new ApplicationError(422, 'INVALID_INPUT', 'Confira o perfil e as permissões.');
-  const selected =
-    draft.permissions === null ? null : permissions.filter((p) => draft.permissions!.includes(p));
-  if (draft.role === 'member' && selected?.includes('access.manage'))
+  const selected = custom === null ? null : permissions.filter((p) => custom.includes(p));
+  if (role === 'member' && selected?.includes('access.manage'))
     throw new ApplicationError(
       422,
       'INVALID_PERMISSIONS',
@@ -190,7 +198,33 @@ function normalizeDraft(draft: UserAccessDraft): UserAccessDraft {
       'INVALID_PERMISSIONS',
       'O cache da busca exige Acessar Munícipes e Consultar registros.',
     );
-  return { name, email, role: draft.role, active: draft.active, permissions: selected };
+  return { role, active, permissions: selected };
+}
+
+function batchPolicy(user: UserAccessRecord, patch: UserAccessBatchPatch): AccessPolicy {
+  const role = patch.role ?? user.role;
+  const active = patch.active ?? user.active;
+  const { permissions: operation } = patch;
+  const existing =
+    user.role === 'admin' && role === 'member'
+      ? (user.permissions?.filter((permission) => permission !== 'access.manage') ?? null)
+      : user.permissions;
+  let custom = existing;
+  if (operation.mode === 'profile') custom = null;
+  if (operation.mode === 'replace') custom = operation.values;
+  if (operation.mode === 'add' || operation.mode === 'remove') {
+    const current = existing ?? (role === 'admin' ? permissions : memberPermissions);
+    const next = new Set(current);
+    for (const permission of operation.values) {
+      if (operation.mode === 'add') next.add(permission);
+      else next.delete(permission);
+    }
+    if (operation.mode === 'remove' && (!next.has('records.read') || !next.has('citizens.access')))
+      next.delete('search.sync');
+    if (next.size !== current.length || current.some((permission) => !next.has(permission)))
+      custom = [...next];
+  }
+  return normalizePolicy({ role, active, permissions: custom });
 }
 
 /** Administração por caso de uso, sem tipos Firebase ou operações de conta Google. */
@@ -390,6 +424,146 @@ export class UserManagement {
         expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
       });
       return next;
+    });
+  }
+  async saveBatch(
+    context: RequestContext,
+    targets: readonly UserAccessBatchTarget[],
+    patch: UserAccessBatchPatch,
+    requestId: string,
+  ): Promise<UserAccessBatchResult> {
+    requireManager(context, context.member);
+    if (targets.length < 2 || targets.length > MAX_USER_ACCESS_BATCH)
+      throw new ApplicationError(
+        422,
+        'INVALID_BATCH_SIZE',
+        `Selecione de 2 a ${MAX_USER_ACCESS_BATCH} usuários.`,
+      );
+    if (
+      new Set(targets.map(({ id }) => id)).size !== targets.length ||
+      targets.some(({ id, version }) => !id.trim() || !Number.isSafeInteger(version) || version < 0)
+    )
+      throw new ApplicationError(422, 'INVALID_BATCH_TARGETS', 'Confira os usuários selecionados.');
+    if (patch.role === null && patch.active === null && patch.permissions.mode === 'keep')
+      throw new ApplicationError(422, 'INVALID_INPUT', 'Escolha pelo menos uma alteração.');
+    if (
+      'values' in patch.permissions &&
+      (patch.permissions.values.some((permission) => !permissions.includes(permission)) ||
+        (patch.permissions.mode !== 'replace' && !patch.permissions.values.length))
+    )
+      throw new ApplicationError(
+        422,
+        'INVALID_PERMISSIONS',
+        'Selecione as permissões para alterar.',
+      );
+
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify({ targets, patch }))
+      .digest('hex');
+    const receiptId = createHash('sha256')
+      .update(`access-batch:${context.identity.id}:${requestId}`)
+      .digest('hex');
+    return this.database.atomic(async (transaction) => {
+      const [actor, members, invitations, receipt] = await Promise.all([
+        transaction.get<MemberAccess>('teamAccess', context.identity.id),
+        transaction.find<ManagedAccess>('teamAccess'),
+        transaction.find<ManagedAccess>('crmAccessInvitations'),
+        transaction.get<Receipt<UserAccessBatchResult>>('crmReceipts', receiptId),
+      ]);
+      requireManager(context, actor);
+      if (receipt) {
+        if (receipt.fingerprint !== fingerprint)
+          throw new ApplicationError(
+            409,
+            'IDEMPOTENCY_CONFLICT',
+            'Esta operação já foi usada com outros dados.',
+          );
+        return receipt.result;
+      }
+      const byId = new Map([...members, ...invitations].map((item) => [item.id, item]));
+      const pendingIds = new Set(invitations.map(({ id }) => id));
+      const now = new Date().toISOString();
+      const changes = targets.map(({ id, version }) => {
+        const previous = byId.get(id);
+        if (!previous || (previous.value.version ?? 0) !== version)
+          throw new ApplicationError(
+            409,
+            'VERSION_CONFLICT',
+            'Um acesso do lote foi alterado. Recarregue os usuários e revise as mudanças.',
+          );
+        const pending = pendingIds.has(id);
+        const before = record(previous, pending);
+        const policy = batchPolicy(before, patch);
+        const { permissions: custom, ...fields } = policy;
+        const changed =
+          before.role !== policy.role ||
+          before.active !== policy.active ||
+          JSON.stringify(before.permissions) !== JSON.stringify(custom);
+        const { permissions: _old, ...metadata } = previous.value;
+        const value: ManagedAccess = changed
+          ? {
+              ...metadata,
+              ...fields,
+              ...(custom === null ? {} : { permissions: custom }),
+              version: version + 1,
+              updatedAt: now,
+            }
+          : previous.value;
+        const after = changed ? record({ id, value }, pending) : before;
+        return { id, pending, before, after, value, changed };
+      });
+      const planned = new Map(changes.map(({ id, value }) => [id, value]));
+      if (
+        !members.some(({ id, value }) => {
+          const access = planned.get(id) ?? value;
+          return access.authenticationUid !== null && canManageUsers(access);
+        })
+      )
+        throw new ApplicationError(
+          409,
+          'LAST_ADMIN',
+          'Mantenha pelo menos um administrador ativo com permissão para gerenciar usuários.',
+        );
+      if (!canManageUsers(planned.get(context.identity.id) ?? actor))
+        throw new ApplicationError(
+          422,
+          'SELF_ACCESS_CHANGE',
+          'Peça a outro administrador para retirar seu acesso de administração.',
+        );
+      const changed = changes.filter((change) => change.changed);
+      if (changed.length) {
+        await incrementAccessRevision(transaction);
+        const expiresAt = new Date(Date.now() + 90 * 86_400_000).toISOString();
+        for (const { id, pending, before, after, value } of changed) {
+          const history: UserAccessHistory = {
+            id: randomUUID(),
+            actorId: context.identity.id,
+            actorName: actor.name?.trim() || context.actor.name,
+            subjectId: id,
+            occurredAt: now,
+            before: snapshot(before),
+            after: snapshot(after),
+          };
+          transaction.put(pending ? 'crmAccessInvitations' : 'teamAccess', id, value);
+          transaction.put('crmAccessHistory', history.id, { ...history, expiresAt });
+        }
+        appendAudit(
+          transaction,
+          auditEntry(
+            { ...context, resourceIds: changed.map(({ id }) => id) },
+            'saveUserAccessBatch',
+            'committed',
+            { count: changed.length },
+          ),
+        );
+      }
+      const result = { users: changes.map(({ after }) => after), changedCount: changed.length };
+      transaction.put('crmReceipts', receiptId, {
+        fingerprint,
+        result,
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      });
+      return result;
     });
   }
 }

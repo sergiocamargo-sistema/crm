@@ -18,13 +18,25 @@ h2 {
   margin: 0;
   list-style: none;
 }
+.batch-toolbar,
 .user-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+.batch-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.user-row {
   padding-block: var(--space-3);
   border-top: 1px solid var(--color-border);
+}
+.batch-people {
+  max-block-size: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .user-copy,
 .permission-copy {

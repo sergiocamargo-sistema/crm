@@ -2,7 +2,13 @@ import { effect, inject, Service, signal, untracked } from '@angular/core';
 import { ApiError } from '../../../core/backend/api-client';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { SessionContext } from '../../../core/backend/session-context';
-import type { UserAccessDraft, UserAccessRecord } from '../../../domain/contracts/user-management';
+import type {
+  UserAccessBatchPatch,
+  UserAccessBatchResult,
+  UserAccessBatchTarget,
+  UserAccessDraft,
+  UserAccessRecord,
+} from '../../../domain/contracts/user-management';
 import { USER_MANAGEMENT_REPOSITORY } from '../repositories/user-management.repository';
 import { UserManagementStore } from '../stores/user-management.store';
 
@@ -52,17 +58,38 @@ export class UserManagementService {
     this.store.actionError.set('');
     this.store.conflict.set(false);
   }
-  async latest(id: string, email: string): Promise<UserAccessRecord | null> {
-    try {
-      const result = await this.repository.loadUserManagement('');
-      const user = result.users.find(
-        (user) => user.id === id || user.email.toLowerCase() === email.toLowerCase(),
+  latest(id: string, email: string): Promise<UserAccessRecord | null> {
+    return this.loadLatest((users) => {
+      const user = users.find(
+        (entry) => entry.id === id || entry.email.toLowerCase() === email.toLowerCase(),
       );
       if (!user)
         throw new Error('Este acesso não está mais disponível. Feche o editor e atualize a lista.');
+      return user;
+    });
+  }
+  latestBatch(ids: readonly string[]): Promise<readonly UserAccessRecord[] | null> {
+    return this.loadLatest((users) => {
+      const byId = new Map(users.map((user) => [user.id, user]));
+      return ids.map((id) => {
+        const user = byId.get(id);
+        if (!user)
+          throw new Error(
+            'Um acesso não está mais disponível. Feche o editor e selecione novamente.',
+          );
+        return user;
+      });
+    });
+  }
+  private async loadLatest<T>(
+    select: (users: readonly UserAccessRecord[]) => T,
+  ): Promise<T | null> {
+    try {
+      const result = await this.repository.loadUserManagement('');
+      const latest = select(result.users);
       this.clearActionError();
       this.reload();
-      return user;
+      return latest;
     } catch (error: unknown) {
       if (error instanceof ApiError && error.status === 403) this.store.clear();
       this.store.actionError.set(
@@ -71,26 +98,45 @@ export class UserManagementService {
       return null;
     }
   }
-  async save(
+  save(
     id: string | null,
     version: number | null,
     draft: UserAccessDraft,
   ): Promise<UserAccessRecord | null> {
+    return this.commit(
+      () => this.repository.saveUserAccess(id, version, draft),
+      (saved) => [saved],
+    );
+  }
+  saveBatch(
+    targets: readonly UserAccessBatchTarget[],
+    patch: UserAccessBatchPatch,
+  ): Promise<UserAccessBatchResult | null> {
+    return this.commit(
+      () => this.repository.saveUserAccessBatch(targets, patch),
+      (saved) => saved.users,
+    );
+  }
+  private async commit<T>(
+    action: () => Promise<T>,
+    users: (result: T) => readonly UserAccessRecord[],
+  ): Promise<T | null> {
     if (this.store.saving()) return null;
     this.store.saving.set(true);
     this.clearActionError();
     const profileAtStart = this.session.profile();
     try {
-      const saved = await this.repository.saveUserAccess(id, version, draft);
+      const saved = await action();
       this.reload();
       const profile = this.session.profile();
-      if (profile && profile === profileAtStart && saved.uid === profile.actor.id) {
+      const ownAccess = users(saved).find(({ uid }) => uid === profile?.actor.id);
+      if (profile && profile === profileAtStart && ownAccess) {
         // A resposta confirmada atualiza o cache local de permissões sem reiniciar o login.
         this.session.set({
           ...profile,
           access: {
             canManageUsers: profile.access?.canManageUsers === true,
-            permissions: saved.effectivePermissions,
+            permissions: ownAccess.effectivePermissions,
           },
         });
       }

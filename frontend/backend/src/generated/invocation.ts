@@ -16,7 +16,7 @@ import type { RequestListQuery, RequestListResult, RequestListPage } from '../..
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
-import type { UserManagementResult, UserAccessRecord, UserAccessDraft } from '../../../src/app/domain/contracts/user-access';
+import type { UserManagementResult, UserAccessRecord, UserAccessDraft, UserAccessBatchPatch, UserAccessBatchResult, UserAccessBatchTarget } from '../../../src/app/domain/contracts/user-access';
 import type { BackupCredentials, BackupChunkRequest, LocalBackupOperations } from '../../../src/app/domain/contracts/local-backup';
 import type { RecordHistoryOperations } from '../../../src/app/domain/contracts/record-history';
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
@@ -91,6 +91,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'retryAutomationRun'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadUserManagement'; readonly requestId: string; readonly args: [query: string] }
   | { readonly operation: 'saveUserAccess'; readonly requestId: string; readonly args: [id: string | null, version: number | null, draft: UserAccessDraft] }
+  | { readonly operation: 'saveUserAccessBatch'; readonly requestId: string; readonly args: [targets: readonly UserAccessBatchTarget[], patch: UserAccessBatchPatch] }
   | { readonly operation: 'loadBackupManagement'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'registerBackupDevice'; readonly requestId: string; readonly args: [input: {
     readonly id: string;

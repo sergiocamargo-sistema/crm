@@ -24,6 +24,8 @@ export const ACCESS_PERMISSIONS = [
   'access.manage',
 ] as const;
 export type AccessPermission = (typeof ACCESS_PERMISSIONS)[number];
+export const MAX_USER_ACCESS_BATCH = 100;
+
 export type AccessRole = 'admin' | 'member';
 export interface UserAccessDraft {
   readonly name: string;
@@ -33,6 +35,24 @@ export interface UserAccessDraft {
   /** null herda o perfil; [] remove todas as permissões. */
   readonly permissions: readonly AccessPermission[] | null;
 }
+export interface UserAccessBatchTarget {
+  readonly id: string;
+  readonly version: number;
+}
+
+export interface UserAccessBatchPatch {
+  readonly role: AccessRole | null;
+  readonly active: boolean | null;
+  readonly permissions:
+    | { readonly mode: 'keep' | 'profile' }
+    | { readonly mode: 'add' | 'remove' | 'replace'; readonly values: readonly AccessPermission[] };
+}
+
+export interface UserAccessBatchResult {
+  readonly users: readonly UserAccessRecord[];
+  readonly changedCount: number;
+}
+
 export interface UserAccessRecord extends UserAccessDraft {
   readonly id: string;
   readonly version: number;

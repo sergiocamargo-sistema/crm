@@ -6,10 +6,11 @@ Pedido autorizado em 30/11/2026: administrar pelo CRM os e-mails permitidos, os 
 
 Rota lazy `/configuracoes/usuarios`, com `/configuracoes` redirecionando para ela. O cartão Configurações aparece para quem recebe `TeamProfile.access.canManageUsers = true`. A guarda e os controles visuais orientam a navegação; a proteção efetiva é repetida na API.
 
-`UserManagementComponent → UserManagementService → UserManagementRepository`; o service atualiza `UserManagementStore`. O registro HTTP é escolhido em `core/backend/providers.ts`. Componentes não importam Firebase, fixtures ou repositórios. Modelos e permissões tipadas estão em `domain/contracts/user-access.ts`; as duas operações ficam em `user-management.ts` e integram `BackendApi`/JSON Schema:
+`UserManagementComponent → UserManagementService → UserManagementRepository`; o service atualiza `UserManagementStore`. O registro HTTP é escolhido em `core/backend/providers.ts`. Componentes não importam Firebase, fixtures ou repositórios. Modelos e permissões tipadas estão em `domain/contracts/user-access.ts`; as operações ficam em `user-management.ts` e integram `BackendApi`/JSON Schema:
 
 - `loadUserManagement(query)`: lista por nome/e-mail, total independente da busca, catálogos de perfis/permissões e as últimas 100 alterações.
 - `saveUserAccess(id, version, draft)`: autoriza um e-mail ou altera um acesso existente, com versão e idempotência. Nome, e-mail, perfil, estado ativo e permissões são validados no backend.
+- `saveUserAccessBatch(targets, patch)` altera perfil, situação e permissões de 2 a 100 acessos. Cada acesso é identificado pelo ID e pela versão. É possível manter, herdar, acrescentar, retirar ou substituir permissões. Nome, e-mail e vínculo de autenticação são preservados. O lote é validado e gravado em uma transação, com um evento de histórico por mudança efetiva e uma revisão de acesso para o conjunto.
 
 Os seletores recebem seus catálogos da API. `ManagementDialogComponent` foi extraído da gestão de etiquetas e é usado nas duas telas; `CheckboxOptionComponent` foi extraído do seletor de etiquetas e é usado ali e nas permissões. Preservar templates separados, foco, Escape, restauração ao acionador e bloqueio durante gravação. Estrutura de listagem usa `management-catalog.scss`.
 

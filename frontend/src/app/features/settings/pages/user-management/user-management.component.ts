@@ -14,9 +14,11 @@ import {
 import { disabled, email, form, FormField, maxLength, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { SessionContext } from '../../../../core/backend/session-context';
+import { MAX_USER_ACCESS_BATCH } from '../../../../domain/contracts/user-management';
 import type {
   AccessPermission,
   AccessRole,
+  UserAccessBatchPatch,
   UserAccessDraft,
   UserAccessHistory,
   UserAccessRecord,
@@ -43,6 +45,25 @@ const emptyEditorDraft = (): EditorDraft => ({
   mode: 'profile',
   permissions: [],
 });
+interface BatchDraft {
+  role: '' | AccessRole;
+  active: 'keep' | 'activate' | 'deactivate';
+  mode: UserAccessBatchPatch['permissions']['mode'];
+  permissions: readonly AccessPermission[];
+}
+const emptyBatchDraft = (): BatchDraft => ({
+  role: '',
+  active: 'keep',
+  mode: 'keep',
+  permissions: [],
+});
+const batchPermissionLabels: Readonly<Record<BatchDraft['mode'], string>> = {
+  keep: 'Manter permissões atuais',
+  profile: 'Usar permissões do perfil',
+  add: 'Adicionar permissões',
+  remove: 'Retirar permissões',
+  replace: 'Substituir permissões',
+};
 @Component({
   selector: 'app-user-management',
   imports: [
@@ -68,6 +89,28 @@ export class UserManagementComponent {
   );
   protected readonly searchForm = form(this.state.search);
   protected readonly editing = signal<UserAccessRecord | null>(null);
+  protected readonly selection = signal<ReadonlyMap<string, UserAccessRecord>>(new Map());
+  protected readonly selectionLimit = MAX_USER_ACCESS_BATCH;
+  protected readonly editingBatch = signal<readonly UserAccessRecord[]>([]);
+  protected readonly inBatch = computed(() => this.editingBatch().length > 0);
+  protected readonly batchDraft = signal<BatchDraft>(emptyBatchDraft());
+  protected readonly batchForm = form(this.batchDraft, (schema) => {
+    disabled(schema.role, () => this.state.saving() || this.refreshing());
+    disabled(schema.active, () => this.state.saving() || this.refreshing());
+    disabled(schema.mode, () => this.state.saving() || this.refreshing());
+  });
+  protected readonly hasBatchChanges = computed(() => {
+    const { role, active, mode, permissions } = this.batchDraft();
+    if ((mode === 'add' || mode === 'remove') && !permissions.length) return false;
+    return !!role || active !== 'keep' || mode !== 'keep';
+  });
+  protected readonly usesBatchPermissionList = computed(() => {
+    const { mode } = this.batchDraft();
+    return mode === 'add' || mode === 'remove' || mode === 'replace';
+  });
+  protected readonly batchPermissionLabel = computed(
+    () => batchPermissionLabels[this.batchDraft().mode],
+  );
   protected readonly draft = signal<EditorDraft>(emptyEditorDraft());
   protected readonly confirming = signal(false);
   protected readonly attempted = signal(false);
@@ -95,11 +138,12 @@ export class UserManagementComponent {
     () =>
       this.editorForm.email().invalid() && (this.attempted() || this.editorForm.email().touched()),
   );
-  protected readonly selectedPermissions = computed(() =>
-    this.draft().mode === 'profile'
+  protected readonly selectedPermissions = computed(() => {
+    if (this.inBatch()) return this.batchDraft().permissions;
+    return this.draft().mode === 'profile'
       ? (this.state.roles().find((role) => role.id === this.draft().role)?.permissions ?? [])
-      : this.draft().permissions,
-  );
+      : this.draft().permissions;
+  });
   protected readonly removedPermissions = computed(() =>
     (this.editing()?.effectivePermissions ?? []).filter(
       (permission) => !this.selectedPermissions().includes(permission),
@@ -108,9 +152,11 @@ export class UserManagementComponent {
   protected readonly dialogTitle = computed(() =>
     this.confirming()
       ? 'Confirmar alteração de acesso'
-      : this.editing()
-        ? 'Editar usuário'
-        : 'Autorizar usuário',
+      : this.inBatch()
+        ? 'Editar usuários em lote'
+        : this.editing()
+          ? 'Editar usuário'
+          : 'Autorizar usuário',
   );
   private readonly dialog = viewChild<ManagementDialogComponent>('editorDialog');
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('title');
@@ -123,6 +169,7 @@ export class UserManagementComponent {
       if (!this.allowed()) {
         this.status.set('');
         this.toastMessage.set('');
+        this.selection.set(new Map());
         this.dialog()?.close();
       }
     });
@@ -130,6 +177,29 @@ export class UserManagementComponent {
   protected reload(): void {
     this.service.reload();
   }
+  protected toggleUser(user: UserAccessRecord, checked: boolean): void {
+    this.selection.update((current) => {
+      const selected = new Map(current);
+      if (!checked) selected.delete(user.id);
+      else if (selected.size < this.selectionLimit) selected.set(user.id, user);
+      return selected;
+    });
+  }
+
+  protected clearSelection(): void {
+    this.selection.set(new Map());
+  }
+
+  protected openBatch(trigger: HTMLElement): void {
+    if (this.state.saving() || this.state.loading() || this.selection().size < 2) return;
+    const visible = new Map(this.state.users().map((user) => [user.id, user]));
+    this.editingBatch.set(
+      [...this.selection().values()].map((user) => visible.get(user.id) ?? user),
+    );
+    this.batchForm().reset(emptyBatchDraft());
+    this.open(null, trigger);
+  }
+
   protected open(user: UserAccessRecord | null, trigger: HTMLElement): void {
     if (this.state.saving()) return;
     this.editing.set(user);
@@ -153,6 +223,8 @@ export class UserManagementComponent {
   }
   protected onEditorClosed(): void {
     this.editing.set(null);
+    this.editingBatch.set([]);
+    this.batchForm().reset(emptyBatchDraft());
     this.editorForm().reset(emptyEditorDraft());
     this.confirming.set(false);
     this.attempted.set(false);
@@ -167,6 +239,15 @@ export class UserManagementComponent {
     this.draft.update((draft) => ({ ...draft, active }));
   }
   protected togglePermission(permission: AccessPermission, checked: boolean): void {
+    if (this.inBatch()) {
+      this.batchDraft.update((draft) => ({
+        ...draft,
+        permissions: checked
+          ? [...new Set([...draft.permissions, permission])]
+          : draft.permissions.filter((value) => value !== permission),
+      }));
+      return;
+    }
     this.draft.update((draft) => {
       const permissions = checked
         ? [...new Set([...draft.permissions, permission])]
@@ -198,6 +279,22 @@ export class UserManagementComponent {
       ],
     }));
   }
+  protected permissionDisabled(permission: { id: AccessPermission; adminOnly: boolean }): boolean {
+    if (this.state.saving() || this.refreshing()) return true;
+    if (this.inBatch()) return false;
+    const selected = this.selectedPermissions();
+    return (
+      this.draft().mode === 'profile' ||
+      (permission.adminOnly &&
+        this.draft().role !== 'admin' &&
+        !selected.includes(permission.id)) ||
+      (this.ownUser() && permission.id === 'access.manage') ||
+      (permission.id === 'search.sync' &&
+        !selected.includes('search.sync') &&
+        (!selected.includes('records.read') || !selected.includes('citizens.access')))
+    );
+  }
+
   protected permissionName(permission: AccessPermission): string {
     return this.state.permissions().find((option) => option.id === permission)?.name ?? permission;
   }
@@ -227,8 +324,21 @@ export class UserManagementComponent {
   }
   protected async refreshDraft(): Promise<void> {
     const current = this.editing();
-    if (!current || this.refreshing()) return;
+    if ((!current && !this.inBatch()) || this.refreshing()) return;
     this.refreshing.set(true);
+    if (!current) {
+      const batch = await this.service.latestBatch(this.editingBatch().map(({ id }) => id));
+      if (!this.destroyRef.destroyed) {
+        if (batch) {
+          this.editingBatch.set(batch);
+          this.selection.set(new Map(batch.map((user) => [user.id, user])));
+          this.backToEdit();
+          this.status.set('Usuários recarregados. Revise o lote antes de confirmar.');
+        }
+        this.refreshing.set(false);
+      }
+      return;
+    }
     const latest = await this.service.latest(current.id, current.email);
     if (!this.destroyRef.destroyed && latest) {
       this.editing.set(latest);
@@ -241,6 +351,10 @@ export class UserManagementComponent {
   protected async save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.state.saving() || this.refreshing() || this.state.conflict()) return;
+    if (this.inBatch()) {
+      await this.saveBatch();
+      return;
+    }
     this.attempted.set(true);
     if (this.editorForm().invalid()) {
       (this.editorForm.name().invalid()
@@ -274,6 +388,32 @@ export class UserManagementComponent {
       editing
         ? `Acesso de ${saved.name} atualizado com sucesso.`
         : `${saved.name} cadastrado com sucesso.`,
+    );
+  }
+  private async saveBatch(): Promise<void> {
+    if (!this.hasBatchChanges()) return;
+    if (!this.confirming()) {
+      this.confirming.set(true);
+      this.dialog()?.focusInitial();
+      return;
+    }
+    const { role, active, mode, permissions } = this.batchDraft();
+    const result = await this.service.saveBatch(
+      this.editingBatch().map(({ id, version }) => ({ id, version })),
+      {
+        role: role || null,
+        active: active === 'keep' ? null : active === 'activate',
+        permissions:
+          mode === 'keep' || mode === 'profile' ? { mode } : { mode, values: permissions },
+      },
+    );
+    if (this.destroyRef.destroyed || !result) return;
+    this.clearSelection();
+    this.dialog()?.closeAfterSuccess();
+    this.toastMessage.set(
+      result.changedCount
+        ? `${result.changedCount} ${result.changedCount === 1 ? 'acesso atualizado' : 'acessos atualizados'}.`
+        : 'Os acessos selecionados já tinham essa configuração.',
     );
   }
 }

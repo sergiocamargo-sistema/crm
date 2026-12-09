@@ -1,9 +1,19 @@
-import type { UserManagementResult, UserAccessRecord, UserAccessDraft } from './user-access';
-export { ACCESS_PERMISSIONS } from './user-access';
+import type {
+  UserManagementResult,
+  UserAccessRecord,
+  UserAccessDraft,
+  UserAccessBatchPatch,
+  UserAccessBatchResult,
+  UserAccessBatchTarget,
+} from './user-access';
+export { ACCESS_PERMISSIONS, MAX_USER_ACCESS_BATCH } from './user-access';
 export type {
   AccessPermission,
   AccessRole,
   UserAccessDraft,
+  UserAccessBatchPatch,
+  UserAccessBatchResult,
+  UserAccessBatchTarget,
   UserAccessRecord,
   AccessPermissionOption,
   AccessRoleOption,
@@ -17,4 +27,8 @@ export interface UserManagementOperations {
     version: number | null,
     draft: UserAccessDraft,
   ): UserAccessRecord;
+  saveUserAccessBatch(
+    targets: readonly UserAccessBatchTarget[],
+    patch: UserAccessBatchPatch,
+  ): UserAccessBatchResult;
 }

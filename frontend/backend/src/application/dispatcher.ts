@@ -155,6 +155,11 @@ export class Dispatcher {
       return { result: await this.userManagement.load(context, args[0]), revision: 0 };
     if (operation === 'saveUserAccess')
       return { result: await this.userManagement.save(context, ...args, requestId), revision: 0 };
+    if (operation === 'saveUserAccessBatch')
+      return {
+        result: await this.userManagement.saveBatch(context, ...args, requestId),
+        revision: 0,
+      };
     if (operation === 'loadWorkspaceVersion')
       return {
         result: (await this.database.get('crmMeta', 'head')) ?? {
