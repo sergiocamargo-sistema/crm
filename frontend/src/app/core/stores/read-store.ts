@@ -11,7 +11,12 @@ export class ReadStore<T> {
 export class RemoteReadStore<T> extends ReadStore<T> {
   readonly loading = signal(true);
   readonly error = signal('');
-  constructor(load: () => Promise<T> | T, initial: T, key?: () => unknown) {
+  constructor(
+    load: () => Promise<T> | T,
+    initial: T,
+    key?: () => unknown,
+    enabled?: () => boolean,
+  ) {
     const state = signal(initial);
     super(state.asReadonly());
     const connection = inject(DataConnection);
@@ -22,9 +27,10 @@ export class RemoteReadStore<T> extends ReadStore<T> {
       connection.revision();
       const profile = session.profile();
       const owner = profile ? JSON.stringify([profile.actor.id, profile.access]) : undefined;
-      if (!owner) {
+      if (!owner || !(enabled?.() ?? true)) {
         state.set(initial);
         this.loading.set(false);
+        this.error.set('');
         previousOwner = undefined;
         return;
       }

@@ -32,7 +32,6 @@ import { RequestListService } from '../../services/request-list.service';
 export class RequestListComponent {
   protected readonly formatAddress = formatPostalAddress;
   private readonly service = inject(RequestListService);
-  protected readonly labels = this.service.labels.state;
   protected readonly state = this.service.store;
   protected readonly filters = form(this.state.query, (schema) => {
     maxLength(schema.address.street, 300);
@@ -53,6 +52,7 @@ export class RequestListComponent {
 
   protected openFilters(dialog: HTMLDialogElement): void {
     this.initialFilters = this.state.query();
+    this.service.loadFilters();
     this.filtersOpen.set(true);
     dialog.showModal();
   }

@@ -1,7 +1,7 @@
 import type { TaskLabel } from '../../../core/models/task-label';
 import type { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { computed, type Signal, type WritableSignal } from '@angular/core';
-import type { RequestListFilters, RequestListItem, RequestListPage } from '../models/request-list';
+import type { RequestListFilters, RequestListPage, RequestListRow } from '../models/request-list';
 import type { DepartmentOption } from '../models/department-options';
 
 export class RequestListStore {
@@ -32,8 +32,10 @@ export class RequestListStore {
 
   constructor(
     readonly query: WritableSignal<RequestListFilters>,
-    readonly pages: PagedReadStore<RequestListItem, RequestListPage>,
-    private readonly labels: Signal<readonly TaskLabel[]>,
+    readonly pages: PagedReadStore<RequestListRow, RequestListPage>,
+    readonly labels: Signal<readonly TaskLabel[]>,
+    readonly labelsLoading: Signal<boolean>,
     private readonly departments: Signal<readonly DepartmentOption[]>,
+    readonly departmentsLoading: Signal<boolean>,
   ) {}
 }

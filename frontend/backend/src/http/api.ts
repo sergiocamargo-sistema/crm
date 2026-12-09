@@ -9,6 +9,7 @@ import { AccessService } from '../application/access';
 import { Dispatcher, isQuery } from '../application/dispatcher';
 import { FilesService } from '../application/files';
 import { ApplicationError } from '../application/error';
+import { readVersion } from '../application/workspace-repository';
 import type { AppAttestation } from '../ports/app-attestation';
 import {
   AdmissionLimiter,
@@ -122,6 +123,7 @@ export function createApi(
           body: {
             role: context.role,
             profile: { actor: context.actor, users: context.users, access: context.access },
+            workspaceVersion: await readVersion(dependencies.database).catch(() => undefined),
           },
         };
       if (path === '/v1/files') {

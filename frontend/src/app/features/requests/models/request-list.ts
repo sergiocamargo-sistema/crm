@@ -1,5 +1,6 @@
 import type { CitizenRequest } from '../../citizens/models/citizen-detail';
 import type { PageState } from '../../../domain/contracts/pagination';
+import type { TaskLabel } from '../../../core/models/task-label';
 
 export interface RequestListItem extends Pick<
   CitizenRequest,
@@ -40,7 +41,13 @@ export interface RequestListResult {
   readonly total: number;
 }
 
-export interface RequestListPage extends RequestListResult, PageState {}
+export type RequestListRow = Omit<RequestListItem, 'description'>;
+
+export interface RequestListPage extends PageState {
+  readonly items: readonly RequestListRow[];
+  readonly total: number;
+  readonly labelCatalog?: readonly TaskLabel[];
+}
 
 export function compareRequestListOrder(
   a: Pick<RequestListItem, 'id' | 'createdAt'>,

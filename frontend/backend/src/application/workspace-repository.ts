@@ -42,7 +42,7 @@ export interface WorkspaceSnapshot extends WorkspaceVersion {
 }
 
 const uninitialized: WorkspaceVersion = { epoch: 'uninitialized', revision: 0 };
-const readVersion = async (reader: DatabaseReader): Promise<WorkspaceVersion> =>
+export const readVersion = async (reader: DatabaseReader): Promise<WorkspaceVersion> =>
   (await reader.get<WorkspaceVersion>('crmMeta', 'head')) ?? uninitialized;
 
 function recordPartition({ group, key }: StateRecord): string {

@@ -70,7 +70,12 @@ export class MemoryDatabase implements DocumentDatabase {
           (row) => direction * (compare(valueFor(row), cursorValue) || compare(row.id, cursorId)) > 0,
         );
       }
-    } else if (options.startAfterId !== undefined) {
+      if (options.endBeforeId !== undefined) {
+        if (order.field !== '__name__') throw new Error('O limite exige ordenação por ID.');
+        const end = options.endBeforeId;
+        rows = rows.filter(({ id }) => direction * compare(id, end) < 0);
+      }
+    } else if (options.startAfterId !== undefined || options.endBeforeId !== undefined) {
       throw new Error('A continuação exige ordenação.');
     }
     if (options.limit !== undefined) rows = rows.slice(0, options.limit);

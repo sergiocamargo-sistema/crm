@@ -157,6 +157,11 @@ export class FirestoreDatabase implements DocumentDatabase {
           .startAfter(options.startAfterValue, options.startAfterId);
       }
     }
+    if (options.endBeforeId !== undefined) {
+      if (options.order?.field !== '__name__')
+        throw new Error('O limite exige ordenação por ID.');
+      query = query.endBefore(options.endBeforeId);
+    }
     if (options.select) query = query.select(...options.select);
     if (options.limit !== undefined) query = query.limit(options.limit);
     return query;

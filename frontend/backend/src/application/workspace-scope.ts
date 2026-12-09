@@ -261,30 +261,40 @@ async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
   ]);
 }
 
+const requestListFields = [
+  'citizenId',
+  'record.id',
+  'record.title',
+  'record.protocol',
+  'record.status',
+  'record.createdAt',
+  'record.department',
+  'record.address',
+  'record.labelIds',
+];
+
 /** Projeção exclusiva de leitura para a listagem e sua busca. */
-async function loadRequestList(records: WorkspaceRecords, searchText: string): Promise<void> {
+async function loadRequestList(
+  records: WorkspaceRecords,
+  searchText: string,
+  paged = false,
+): Promise<void> {
   const search = !!searchText.trim();
   const select = (group: string, fields: readonly string[]) =>
     records.find([equals('group', group)], {
       select: ['group', 'key', 'position', 'empty', ...fields.map((field) => `value.${field}`)],
     });
   const [, metadata] = await Promise.all([
-    select(requests, [
-      'citizenId',
-      'record.id',
-      'record.title',
-      'record.description',
-      'record.protocol',
-      'record.status',
-      'record.createdAt',
-      'record.department',
-      'record.address',
-      'record.labelIds',
-    ]),
-    records.find([equals('group', requestExtras)]),
+    select(
+      requests,
+      !paged || search ? [...requestListFields, 'record.description'] : requestListFields,
+    ),
+    paged && !search
+      ? select(requestExtras, ['departmentId'])
+      : records.find([equals('group', requestExtras)]),
     select(citizens, ['id', 'name']),
     select(departments, ['id', 'name', 'parentId']),
-    search ? select(taskLabels, ['id', 'name']) : null,
+    paged ? records.group(taskLabels) : search ? select(taskLabels, ['id', 'name']) : null,
   ]);
   if (!search) return;
   // Comentários legados podem estar na metadata. Os demais estão nas coleções filhas.
@@ -296,12 +306,17 @@ async function loadRequestList(records: WorkspaceRecords, searchText: string): P
   );
 }
 
+export function pagedRequestListScope(text: string): WorkspaceScope {
+  return (records) => loadRequestList(records, text, true);
+}
+
 export function requestListPageScope(ids: readonly string[]): WorkspaceScope {
   return async (records) => {
     const [entries] = await Promise.all([
-      records.many<RequestEntry>(requests, ids),
-      records.many(requestExtras, ids, ['departmentId']),
-      records.group(departments),
+      records.many<RequestEntry>(requests, ids, requestListFields),
+      ids.length ? records.many(requestExtras, ids, ['departmentId']) : null,
+      ids.length ? records.group(departments) : null,
+      records.group(taskLabels),
     ]);
     await records.many(
       citizens,

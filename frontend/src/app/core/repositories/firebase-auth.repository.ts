@@ -7,6 +7,7 @@ import { SessionContext } from '../backend/session-context';
 import type { TeamProfile } from '../../domain/contracts/backend-api';
 import type { AuthSession, AuthUser, TeamAccessRole } from '../models/auth-session';
 import type { AuthRepository } from './auth.repository';
+import type { WorkspaceVersion } from './workspace-sync.repository';
 
 interface FirebaseRuntime {
   readonly auth: Auth;
@@ -83,13 +84,23 @@ export class FirebaseAuthRepository implements AuthRepository {
                 const data = (await response.json()) as {
                   role: TeamAccessRole;
                   profile: TeamProfile;
+                  workspaceVersion?: Partial<WorkspaceVersion>;
                 };
                 if (!active()) return;
                 if (!['admin', 'member'].includes(data.role) || data.profile.actor.id !== user.uid)
                   throw new Error('Sessão inválida.');
                 // Não recriar stores em cada confirmação periódica sem mudança no perfil.
-                if (JSON.stringify(this.session.profile()) !== JSON.stringify(data.profile))
-                  this.session.set(data.profile);
+                const profile = this.session.profile();
+                const version = data.workspaceVersion;
+                this.session.set(
+                  JSON.stringify(profile) === JSON.stringify(data.profile) ? profile : data.profile,
+                  typeof version?.epoch === 'string' &&
+                    typeof version.revision === 'number' &&
+                    Number.isSafeInteger(version.revision) &&
+                    version.revision >= 0
+                    ? { epoch: version.epoch, revision: version.revision }
+                    : null,
+                );
                 listener({ status: 'authorized', user, role: data.role, error: null });
               } catch (error: unknown) {
                 if (active()) {

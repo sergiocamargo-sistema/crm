@@ -13,6 +13,8 @@ export interface DatabaseQuery {
   /** Document ID breaks ties when ordering by another field. */
   readonly startAfterId?: string;
   readonly startAfterValue?: string | number;
+  /** Exclusive upper cursor for queries ordered by document ID. */
+  readonly endBeforeId?: string;
   /** Field paths to return; omitted fields are not loaded by the adapter. */
   readonly select?: readonly string[];
   readonly limit?: number;

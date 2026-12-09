@@ -14,18 +14,19 @@ import {
   compareRequestListOrder,
   type RequestListItem,
   type RequestListQuery,
-  type RequestListResult,
   type RequestListPage,
 } from '../../../src/app/features/requests/models/request-list';
 import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import { createCrmEngine } from '../../../src/app/domain/crm-engine';
 import { currentCitizenCalendarDate } from '../../../src/app/features/citizens/models/citizen-birth-filters';
-import type { DocumentDatabase } from '../ports/document-database';
+import type { DatabaseReader, DocumentDatabase } from '../ports/document-database';
 import type { RequestContext } from './access';
 import { ApplicationError } from './error';
 import { SearchCache, matchesSearch } from './search-cache';
-import { WorkspaceRepository, type WorkspaceVersion } from './workspace-repository';
-import { operationScope, requestListPageScope } from './workspace-scope';
+import { decodeState } from './state-records';
+import { readVersion, WorkspaceRepository, type WorkspaceVersion } from './workspace-repository';
+import { WorkspaceRecords } from './workspace-records';
+import { operationScope, pagedRequestListScope, requestListPageScope } from './workspace-scope';
 import { workspaceTeam } from './workspace-team';
 
 interface Snapshot<T> {
@@ -44,8 +45,17 @@ interface Cursor {
   readonly after: string;
 }
 type RequestIndexEntry = Pick<RequestListItem, 'id' | 'createdAt'>;
+interface RequestIndexRecord {
+  readonly empty?: boolean;
+  readonly position: number;
+  readonly value: { readonly record: RequestIndexEntry };
+}
+
+// crmRecords usa IDs SHA-256. Prefixos curtos delimitam faixas sem coincidir com um documento.
+const requestIndexBoundaries = [undefined, '2', '4', '6', '8', 'a', 'c', 'e', undefined];
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const requestRow = ({ description: _description, ...row }: RequestListItem) => row;
 
 /** Páginas de projeções, com cache limitado e cursores vinculados à consulta e revisão. */
 export class PagedQueries {
@@ -157,17 +167,11 @@ export class PagedQueries {
       const result = await this.unfilteredRequests(context, query, page, key);
       if (result) return result;
     }
-    const data = await this.cached<RequestListResult>(key, async () => {
+    const data = await this.cached(key, async () => {
       const source = await this.cached(
         this.queryKey(context, 'request-source', !!query.text.trim()),
         async () => {
-          const snapshot = await this.workspaces.load(
-            operationScope({
-              operation: 'loadRequestList',
-              args: [query],
-              requestId: 'paged-request-list',
-            }),
-          );
+          const snapshot = await this.workspaces.load(pagedRequestListScope(query.text));
           return {
             value: snapshot.state.crm,
             version: { epoch: snapshot.epoch, revision: snapshot.revision },
@@ -175,10 +179,19 @@ export class PagedQueries {
         },
       );
       const engine = createCrmEngine(source.value, workspaceTeam(context, []));
-      return { value: engine.loadRequestList(query), version: source.version };
+      const result = engine.loadRequestList(query);
+      return {
+        value: {
+          ...result,
+          items: result.items.map(requestRow),
+          labelCatalog: engine.listTaskLabels(),
+        },
+        version: source.version,
+      };
     });
     return {
-      ...data.value,
+      total: data.value.total,
+      labelCatalog: data.value.labelCatalog,
       ...this.page(data.value.items, page, data.version, key, (item) => item.id),
     };
   }
@@ -189,42 +202,46 @@ export class PagedQueries {
     page: PageRequest,
     key: string,
   ): Promise<RequestListPage | null> {
-    const readSnapshot = this.database.readSnapshot?.bind(this.database);
-    if (!readSnapshot) return null;
-    const index = await this.cached('request-date-index', () =>
-      readSnapshot(async (reader) => {
-        const [head, rows] = await Promise.all([
-          reader.get<WorkspaceVersion>('crmMeta', 'head'),
-          reader.find<{
-            empty?: boolean;
-            position: number;
-            value: { record: RequestIndexEntry };
-          }>('crmRecords', {
-            filters: [{ field: 'group', operator: 'equals', value: 'crm.requests' }],
-            select: ['empty', 'position', 'value.record.id', 'value.record.createdAt'],
-          }),
-        ]);
-        return {
-          value: rows
-            .filter(({ value }) => !value.empty)
-            .sort((a, b) => a.value.position - b.value.position)
-            .map(({ value }) => value.value.record),
-          version: head ?? { epoch: 'uninitialized', revision: 0 },
-        };
-      }),
+    if (!this.database.readSnapshot) return null;
+    return this.database.readSnapshot(async (reader) => {
+      const version = await readVersion(reader);
+      const index = await this.cached(
+        'request-date-index',
+        async () => ({ value: await this.loadRequestIndex(reader), version }),
+        version,
+      );
+      const ordered = [...index.value].sort((a, b) => compareRequestListOrder(a, b, query.order));
+      const selected = this.page(ordered, page, version, key, (item) => item.id);
+      const records = new WorkspaceRecords(reader);
+      await requestListPageScope(selected.items.map(({ id }) => id))(records);
+      const engine = createCrmEngine(decodeState(records.records).crm, workspaceTeam(context, []));
+      const { items } = engine.loadRequestList(query);
+      return {
+        ...selected,
+        items: items.map(requestRow),
+        total: index.value.length,
+        labelCatalog: engine.listTaskLabels(),
+      };
+    });
+  }
+
+  private async loadRequestIndex(reader: DatabaseReader): Promise<readonly RequestIndexEntry[]> {
+    const ranges = await Promise.all(
+      requestIndexBoundaries.slice(0, -1).map((startAfterId, index) =>
+        reader.find<RequestIndexRecord>('crmRecords', {
+          filters: [{ field: 'group', operator: 'equals', value: 'crm.requests' }],
+          order: { field: '__name__', direction: 'ascending' },
+          startAfterId,
+          endBeforeId: requestIndexBoundaries[index + 1],
+          select: ['empty', 'position', 'value.record.id', 'value.record.createdAt'],
+        }),
+      ),
     );
-    const ordered = [...index.value].sort((a, b) => compareRequestListOrder(a, b, query.order));
-    const selected = this.page(ordered, page, index.version, key, (item) => item.id);
-    if (!selected.items.length) return { ...selected, items: [], total: index.value.length };
-    const snapshot = await this.workspaces.load(
-      requestListPageScope(selected.items.map(({ id }) => id)),
-    );
-    // If a write landed between the index and the details, re-evaluate against a single snapshot.
-    if (snapshot.epoch !== index.version.epoch || snapshot.revision !== index.version.revision)
-      return null;
-    const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
-    const { items } = engine.loadRequestList(query);
-    return { ...selected, items, total: index.value.length };
+    return ranges
+      .flat()
+      .filter(({ value }) => !value.empty)
+      .sort((a, b) => a.value.position - b.value.position)
+      .map(({ value }) => value.value.record);
   }
 
   async searchCitizens(
@@ -238,7 +255,7 @@ export class PagedQueries {
       return this.page(
         [],
         page,
-        await this.version(),
+        await readVersion(this.database),
         this.queryKey(context, 'search-page', [query.trim(), [...excludedIds].sort()]),
         (item: CitizenSearchResult) => item.id,
       );
@@ -306,14 +323,12 @@ export class PagedQueries {
     );
   }
 
-  private version(): Promise<WorkspaceVersion> {
-    return this.database
-      .get<WorkspaceVersion>('crmMeta', 'head')
-      .then((head) => head ?? { epoch: 'uninitialized', revision: 0 });
-  }
-
-  private async cached<T>(key: string, load: () => Promise<Snapshot<T>>): Promise<Snapshot<T>> {
-    const head = await this.version();
+  private async cached<T>(
+    key: string,
+    load: () => Promise<Snapshot<T>>,
+    version?: WorkspaceVersion,
+  ): Promise<Snapshot<T>> {
+    const head = version ?? (await readVersion(this.database));
     const cacheKey = `${head.epoch}:${head.revision}:${key}`;
     for (const [id, entry] of this.cache)
       if (entry.expiresAt <= Date.now() || !id.startsWith(`${head.epoch}:${head.revision}:`))

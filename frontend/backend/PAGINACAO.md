@@ -14,7 +14,9 @@ Filtros, totais, ordenação e buscas são calculados pelo backend. Excluir IDs 
 
 ## Solicitações
 
-A listagem e a busca por texto usam a mesma paginação por cursor de 40 itens. A leitura no servidor projeta os campos de lista, o nome de cada munícipe e os metadados de departamento, com o texto dos comentários carregado quando a consulta precisa dele. O servidor aplica os filtros antes de recortar a página. Ao fechar os filtros após alterá-los, a tela retorna ao início dos resultados e retoma o carregamento automático pelo rodapé.
+A listagem e a busca por texto usam a mesma paginação por cursor de 40 itens. A resposta traz os campos exibidos na tabela e o catálogo de etiquetas. As descrições e os comentários continuam disponíveis na ficha e na busca por texto. O catálogo para selecionar departamentos é carregado ao abrir os filtros. O servidor aplica os filtros antes de recortar a página. Ao fechar os filtros após alterá-los, a tela retorna ao início dos resultados e retoma o carregamento automático pelo rodapé.
+
+Na listagem sem filtros, o servidor reaproveita a projeção de IDs e datas por revisão. Quando precisa reconstruí-la, lê faixas paralelas dos IDs no Firestore. A leitura da revisão, do índice e dos dados da página usa a mesma visão consistente do banco. A confirmação periódica da sessão também informa a versão do workspace, eliminando a consulta de versão separada para clientes atuais.
 
 ## Caches
 
