@@ -1,11 +1,9 @@
+import { TaskLabelCatalogService } from '../../../shared/services/task-label-catalog.service';
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
-import { DataConnection } from '../../../core/backend/data-connection';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
-import { SessionContext } from '../../../core/backend/session-context';
-import type { TaskLabel } from '../../../core/models/task-label';
 import type { RequestListPage, RequestListRow } from '../models/request-list';
 import { RemoteReadStore } from '../../../core/stores/read-store';
-import { computed, inject, linkedSignal, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import {
   departmentOptions,
@@ -21,8 +19,7 @@ export class RequestListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly query = signal(initialRequestListQuery());
   private readonly cache = inject(QueryPageCache);
-  private readonly session = inject(SessionContext);
-  private readonly connection = inject(DataConnection);
+  private readonly labels = inject(TaskLabelCatalogService).store;
   private readonly filtersOpened = signal(false);
   readonly pages = new PagedReadStore<RequestListRow, RequestListPage>(
     (page) => {
@@ -32,29 +29,6 @@ export class RequestListService {
       );
     },
     { key: () => this.query(), debounceMs: () => (this.query().text.trim() ? 200 : 0) },
-  );
-  private readonly pageLabels = linkedSignal({
-    source: () => ({
-      profile: this.session.profile(),
-      revision: this.connection.revision(),
-      response: this.pages.response(),
-    }),
-    computation: (
-      { profile, revision, response },
-      previous,
-    ): readonly TaskLabel[] | null | undefined => {
-      if (response) return response.labelCatalog ?? null;
-      // Preserva as opções enquanto outra busca carrega na mesma revisão autorizada.
-      if (previous && previous.source.profile === profile && previous.source.revision === revision)
-        return previous.value;
-      return undefined;
-    },
-  });
-  private readonly legacyLabels = new RemoteReadStore<readonly TaskLabel[]>(
-    () => this.cache.read(['listTaskLabels'], () => this.repository.listTaskLabels()),
-    [],
-    undefined,
-    () => this.pageLabels() === null,
   );
   private readonly departments = new RemoteReadStore<readonly DepartmentOption[]>(
     async () =>
@@ -68,16 +42,8 @@ export class RequestListService {
   readonly store = new RequestListStore(
     this.query,
     this.pages,
-    computed(() => {
-      const labels = this.pageLabels();
-      return labels === null ? this.legacyLabels.state() : (labels ?? []);
-    }),
-    computed(() => {
-      const labels = this.pageLabels();
-      return labels === undefined
-        ? this.pages.loading()
-        : labels === null && this.legacyLabels.loading();
-    }),
+    this.labels.state,
+    this.labels.loading,
     this.departments.state,
     this.departments.loading,
   );

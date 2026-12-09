@@ -294,7 +294,7 @@ async function loadRequestList(
       : records.find([equals('group', requestExtras)]),
     select(citizens, ['id', 'name']),
     select(departments, ['id', 'name', 'parentId']),
-    paged ? records.group(taskLabels) : search ? select(taskLabels, ['id', 'name']) : null,
+    search ? select(taskLabels, ['id', 'name']) : null,
   ]);
   if (!search) return;
   // Comentários legados podem estar na metadata. Os demais estão nas coleções filhas.
@@ -316,7 +316,6 @@ export function requestListPageScope(ids: readonly string[]): WorkspaceScope {
       records.many<RequestEntry>(requests, ids, requestListFields),
       ids.length ? records.many(requestExtras, ids, ['departmentId']) : null,
       ids.length ? records.group(departments) : null,
-      records.group(taskLabels),
     ]);
     await records.many(
       citizens,

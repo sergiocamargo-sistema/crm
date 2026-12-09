@@ -184,14 +184,12 @@ export class PagedQueries {
         value: {
           ...result,
           items: result.items.map(requestRow),
-          labelCatalog: engine.listTaskLabels(),
         },
         version: source.version,
       };
     });
     return {
       total: data.value.total,
-      labelCatalog: data.value.labelCatalog,
       ...this.page(data.value.items, page, data.version, key, (item) => item.id),
     };
   }
@@ -220,7 +218,6 @@ export class PagedQueries {
         ...selected,
         items: items.map(requestRow),
         total: index.value.length,
-        labelCatalog: engine.listTaskLabels(),
       };
     });
   }
