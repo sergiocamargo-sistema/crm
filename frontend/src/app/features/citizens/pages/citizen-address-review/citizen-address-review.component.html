@@ -88,10 +88,111 @@
     @if (editing(); as item) {
       <form (submit)="save($event)" novalidate>
         <div class="dialog__body editor-body">
-          <p class="editor-person">
-            {{ item.citizenName }} ·
-            {{ item.index === 0 ? 'Endereço principal' : 'Endereço ' + (item.index + 1) }}
-          </p>
+          <div class="editor-toolbar">
+            <p class="editor-person">
+              {{ item.citizenName }} ·
+              {{ item.index === 0 ? 'Endereço principal' : 'Endereço ' + (item.index + 1) }}
+            </p>
+            <button
+              type="button"
+              class="button"
+              [disabled]="state.saving()"
+              aria-controls="address-review-cep-search"
+              [attr.aria-expanded]="cepSearchOpen()"
+              (click)="toggleCepSearch()"
+            >
+              <app-icon name="search" /> Buscar CEP
+            </button>
+          </div>
+          <section
+            id="address-review-cep-search"
+            class="suggestion-panel"
+            aria-label="Buscar CEP"
+            [hidden]="!cepSearchOpen()"
+          >
+            @if (cepSearchOpen()) {
+              <div class="layout-stack">
+                @if (draft().street.trim(); as street) {
+                  <p class="form-hint">Logradouro da busca · {{ street }}</p>
+                }
+                <fieldset
+                  class="search-place"
+                  [disabled]="state.saving()"
+                  (input)="review.clearSuggestions()"
+                >
+                  <label class="search-city">
+                    <span class="form-label">Cidade da busca</span>
+                    <input
+                      #searchCity
+                      class="form-input"
+                      [formField]="searchFields.city"
+                      maxlength="300"
+                      (keydown.enter)="searchCep($event)"
+                    />
+                  </label>
+                  <label class="search-state">
+                    <span class="form-label">UF</span>
+                    <input
+                      class="form-input"
+                      [formField]="searchFields.state"
+                      maxlength="2"
+                      (keydown.enter)="searchCep($event)"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="state.lookupPending()"
+                    (click)="searchCep()"
+                  >
+                    Pesquisar
+                  </button>
+                  @if (hasPostalCode()) {
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="state.lookupPending()"
+                      (click)="review.suggest(draft(), 'cep')"
+                    >
+                      Consultar CEP informado
+                    </button>
+                  }
+                </fieldset>
+                @if (state.lookupPending()) {
+                  <app-loading-spinner label="Buscando sugestões no ViaCEP..." />
+                }
+                @if (state.lookupMessage()) {
+                  <p class="form-hint" role="status">{{ state.lookupMessage() }}</p>
+                }
+                @if (state.suggestions().length) {
+                  <ul class="suggestions">
+                    @for (suggestion of state.suggestions(); track $index) {
+                      <li>
+                        <div>
+                          <strong>{{ suggestion.postalCode }}</strong>
+                          <p>{{ formatSuggestion(suggestion) }}</p>
+                          @if (suggestion.section) {
+                            <p class="form-hint">Trecho · {{ suggestion.section }}</p>
+                          }
+                        </div>
+                        <button
+                          type="button"
+                          class="button"
+                          [disabled]="state.saving()"
+                          [attr.aria-label]="
+                            'Usar sugestão ' + suggestion.postalCode + ' ' + suggestion.section
+                          "
+                          (click)="useSuggestion(suggestion)"
+                        >
+                          Usar sugestão
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </section>
           <fieldset [disabled]="state.saving()" (input)="review.clearSuggestions()">
             <app-postal-address-fields
               [fields]="fields"
@@ -101,58 +202,6 @@
               [lookupEnabled]="false"
             />
           </fieldset>
-          <section class="suggestion-panel layout-stack" aria-label="Sugestões de endereço">
-            <div class="suggestion-actions">
-              <button
-                type="button"
-                class="button"
-                [disabled]="state.saving() || state.lookupPending()"
-                (click)="review.suggest(draft(), 'street')"
-              >
-                Buscar CEP pelo logradouro
-              </button>
-              <button
-                type="button"
-                class="button"
-                [disabled]="state.saving() || state.lookupPending() || !hasPostalCode()"
-                (click)="review.suggest(draft(), 'cep')"
-              >
-                Consultar CEP informado
-              </button>
-            </div>
-            @if (state.lookupPending()) {
-              <app-loading-spinner label="Buscando sugestões no ViaCEP..." />
-            }
-            @if (state.lookupMessage()) {
-              <p class="form-hint" role="status">{{ state.lookupMessage() }}</p>
-            }
-            @if (state.suggestions().length) {
-              <ul class="suggestions">
-                @for (suggestion of state.suggestions(); track $index) {
-                  <li>
-                    <div>
-                      <strong>{{ suggestion.postalCode }}</strong>
-                      <p>{{ formatAddress(suggestion) }}</p>
-                      @if (suggestion.section) {
-                        <p class="form-hint">Trecho · {{ suggestion.section }}</p>
-                      }
-                    </div>
-                    <button
-                      type="button"
-                      class="button"
-                      [disabled]="state.saving()"
-                      [attr.aria-label]="
-                        'Usar sugestão ' + suggestion.postalCode + ' ' + suggestion.section
-                      "
-                      (click)="useSuggestion(suggestion)"
-                    >
-                      Usar sugestão
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </section>
           @if (state.saveError()) {
             <p class="form-error" role="alert">{{ state.saveError() }}</p>
           }

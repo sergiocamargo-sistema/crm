@@ -3,11 +3,12 @@ import {
   Component,
   computed,
   inject,
+  Injector,
   signal,
   viewChild,
   type ElementRef,
 } from '@angular/core';
-import { form, maxLength, validate } from '@angular/forms/signals';
+import { form, FormField, maxLength, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import type {
   AddressReviewField,
@@ -27,6 +28,8 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
 import type { PostalStreetSuggestion } from '../../../../shared/repositories/postal-code.repository';
 import { CitizenAddressReviewService } from '../../services/citizen-address-review.service';
 
+const defaultSearchPlace = { city: 'São José dos Campos', state: 'SP' };
+
 const fieldLabels: Record<AddressReviewField, string> = {
   street: 'Logradouro',
   neighborhood: 'Bairro',
@@ -43,6 +46,7 @@ const fieldLabels: Record<AddressReviewField, string> = {
     ManagementDialogComponent,
     PostalAddressFieldsComponent,
     LoadingSpinnerComponent,
+    FormField,
     PageLoaderComponent,
     ToastComponent,
   ],
@@ -56,6 +60,9 @@ export class CitizenAddressReviewComponent {
   protected readonly pages = this.review.pages;
   protected readonly editing = signal<CitizenAddressReviewItem | null>(null);
   protected readonly attempted = signal(false);
+  protected readonly cepSearchOpen = signal(false);
+  protected readonly searchPlace = signal({ ...defaultSearchPlace });
+  protected readonly searchFields = form(this.searchPlace);
   protected readonly notice = signal('');
   protected readonly noticeId = signal(0);
   protected readonly draft = signal(emptyPostalAddress());
@@ -85,6 +92,8 @@ export class CitizenAddressReviewComponent {
   protected readonly hasPostalCode = computed(() => !!postalCodeDigits(this.draft().postalCode));
   protected readonly dialog = viewChild.required(ManagementDialogComponent);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly searchCity = viewChild<ElementRef<HTMLInputElement>>('searchCity');
+  private readonly injector = inject(Injector);
 
   constructor() {
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
@@ -98,10 +107,21 @@ export class CitizenAddressReviewComponent {
     return formatPostalAddress({ ...emptyPostalAddress(), ...address });
   }
 
+  protected formatSuggestion({
+    street,
+    neighborhood,
+    city,
+    state,
+  }: PostalStreetSuggestion): string {
+    return formatPostalAddress({ ...emptyPostalAddress(), street, neighborhood, city, state });
+  }
+
   protected open(item: CitizenAddressReviewItem, trigger: HTMLElement): void {
     this.review.clearSuggestions();
     this.state.saveError.set('');
     this.attempted.set(false);
+    this.cepSearchOpen.set(false);
+    this.searchFields().reset({ ...defaultSearchPlace });
     this.editing.set(item);
     this.fields().reset({ ...item.address });
     this.dialog().open(trigger);
@@ -109,7 +129,27 @@ export class CitizenAddressReviewComponent {
 
   protected close(): void {
     this.review.clearSuggestions();
+    this.cepSearchOpen.set(false);
     this.editing.set(null);
+  }
+
+  protected toggleCepSearch(): void {
+    if (this.cepSearchOpen()) {
+      this.cepSearchOpen.set(false);
+      this.review.clearSuggestions();
+      return;
+    }
+    this.cepSearchOpen.set(true);
+    this.searchCep();
+    afterNextRender(() => this.searchCity()?.nativeElement.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
+  }
+
+  protected searchCep(event?: Event): void {
+    event?.preventDefault();
+    if (this.state.saving() || this.state.lookupPending()) return;
+    void this.review.suggest({ ...this.draft(), ...this.searchPlace() }, 'street');
   }
 
   protected useSuggestion(suggestion: PostalStreetSuggestion): void {
@@ -122,6 +162,7 @@ export class CitizenAddressReviewComponent {
       state: suggestion.state,
     }));
     this.review.clearSuggestions();
+    this.cepSearchOpen.set(false);
     this.dialog().focusInitial();
   }
 

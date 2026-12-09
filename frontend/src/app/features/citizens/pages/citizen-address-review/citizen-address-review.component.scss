@@ -10,7 +10,8 @@
 
 .review-heading,
 .list-toolbar,
-.suggestion-actions {
+.editor-toolbar,
+.search-place {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -31,15 +32,32 @@ h1 {
   box-shadow: var(--shadow-card);
 }
 
-.list-toolbar {
+.editor-toolbar {
+  justify-content: space-between;
+}
+
+.list-toolbar,
+.search-place {
   align-items: end;
   justify-content: space-between;
 }
 
-.list-toolbar label {
+.list-toolbar label,
+.search-place label {
   display: grid;
   gap: var(--space-1);
+}
+
+.list-toolbar label {
   flex: 0 1 30rem;
+}
+
+.search-city {
+  flex: 1 1 13rem;
+}
+
+.search-state {
+  flex: 0 1 4rem;
 }
 
 .address-list,
@@ -90,6 +108,7 @@ h1 {
 }
 
 .suggestion-panel {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
 }

@@ -77,7 +77,9 @@ export class CitizenAddressReviewService {
       this.state.lookupMessage.set(
         mode === 'cep'
           ? 'Informe um CEP com oito dígitos.'
-          : 'Para buscar pelo logradouro, informe rua, cidade e UF.',
+          : street.length < 3
+            ? 'Preencha o logradouro no endereço para buscar o CEP.'
+            : 'Informe a cidade e a sigla da UF para pesquisar.',
       );
       return;
     }
