@@ -3,7 +3,7 @@ import type { LabelJob, LabelPdf } from '../models/label-print';
 import {
   composeLabelRows,
   labelJobError,
-  recipientAddressError,
+  missingPrintFields,
   type LabelTextPart,
 } from '../models/label-layout';
 const pt = (millimeters: number): number => (millimeters * 72) / 25.4;
@@ -103,9 +103,11 @@ export async function createLabelPdf(job: LabelJob): Promise<LabelPdf> {
   const innerHeight = pt(format.height - template.padding * 2);
   const lineHeight = template.fontSize * 1.15;
   const layouts: TextLine[][] = [];
+  const allowed = new Set(job.allowIncompleteIds);
   for (const recipient of job.recipients) {
-    const missing = recipientAddressError(recipient, template);
-    if (missing) throw new Error(`${recipient.name}: ${missing}`);
+    const missing = missingPrintFields(recipient, template);
+    if (missing.length && !allowed.has(recipient.id))
+      throw new Error(`${recipient.name}: revise ${missing.join(', ')} antes de imprimir.`);
     const lines: TextLine[] = [];
     try {
       for (const row of composeLabelRows(recipient, template)) {
@@ -116,7 +118,7 @@ export async function createLabelPdf(job: LabelJob): Promise<LabelPdf> {
         `${recipient.name}: ${error instanceof Error && error.message.includes('WinAnsi') ? 'o texto contém um caractere não suportado pelas fontes disponíveis. Revise o conteúdo.' : error instanceof Error ? error.message : 'não foi possível compor o texto.'}`,
       );
     }
-    if (!lines.length)
+    if (!lines.length && !allowed.has(recipient.id))
       throw new Error(
         `${recipient.name}: o modelo não produz conteúdo. Inclua um campo preenchido.`,
       );

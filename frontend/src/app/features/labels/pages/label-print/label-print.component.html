@@ -12,6 +12,21 @@
     @if (!preparation.loading() && !preparation.error() && preparation.state().length) {
       <span class="badge">{{ recipients().length }} destinatários</span>
     }
+    <button
+      #reviewTrigger
+      type="button"
+      class="icon-button"
+      aria-haspopup="dialog"
+      aria-controls="print-field-review"
+      aria-label="Gerenciar campos faltantes"
+      title="Gerenciar campos faltantes"
+      (click)="openReview(fieldReview, reviewTrigger)"
+    >
+      <app-icon name="filePen" />
+    </button>
+    @if (pendingProblems().length) {
+      <span class="badge">{{ pendingProblems().length }} para revisar</span>
+    }
   </header>
   @if (preparation.loading()) {
     <section class="preview-panel empty-labels" aria-busy="true">
@@ -384,7 +399,7 @@
             <button
               type="button"
               class="button button--primary"
-              [disabled]="generating() || !!validationError() || !!addressProblems().length"
+              [disabled]="generating() || !!validationError() || !!pendingProblems().length"
               (click)="generate()"
             >
               <app-icon name="print" />{{ generating() ? 'Gerando PDF...' : 'Gerar prévia em PDF' }}
@@ -394,20 +409,10 @@
           @if (validationError()) {
             <p class="form-error" role="alert">{{ validationError() }}</p>
           }
-          @if (addressProblems().length) {
-            <button type="button" class="button" (click)="excludeIncomplete()">
-              Retirar {{ addressProblems().length }} destinatários com dados incompletos
-            </button>
-            <ul class="address-errors" aria-label="Endereços que precisam de ajuste">
-              @for (problem of addressProblems(); track problem.id) {
-                <li>
-                  <span>{{ problem.name }}: {{ problem.error }}</span
-                  ><button type="button" class="text-button" (click)="exclude(problem.id)">
-                    Retirar deste lote
-                  </button>
-                </li>
-              }
-            </ul>
+          @if (pendingProblems().length) {
+            <p class="editor-hint">
+              Revise os campos faltantes para definir quem entra neste lote.
+            </p>
           }
           @if (failure()) {
             <p class="form-error" role="alert">{{ failure() }}</p>
@@ -496,4 +501,101 @@
       >
     </section>
   }
+  <app-management-dialog
+    #fieldReview
+    dialogId="print-field-review"
+    heading="Campos faltantes na impressão"
+  >
+    <div class="dialog__body review-body">
+      <div class="review-actions" role="group" aria-label="Listas de revisão">
+        <button
+          type="button"
+          class="button"
+          data-dialog-first
+          [attr.aria-pressed]="reviewTab() === 'current'"
+          [class.button--primary]="reviewTab() === 'current'"
+          (click)="reviewTab.set('current')"
+        >
+          Neste lote ({{ fieldProblems().length }})
+        </button>
+        <button
+          type="button"
+          class="button"
+          [attr.aria-pressed]="reviewTab() === 'saved'"
+          [class.button--primary]="reviewTab() === 'saved'"
+          (click)="reviewTab.set('saved')"
+        >
+          Para corrigir ({{ corrections.contacts().length }})
+        </button>
+      </div>
+      @if (reviewTab() === 'current') {
+        @if (fieldProblems().length) {
+          <p>
+            Marque os contatos incompletos que você quer incluir. Os demais destinatários do lote
+            continuam selecionados.
+          </p>
+          <ul class="review-list">
+            @for (person of fieldProblems(); track person.id) {
+              <li>
+                <app-checkbox-option
+                  [checked]="reviewSelection().has(person.id)"
+                  (checkedChange)="selectForPrint(person.id, $event)"
+                >
+                  <span class="review-person"
+                    ><strong>{{ person.name }}</strong>
+                    <span>Revisar {{ person.fields }}</span>
+                  </span>
+                </app-checkbox-option>
+              </li>
+            }
+          </ul>
+          <div class="review-actions">
+            <button type="button" class="button button--primary" (click)="applyReview(fieldReview)">
+              {{
+                reviewCount()
+                  ? 'Incluir marcados (' + reviewCount() + ')'
+                  : 'Imprimir só os completos'
+              }}
+            </button>
+            <button type="button" class="button" (click)="applyReview(fieldReview, true)">
+              Imprimir todos assim mesmo
+            </button>
+            <button type="button" class="button" (click)="saveCorrections()">
+              Guardar para corrigir
+            </button>
+          </div>
+        } @else {
+          <p>Não há campos faltantes no modelo deste lote.</p>
+        }
+      } @else {
+        <p>Esta lista fica guardada neste navegador para sua conta.</p>
+        @if (!corrections.contacts().length) {
+          <p>Nenhum contato guardado.</p>
+        } @else {
+          <ul class="review-list">
+            @for (contact of corrections.contacts(); track contact.id) {
+              <li class="saved-contact">
+                <a
+                  appAuthorizedRoute
+                  [routerLink]="['/municipes', contact.id]"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ contact.name }}</a
+                >
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="'Retirar ' + contact.name + ' da lista de correções'"
+                  (click)="removeCorrection(contact.id)"
+                >
+                  <app-icon name="close" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <p class="editor-hint" role="status">{{ reviewStatus() }}</p>
+    </div>
+  </app-management-dialog>
 </div>

@@ -1,3 +1,6 @@
+import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
+import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
+import { PrintCorrectionListService } from '../../services/print-correction-list.service';
 import { Location } from '@angular/common';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import {
@@ -31,7 +34,7 @@ import {
   type LabelJob,
   type LabelTemplate,
 } from '../../models/label-print';
-import { labelFormatError, labelJobError, recipientAddressError } from '../../models/label-layout';
+import { labelFormatError, labelJobError, missingPrintFields } from '../../models/label-layout';
 import { LabelPrintService } from '../../services/label-print.service';
 
 interface EditorState {
@@ -86,6 +89,8 @@ const normalizeCode = (value: string): string =>
     IconComponent,
     LoadingSpinnerComponent,
     PrintLayoutPreviewComponent,
+    ManagementDialogComponent,
+    CheckboxOptionComponent,
   ],
   selector: 'app-label-print',
   styleUrl: './label-print.component.scss',
@@ -155,6 +160,11 @@ export class LabelPrintComponent {
   protected readonly isCustom = computed(
     () => this.model().formatId === 'custom' || this.selectedFormat()?.origin === 'custom',
   );
+  protected readonly corrections = inject(PrintCorrectionListService);
+  protected readonly reviewStatus = signal('');
+  protected readonly reviewTab = signal<'current' | 'saved'>('current');
+  protected readonly reviewSelection = signal<ReadonlySet<string>>(new Set());
+  private readonly acceptedMissingFields = signal<ReadonlyMap<string, string>>(new Map());
   private readonly excluded = signal<ReadonlySet<string>>(new Set());
   protected readonly preparation = this.service.observeRecipients(this.selection, this.retry);
   protected readonly recipients = computed(() =>
@@ -165,6 +175,9 @@ export class LabelPrintComponent {
     return {
       medium: state.medium,
       recipients: this.recipients(),
+      allowIncompleteIds: this.fieldProblems()
+        .filter((person) => this.acceptsMissing(person))
+        .map(({ id }) => id),
       template: state.template,
       format: this.format(),
       copies: state.copies,
@@ -187,11 +200,19 @@ export class LabelPrintComponent {
           ? 'Selecione um formato disponível.'
           : labelJobError(this.job())),
   );
-  protected readonly addressProblems = computed(() =>
-    this.recipients().flatMap((person) => {
-      const error = recipientAddressError(person, this.model().template);
-      return error ? [{ id: person.id, name: person.name, error }] : [];
+  protected readonly fieldProblems = computed(() =>
+    this.preparation.state().flatMap((person) => {
+      const fields = missingPrintFields(person, this.model().template);
+      return fields.length ? [{ id: person.id, name: person.name, fields: fields.join(', ') }] : [];
     }),
+  );
+  protected readonly pendingProblems = computed(() =>
+    this.fieldProblems().filter(
+      (person) => !this.excluded().has(person.id) && !this.acceptsMissing(person),
+    ),
+  );
+  protected readonly reviewCount = computed(
+    () => this.fieldProblems().filter(({ id }) => this.reviewSelection().has(id)).length,
   );
   protected readonly preview = signal<Preview | null>(null);
   protected readonly generating = signal(false);
@@ -381,11 +402,70 @@ export class LabelPrintComponent {
   protected exclude(id: string): void {
     this.excluded.update((values) => new Set([...values, id]));
   }
-  protected excludeIncomplete(): void {
-    this.excluded.update(
-      (values) => new Set([...values, ...this.addressProblems().map(({ id }) => id)]),
-    );
+  private acceptsMissing(person: { id: string; fields: string }): boolean {
+    return this.acceptedMissingFields().get(person.id) === person.fields;
   }
+
+  protected openReview(dialog: ManagementDialogComponent, trigger: HTMLElement): void {
+    this.reviewTab.set(
+      this.fieldProblems().length || !this.corrections.contacts().length ? 'current' : 'saved',
+    );
+    this.reviewStatus.set('');
+    this.reviewSelection.set(
+      new Set(
+        this.fieldProblems()
+          .filter((person) => !this.excluded().has(person.id) && this.acceptsMissing(person))
+          .map(({ id }) => id),
+      ),
+    );
+    dialog.open(trigger);
+  }
+
+  protected selectForPrint(id: string, checked: boolean): void {
+    this.reviewSelection.update((previous) => {
+      const selection = new Set(previous);
+      if (checked) selection.add(id);
+      else selection.delete(id);
+      return selection;
+    });
+  }
+
+  protected applyReview(dialog: ManagementDialogComponent, all = false): void {
+    const excluded = new Set(this.excluded());
+    const accepted = new Map<string, string>();
+    for (const { id, fields } of this.fieldProblems()) {
+      if (all || this.reviewSelection().has(id)) {
+        accepted.set(id, fields);
+        excluded.delete(id);
+      } else excluded.add(id);
+    }
+    this.excluded.set(excluded);
+    this.acceptedMissingFields.set(accepted);
+    dialog.close();
+  }
+
+  protected saveCorrections(): void {
+    try {
+      this.corrections.add(this.fieldProblems());
+      this.reviewStatus.set('Contatos guardados na lista Para corrigir.');
+    } catch (error) {
+      this.reviewStatus.set(
+        error instanceof Error ? error.message : 'Não foi possível guardar os contatos.',
+      );
+    }
+  }
+
+  protected removeCorrection(id: string): void {
+    try {
+      this.corrections.remove(id);
+      this.reviewStatus.set('Contato retirado da lista Para corrigir.');
+    } catch (error) {
+      this.reviewStatus.set(
+        error instanceof Error ? error.message : 'Não foi possível retirar o contato.',
+      );
+    }
+  }
+
   protected restoreRecipients(): void {
     this.excluded.set(new Set());
   }
@@ -399,7 +479,7 @@ export class LabelPrintComponent {
     }
   }
   protected async generate(): Promise<void> {
-    if (this.validationError() || this.addressProblems().length || this.generating()) return;
+    if (this.validationError() || this.pendingProblems().length || this.generating()) return;
     this.failure.set('');
     this.status.set('');
     this.generating.set(true);

@@ -86,21 +86,25 @@ export function labelJobError(job: LabelJob): string {
     return 'A margem interna ocupa toda a etiqueta. Reduza-a ou escolha outro formato.';
   return '';
 }
-export function recipientAddressError(recipient: LabelRecipient, template: LabelTemplate): string {
-  if (!recipient.name.trim()) return 'Nome não informado.';
-  const needsAddress = template.blocks.some((block) =>
-    ['street', 'complement', 'neighborhood', 'cityState', 'postalCode'].includes(block.field),
-  );
-  if (
-    needsAddress &&
-    (!recipient.street.trim() ||
-      !recipient.neighborhood.trim() ||
-      !recipient.city.trim() ||
-      !recipient.state.trim() ||
-      !/^\d{5}-?\d{3}$/.test(recipient.postalCode))
-  )
-    return 'Endereço incompleto: confira logradouro, bairro, cidade, UF e CEP.';
-  return '';
+export function missingPrintFields(
+  recipient: LabelRecipient,
+  template: LabelTemplate,
+): readonly string[] {
+  const selected = new Set(template.blocks.map(({ field }) => field));
+  const missing: string[] = [];
+  for (const { value, label } of LABEL_FIELDS) {
+    if (!selected.has(value) || value === 'text' || value === 'complement') continue;
+    if (value === 'cityState') {
+      if (!recipient.city.trim()) missing.push('Cidade');
+      if (!recipient.state.trim()) missing.push('UF');
+    } else if (value === 'postalCode') {
+      if (!/^\d{5}-?\d{3}$/.test(recipient.postalCode.trim()))
+        missing.push('CEP ausente ou inválido');
+    } else if (!labelFieldText(recipient, value, '').trim()) {
+      missing.push(label);
+    }
+  }
+  return missing;
 }
 export function labelFieldText(
   recipient: LabelRecipient,

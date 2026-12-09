@@ -65,6 +65,7 @@ export interface LabelRecipient {
 export interface LabelJob {
   readonly medium?: 'label' | 'envelope';
   readonly recipients: readonly LabelRecipient[];
+  readonly allowIncompleteIds?: readonly string[];
   readonly template: LabelTemplate;
   readonly format: LabelFormat;
   readonly copies: number;
