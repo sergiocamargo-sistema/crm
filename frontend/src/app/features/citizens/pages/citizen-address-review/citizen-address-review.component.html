@@ -126,7 +126,6 @@
                       #searchCity
                       class="form-input"
                       [formField]="searchFields.city"
-                      maxlength="300"
                       (keydown.enter)="searchCep($event)"
                     />
                   </label>
@@ -135,7 +134,6 @@
                     <input
                       class="form-input"
                       [formField]="searchFields.state"
-                      maxlength="2"
                       (keydown.enter)="searchCep($event)"
                     />
                   </label>

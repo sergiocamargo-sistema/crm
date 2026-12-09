@@ -62,7 +62,10 @@ export class CitizenAddressReviewComponent {
   protected readonly attempted = signal(false);
   protected readonly cepSearchOpen = signal(false);
   protected readonly searchPlace = signal({ ...defaultSearchPlace });
-  protected readonly searchFields = form(this.searchPlace);
+  protected readonly searchFields = form(this.searchPlace, (fields) => {
+    maxLength(fields.city, 300);
+    maxLength(fields.state, 2);
+  });
   protected readonly notice = signal('');
   protected readonly noticeId = signal(0);
   protected readonly draft = signal(emptyPostalAddress());
