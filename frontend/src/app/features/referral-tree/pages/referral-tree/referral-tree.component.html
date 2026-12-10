@@ -10,7 +10,7 @@
       <app-icon name="back" />
     </a>
     <div class="branch-identity">
-      <h1 #heading tabindex="-1">{{ current()?.name ?? 'Árvore' }}</h1>
+      <h1 #heading tabindex="-1">{{ current()?.name ?? '+20' }}</h1>
       @if (current(); as person) {
         @if (person.cabinetRating !== null) {
           <app-cabinet-rating
@@ -128,7 +128,7 @@
           }
         </ul>
       } @else {
-        <p>{{ current() ? 'Nenhuma indicação registrada.' : 'Ainda não há pais na árvore.' }}</p>
+        <p>{{ current() ? 'Nenhuma indicação registrada.' : 'Ainda não há pais na rede de indicações.' }}</p>
       }
     } @else {
       <p>Ramo não encontrado.</p>

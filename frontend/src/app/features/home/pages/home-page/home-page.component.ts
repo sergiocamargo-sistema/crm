@@ -48,7 +48,7 @@ export class HomePageComponent {
       route: '/configuracoes/usuarios',
     },
     { id: 'automacoes', label: 'Automações', icon: 'workflow', route: '/automacoes' },
-    { id: 'arvore', label: 'Árvore', icon: 'tree', route: '/arvore' },
+    { id: 'arvore', label: '+20', icon: 'tree', route: '/arvore' },
   ];
   protected readonly modules = computed(() =>
     this.moduleCatalog.filter((module) => this.access.canOpen(module.route ?? '/' + module.id)),

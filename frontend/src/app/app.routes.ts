@@ -41,7 +41,7 @@ const workspaceRoutes: Routes = [
   },
   {
     path: 'arvore',
-    title: 'Árvore · Gabinete Sérgio Camargo',
+    title: '+20 · Gabinete Sérgio Camargo',
     children: [
       { path: '', pathMatch: 'full', loadComponent: loadReferralTree },
       { path: ':id', loadComponent: loadReferralTree },
