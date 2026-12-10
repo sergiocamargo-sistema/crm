@@ -28,6 +28,24 @@
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "requestCreatedAtMs", "order": "ASCENDING" },
+        { "fieldPath": "key", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "requestCreatedAtMs", "order": "DESCENDING" },
+        { "fieldPath": "key", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "value.citizenId", "order": "ASCENDING" },
         { "fieldPath": "group", "order": "ASCENDING" }
       ]
@@ -72,6 +90,11 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "crmRecords",
+      "fieldPath": "requestCreatedAtMs",
+      "indexes": []
+    },
     {
       "collectionGroup": "crmRecords",
       "fieldPath": "value",

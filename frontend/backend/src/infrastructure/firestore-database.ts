@@ -6,7 +6,9 @@ import {
   type Query,
   type Transaction,
 } from 'firebase-admin/firestore';
+import { requestCreatedAtMs, requestCreatedAtMsField } from '../application/request-page-order';
 import type {
+  DatabaseCountQuery,
   DatabaseDocument,
   DatabaseQuery,
   DatabaseReader,
@@ -22,9 +24,15 @@ export function encodeDocument(collection: string, value: unknown): Record<strin
   const data = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
   if (ttlCollections.has(collection) && typeof data['expiresAt'] === 'string')
     data['expiresAt'] = Timestamp.fromDate(new Date(data['expiresAt']));
+  if (collection === 'crmRecords') {
+    delete data[requestCreatedAtMsField];
+    const timestamp = requestCreatedAtMs(data);
+    if (timestamp !== undefined) data[requestCreatedAtMsField] = timestamp;
+  }
   return data;
 }
 export function decodeDocument<T>(collection: string, value: Record<string, unknown>): T {
+  if (collection === 'crmRecords') delete value[requestCreatedAtMsField];
   if (ttlCollections.has(collection) && value['expiresAt'] instanceof Timestamp)
     return { ...value, expiresAt: value['expiresAt'].toDate().toISOString() } as T;
   return value as T;
@@ -48,6 +56,11 @@ export class FirestoreDatabase implements DocumentDatabase {
       id: document.id,
       value: decodeDocument<T>(collection, document.data()),
     }));
+  }
+
+  async count(collection: string, options: DatabaseCountQuery = {}): Promise<number> {
+    const snapshot = await this.countQuery(collection, options).get();
+    return snapshot.data().count;
   }
 
   async atomic<T>(action: (transaction: DatabaseTransaction) => Promise<T>): Promise<T> {
@@ -123,9 +136,17 @@ export class FirestoreDatabase implements DocumentDatabase {
               value: decodeDocument<V>(collection, document.data()),
             }));
           },
+          count: async (collection: string, options: DatabaseCountQuery = {}) => {
+            const snapshot = await transaction.get(this.countQuery(collection, options));
+            return snapshot.data().count;
+          },
         }),
       { readOnly: true },
     );
+  }
+
+  private countQuery(collection: string, { filters, order, secondaryOrder }: DatabaseCountQuery) {
+    return this.query(collection, { filters, order, secondaryOrder }).count();
   }
 
   private query(collection: string, options: DatabaseQuery): Query {
@@ -140,21 +161,41 @@ export class FirestoreDatabase implements DocumentDatabase {
           ? Timestamp.fromDate(new Date(filter.value))
           : filter.value,
       );
-    if (options.order)
+    const { order, secondaryOrder } = options;
+    if (order)
       query = query.orderBy(
-        options.order.field === '__name__' ? FieldPath.documentId() : options.order.field,
-        options.order.direction === 'ascending' ? 'asc' : 'desc',
+        order.field === '__name__' ? FieldPath.documentId() : order.field,
+        order.direction === 'ascending' ? 'asc' : 'desc',
       );
+    if (secondaryOrder) {
+      if (
+        !order ||
+        order.field === '__name__' ||
+        secondaryOrder.field === '__name__' ||
+        order.field === secondaryOrder.field
+      )
+        throw new Error('A ordenação secundária exige dois campos diferentes, além do ID.');
+      query = query.orderBy(
+        secondaryOrder.field,
+        secondaryOrder.direction === 'ascending' ? 'asc' : 'desc',
+      );
+    }
     if (options.startAfterId !== undefined) {
-      const order = options.order;
       if (!order) throw new Error('A continuação exige ordenação.');
       if (order.field === '__name__') query = query.startAfter(options.startAfterId);
       else {
         if (options.startAfterValue === undefined)
           throw new Error('A continuação exige o valor do campo usado na ordenação.');
+        const values = [options.startAfterValue];
+        if (secondaryOrder) {
+          if (options.startAfterSecondaryValue === undefined)
+            throw new Error('A continuação exige o valor do campo de ordenação secundária.');
+          values.push(options.startAfterSecondaryValue);
+        }
+        const direction = (secondaryOrder ?? order).direction === 'ascending' ? 'asc' : 'desc';
         query = query
-          .orderBy(FieldPath.documentId(), order.direction === 'ascending' ? 'asc' : 'desc')
-          .startAfter(options.startAfterValue, options.startAfterId);
+          .orderBy(FieldPath.documentId(), direction)
+          .startAfter(...values, options.startAfterId);
       }
     }
     if (options.endBeforeId !== undefined) {

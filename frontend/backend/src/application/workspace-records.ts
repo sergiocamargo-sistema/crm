@@ -34,18 +34,24 @@ export class WorkspaceRecords {
     fields?: readonly string[],
   ): Promise<readonly T[]> {
     const unique = [...new Set(keys)];
-    if (!unique.length) return [];
     if (!this.reader.getMany) {
       const values = await Promise.all(unique.map((key) => this.one<T>(group, key)));
       return values.filter((value) => value !== null);
     }
-    const rows = await this.reader.getMany<StateRecord>(
-      'crmRecords',
-      unique.map((key) => recordId(group, key)),
-      fields && ['group', 'key', 'position', 'empty', ...fields.map((field) => `value.${field}`)],
-    );
-    for (const { id, value } of rows) this.records.set(id, value);
-    return rows.filter(({ value }) => !value.empty).map(({ value }) => value.value as T);
+    const ids = unique.map((key) => recordId(group, key));
+    const missing = ids.filter((id) => !this.records.has(id));
+    if (missing.length) {
+      const rows = await this.reader.getMany<StateRecord>(
+        'crmRecords',
+        missing,
+        fields && ['group', 'key', 'position', 'empty', ...fields.map((field) => `value.${field}`)],
+      );
+      for (const { id, value } of rows) this.records.set(id, value);
+    }
+    return ids.flatMap((id) => {
+      const record = this.records.get(id);
+      return record && !record.empty ? [record.value as T] : [];
+    });
   }
 
   async group<T = unknown>(group: string, filters: Filters = []): Promise<readonly T[]> {

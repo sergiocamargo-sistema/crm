@@ -3,22 +3,32 @@ export interface DatabaseDocument<T = unknown> {
   readonly value: T;
 }
 
+export interface DatabaseOrder {
+  readonly field: string;
+  readonly direction: 'ascending' | 'descending';
+}
+
 export interface DatabaseQuery {
   readonly filters?: readonly {
     readonly field: string;
     readonly operator: 'equals' | 'greater-than' | 'at-most';
     readonly value: string | number | boolean | null;
   }[];
-  readonly order?: { readonly field: string; readonly direction: 'ascending' | 'descending' };
+  readonly order?: DatabaseOrder;
+  /** Optional second sort field before the document ID tie-breaker. */
+  readonly secondaryOrder?: DatabaseOrder;
   /** Document ID breaks ties when ordering by another field. */
   readonly startAfterId?: string;
   readonly startAfterValue?: string | number;
+  readonly startAfterSecondaryValue?: string | number;
   /** Exclusive upper cursor for queries ordered by document ID. */
   readonly endBeforeId?: string;
   /** Field paths to return; omitted fields are not loaded by the adapter. */
   readonly select?: readonly string[];
   readonly limit?: number;
 }
+
+export type DatabaseCountQuery = Pick<DatabaseQuery, 'filters' | 'order' | 'secondaryOrder'>;
 
 export interface DatabaseReader {
   get<T>(collection: string, id: string): Promise<T | null>;
@@ -28,6 +38,7 @@ export interface DatabaseReader {
     select?: readonly string[],
   ): Promise<readonly DatabaseDocument<T>[]>;
   find<T>(collection: string, query?: DatabaseQuery): Promise<readonly DatabaseDocument<T>[]>;
+  count?(collection: string, query?: DatabaseCountQuery): Promise<number>;
 }
 
 export interface DatabaseTransaction extends DatabaseReader {

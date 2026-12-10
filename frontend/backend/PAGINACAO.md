@@ -16,7 +16,9 @@ Filtros, totais, ordenação e buscas são calculados pelo backend. Excluir IDs 
 
 A listagem e a busca por texto usam a mesma paginação por cursor de 40 itens. Cada linha traz os IDs das etiquetas vinculadas. A lista, a ficha e o editor usam a consulta separada `listTaskLabels` pelo serviço compartilhado, com cache por ator, permissões e revisão. As descrições, os comentários e os nomes das etiquetas continuam disponíveis para a busca por texto. O catálogo para selecionar departamentos é carregado ao abrir os filtros. O servidor aplica os filtros antes de recortar a página. Ao fechar os filtros após alterá-los, a tela retorna ao início dos resultados e retoma o carregamento automático pelo rodapé.
 
-Na listagem sem filtros, o servidor reaproveita a projeção de IDs e datas por revisão. Quando precisa reconstruí-la, lê faixas paralelas dos IDs no Firestore. A leitura da revisão, do índice e dos dados da página usa a mesma visão consistente do banco. A confirmação periódica da sessão também informa a versão do workspace, eliminando a consulta de versão separada para clientes atuais.
+Na listagem sem filtros, o Firestore usa os índices compostos de `requestCreatedAtMs` e da chave da solicitação para entregar a página na ordem pedida. Uma leitura adicional identifica quando há próxima página. O total vem de uma contagem agregada; revisão, contagem e dados da página usam a mesma visão consistente do banco. Quando o índice ainda não cobre todos os registros, a API mantém a leitura anterior, que ordena a projeção de IDs e datas. As consultas com filtros ou texto continuam avaliando os critérios antes de recortar a página.
+
+O adaptador deriva `requestCreatedAtMs` da data de abertura ao gravar uma solicitação. O campo é interno ao Firestore. A ativação inclui publicar os dois índices, aguardar o estado `READY` e preencher o campo nos registros anteriores. A atualização retroativa usa a versão de cada documento como precondição e preserva o conteúdo e a revisão do CRM. Datas ou IDs legados que não garantam a mesma ordenação mantêm a leitura de compatibilidade. A confirmação periódica da sessão também informa a versão do workspace.
 
 ## Caches
 
@@ -26,7 +28,7 @@ A cópia completa de pesquisa em IndexedDB v1/v2 deixa de ser usada. O cliente t
 
 No servidor, `PagedQueries` mantém até oito entradas/12 MiB por instância por 30 segundos, vinculadas ao ator, permissões e época/revisão. Fontes de consulta e resultados compartilham esse limite. Consultas simultâneas iguais compartilham o carregamento. A versão do banco é lida antes de consultar o cache, e revisões anteriores são descartadas. Somente a página escolhida passa pela hidratação de arquivos; não são assinadas fotos de todos os resultados.
 
-Os filtros combinados, facetas e buscas por trechos ainda exigem avaliar o conjunto correspondente no servidor, pois o modelo atual não possui índice de texto integral. Fontes consistentes são reutilizadas entre critérios na mesma revisão; a busca global usa somente a projeção mínima, lida em páginas internas de 200. Não confundir paginação da resposta com ausência dessa leitura inicial. Entradas acima do limite não são retidas no cache. Não houve criação de coleções, migração de dados ou índices novos nesta alteração.
+Os filtros combinados, facetas e buscas por trechos ainda exigem avaliar o conjunto correspondente no servidor, pois o modelo atual não possui índice de texto integral. Fontes consistentes são reutilizadas entre critérios na mesma revisão; a busca global usa somente a projeção mínima, lida em páginas internas de 200. Entradas acima do limite não são retidas no cache.
 
 ## Seleção e impressão
 

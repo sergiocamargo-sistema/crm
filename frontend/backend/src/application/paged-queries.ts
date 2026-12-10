@@ -19,14 +19,20 @@ import {
 import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import { createCrmEngine } from '../../../src/app/domain/crm-engine';
 import { currentCitizenCalendarDate } from '../../../src/app/features/citizens/models/citizen-birth-filters';
-import type { DatabaseReader, DocumentDatabase } from '../ports/document-database';
+import type { DatabaseCountQuery, DatabaseReader, DocumentDatabase } from '../ports/document-database';
 import type { RequestContext } from './access';
 import { ApplicationError } from './error';
 import { SearchCache, matchesSearch } from './search-cache';
-import { decodeState } from './state-records';
+import { requestCreatedAtMs, requestCreatedAtMsField } from './request-page-order';
+import { decodeState, recordId, type StateRecord } from './state-records';
 import { readVersion, WorkspaceRepository, type WorkspaceVersion } from './workspace-repository';
 import { WorkspaceRecords } from './workspace-records';
-import { operationScope, pagedRequestListScope, requestListPageScope } from './workspace-scope';
+import {
+  operationScope,
+  pagedRequestListScope,
+  requestListPageFields,
+  requestListPageScope,
+} from './workspace-scope';
 import { workspaceTeam } from './workspace-team';
 
 interface Snapshot<T> {
@@ -53,6 +59,9 @@ interface RequestIndexRecord {
 
 // crmRecords usa IDs SHA-256. Prefixos curtos delimitam faixas sem coincidir com um documento.
 const requestIndexBoundaries = [undefined, '2', '4', '6', '8', 'a', 'c', 'e', undefined];
+const requestGroup = 'crm.requests';
+const requestGroupFilter = [{ field: 'group', operator: 'equals', value: requestGroup }] as const;
+const emptyRequestRecordId = recordId(requestGroup, '@empty');
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const requestRow = ({ description: _description, ...row }: RequestListItem) => row;
@@ -203,30 +212,90 @@ export class PagedQueries {
     if (!this.database.readSnapshot) return null;
     return this.database.readSnapshot(async (reader) => {
       const version = await readVersion(reader);
-      const index = await this.cached(
-        'request-date-index',
-        async () => ({ value: await this.loadRequestIndex(reader), version }),
-        version,
-      );
-      const ordered = [...index.value].sort((a, b) => compareRequestListOrder(a, b, query.order));
-      const selected = this.page(ordered, page, version, key, (item) => item.id);
       const records = new WorkspaceRecords(reader);
+      const selected =
+        (await this.indexedRequestPage(reader, records, query, page, version, key)) ??
+        (await this.legacyRequestPage(reader, query, page, version, key));
       await requestListPageScope(selected.items.map(({ id }) => id))(records);
       const engine = createCrmEngine(decodeState(records.records).crm, workspaceTeam(context, []));
       const { items } = engine.loadRequestList(query);
       return {
         ...selected,
         items: items.map(requestRow),
-        total: index.value.length,
+        total: selected.matchedTotal,
       };
     });
+  }
+
+  private async indexedRequestPage(
+    reader: DatabaseReader,
+    records: WorkspaceRecords,
+    query: RequestListQuery,
+    page: PageRequest,
+    version: WorkspaceVersion,
+    key: string,
+  ): Promise<CursorPage<{ readonly id: string }> | null> {
+    if (!reader.count) return null;
+    const after = this.cursorAfter(page, version, key);
+    const ordering: DatabaseCountQuery = {
+      filters: requestGroupFilter,
+      order: {
+        field: requestCreatedAtMsField,
+        direction: query.order === 'recent' ? 'descending' : 'ascending',
+      },
+      secondaryOrder: { field: 'key', direction: 'ascending' },
+    };
+    const cursorId = after === null ? undefined : recordId(requestGroup, after);
+    const afterDate =
+      cursorId === undefined
+        ? undefined
+        : requestCreatedAtMs(await reader.get<StateRecord>('crmRecords', cursorId));
+    if (cursorId !== undefined && afterDate === undefined) return null;
+    const [stored, indexed, sentinel, rows] = await Promise.all([
+      reader.count('crmRecords', { filters: requestGroupFilter }),
+      reader.count('crmRecords', ordering),
+      reader.get<Pick<StateRecord, 'empty'>>('crmRecords', emptyRequestRecordId),
+      reader.find<StateRecord>('crmRecords', {
+        ...ordering,
+        startAfterId: cursorId,
+        startAfterValue: afterDate,
+        startAfterSecondaryValue: after ?? undefined,
+        select: requestListPageFields,
+        limit: page.limit + 1,
+      }),
+    ]);
+    // A contagem ordenada exclui documentos ainda sem o campo derivado.
+    // As duas contagens precisam vir do mesmo snapshot, inclusive durante a migração.
+    const total = stored - (sentinel?.empty ? 1 : 0);
+    if (total !== indexed) return null;
+    const selected = rows.slice(0, page.limit);
+    for (const { id, value } of selected) records.records.set(id, value);
+    const items = selected.map(({ value }) => ({ id: value.key }));
+    const continuation = rows.length > page.limit ? (items.at(-1)?.id ?? null) : null;
+    return this.pageResult(items, total, continuation, version, key);
+  }
+
+  private async legacyRequestPage(
+    reader: DatabaseReader,
+    query: RequestListQuery,
+    page: PageRequest,
+    version: WorkspaceVersion,
+    key: string,
+  ): Promise<CursorPage<RequestIndexEntry>> {
+    const index = await this.cached(
+      'request-date-index',
+      async () => ({ value: await this.loadRequestIndex(reader), version }),
+      version,
+    );
+    const ordered = [...index.value].sort((a, b) => compareRequestListOrder(a, b, query.order));
+    return this.page(ordered, page, version, key, (item) => item.id);
   }
 
   private async loadRequestIndex(reader: DatabaseReader): Promise<readonly RequestIndexEntry[]> {
     const ranges = await Promise.all(
       requestIndexBoundaries.slice(0, -1).map((startAfterId, index) =>
         reader.find<RequestIndexRecord>('crmRecords', {
-          filters: [{ field: 'group', operator: 'equals', value: 'crm.requests' }],
+          filters: requestGroupFilter,
           order: { field: '__name__', direction: 'ascending' },
           startAfterId,
           endBeforeId: requestIndexBoundaries[index + 1],
@@ -368,6 +437,35 @@ export class PagedQueries {
       throw new ApplicationError(400, 'INVALID_CURSOR', 'A continuação da lista é inválida.');
   }
 
+  private cursorAfter(
+    request: PageRequest,
+    version: WorkspaceVersion,
+    query: string,
+  ): string | null {
+    if (!request.cursor) return null;
+    let cursor: Cursor;
+    try {
+      if (request.cursor.length > 2048) throw new Error();
+      cursor = JSON.parse(Buffer.from(request.cursor, 'base64url').toString()) as Cursor;
+      if (
+        typeof cursor.after !== 'string' ||
+        typeof cursor.query !== 'string' ||
+        typeof cursor.epoch !== 'string' ||
+        !Number.isSafeInteger(cursor.revision)
+      )
+        throw new Error();
+    } catch {
+      throw new ApplicationError(400, 'INVALID_CURSOR', 'A continuação da lista é inválida.');
+    }
+    if (
+      cursor.epoch !== version.epoch ||
+      cursor.revision !== version.revision ||
+      cursor.query !== query
+    )
+      throw new ApplicationError(409, 'PAGE_EXPIRED', 'Os dados mudaram. Atualize a lista.');
+    return cursor.after;
+  }
+
   private page<T>(
     items: readonly T[],
     request: PageRequest,
@@ -375,47 +473,36 @@ export class PagedQueries {
     query: string,
     id: (item: T) => string,
   ): CursorPage<T> {
-    let start = 0;
-    if (request.cursor) {
-      let cursor: Cursor;
-      try {
-        if (request.cursor.length > 2048) throw new Error();
-        cursor = JSON.parse(Buffer.from(request.cursor, 'base64url').toString()) as Cursor;
-        if (
-          typeof cursor.after !== 'string' ||
-          typeof cursor.query !== 'string' ||
-          typeof cursor.epoch !== 'string' ||
-          !Number.isSafeInteger(cursor.revision)
-        )
-          throw new Error();
-      } catch {
-        throw new ApplicationError(400, 'INVALID_CURSOR', 'A continuação da lista é inválida.');
-      }
-      if (
-        cursor.epoch !== version.epoch ||
-        cursor.revision !== version.revision ||
-        cursor.query !== query
-      )
-        throw new ApplicationError(409, 'PAGE_EXPIRED', 'Os dados mudaram. Atualize a lista.');
-      const position = items.findIndex((item) => id(item) === cursor.after);
-      if (position < 0)
-        throw new ApplicationError(409, 'PAGE_EXPIRED', 'Atualize a lista para continuar.');
-      start = position + 1;
-    }
+    const after = this.cursorAfter(request, version, query);
+    const position = after === null ? -1 : items.findIndex((item) => id(item) === after);
+    if (after !== null && position < 0)
+      throw new ApplicationError(409, 'PAGE_EXPIRED', 'Atualize a lista para continuar.');
+    const start = position + 1;
     const selected = items.slice(start, start + request.limit);
     const hasMore = start + selected.length < items.length;
+    const continuation = hasMore ? id(selected[selected.length - 1]) : null;
+    return this.pageResult(selected, items.length, continuation, version, query);
+  }
+
+  private pageResult<T>(
+    items: readonly T[],
+    matchedTotal: number,
+    after: string | null,
+    version: WorkspaceVersion,
+    query: string,
+  ): CursorPage<T> {
     return {
-      items: selected,
-      matchedTotal: items.length,
+      items,
+      matchedTotal,
       epoch: version.epoch,
       revision: version.revision,
-      nextCursor: hasMore
+      nextCursor: after !== null
         ? Buffer.from(
             JSON.stringify({
               epoch: version.epoch,
               revision: version.revision,
               query,
-              after: id(selected[selected.length - 1]),
+              after,
             }),
           ).toString('base64url')
         : null,

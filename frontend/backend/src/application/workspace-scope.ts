@@ -272,6 +272,13 @@ const requestListFields = [
   'record.address',
   'record.labelIds',
 ];
+export const requestListPageFields = [
+  'group',
+  'key',
+  'position',
+  'empty',
+  ...requestListFields.map((field) => `value.${field}`),
+];
 
 /** Projeção exclusiva de leitura para a listagem e sua busca. */
 async function loadRequestList(
@@ -312,16 +319,18 @@ export function pagedRequestListScope(text: string): WorkspaceScope {
 
 export function requestListPageScope(ids: readonly string[]): WorkspaceScope {
   return async (records) => {
-    const [entries] = await Promise.all([
-      records.many<RequestEntry>(requests, ids, requestListFields),
-      ids.length ? records.many(requestExtras, ids, ['departmentId']) : null,
-      ids.length ? records.group(departments) : null,
+    if (!ids.length) return;
+    await Promise.all([
+      records.many<RequestEntry>(requests, ids, requestListFields).then((entries) =>
+        records.many(
+          citizens,
+          entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+          ['id', 'name'],
+        ),
+      ),
+      records.many(requestExtras, ids, ['departmentId']),
+      records.group(departments),
     ]);
-    await records.many(
-      citizens,
-      entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
-      ['id', 'name'],
-    );
   };
 }
 
