@@ -52,38 +52,38 @@ async function scan(database: Firestore, writer?: BulkWriter): Promise<BackfillC
   let lastId: string | undefined;
   for (;;) {
     const page = await (lastId ? query.startAfter(lastId) : query).get();
-    await Promise.all(
-      page.docs.map(async (document) => {
-        const record = document.data();
-        const empty = record['empty'] === true;
-        const expected = requestCreatedAtMs(record);
-        const current: unknown = record[requestCreatedAtMsField];
-        if (!empty) {
-          counts.scanned++;
-          if (expected === undefined) counts.unsupported++;
-        }
-        if (current === expected) {
-          if (expected !== undefined) counts.current++;
-          return;
-        }
-        if (expected === undefined) counts.obsolete++;
-        else counts.missingOrStale++;
-        if (!writer) return;
+    const writes = page.docs.map(async (document) => {
+      const record = document.data();
+      const empty = record['empty'] === true;
+      const expected = requestCreatedAtMs(record);
+      const current: unknown = record[requestCreatedAtMsField];
+      if (!empty) {
+        counts.scanned++;
+        if (expected === undefined) counts.unsupported++;
+      }
+      if (current === expected) {
+        if (expected !== undefined) counts.current++;
+        return;
+      }
+      if (expected === undefined) counts.obsolete++;
+      else counts.missingOrStale++;
+      if (!writer) return;
 
-        try {
-          await writer.update(
-            document.ref,
-            { [requestCreatedAtMsField]: expected ?? FieldValue.delete() },
-            { lastUpdateTime: document.updateTime },
-          );
-          counts.updated++;
-        } catch (error: unknown) {
-          const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-          if (typeof code === 'number' && writeConflicts.has(code)) counts.conflicts++;
-          else counts.failed++;
-        }
-      }),
-    );
+      try {
+        await writer.update(
+          document.ref,
+          { [requestCreatedAtMsField]: expected ?? FieldValue.delete() },
+          { lastUpdateTime: document.updateTime },
+        );
+        counts.updated++;
+      } catch (error: unknown) {
+        const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+        if (typeof code === 'number' && writeConflicts.has(code)) counts.conflicts++;
+        else counts.failed++;
+      }
+    });
+    // Uma página pode enfileirar menos que um lote do BulkWriter.
+    await Promise.all([writer?.flush(), ...writes]);
     if (page.size < pageSize) return counts;
     lastId = page.docs.at(-1)!.id;
   }
