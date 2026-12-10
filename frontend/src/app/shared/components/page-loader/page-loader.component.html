@@ -8,16 +8,17 @@
         [label]="loadingMore() ? 'Carregando mais resultados...' : 'Carregando resultados...'"
       />
     }
-    @if (hasMore() || loadedCount() > 0) {
+    @if (hasMore()) {
       <button
         type="button"
         class="button"
-        [attr.aria-disabled]="loading() || loadingMore() || !hasMore()"
-        [attr.tabindex]="hasMore() ? null : -1"
+        [attr.aria-disabled]="loading() || loadingMore()"
         (click)="requestMore()"
       >
-        {{ hasMore() ? 'Carregar mais resultados' : 'Todos os resultados carregados' }}
+        Carregar mais resultados
       </button>
+    } @else if (!loading() && !loadingMore() && loadedCount() > 0) {
+      <p class="page-loader__end" role="status">Fim da lista</p>
     }
   }
 </div>

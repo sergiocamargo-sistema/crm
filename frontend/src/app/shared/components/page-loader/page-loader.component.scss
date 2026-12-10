@@ -9,3 +9,7 @@
 .page-loader p {
   margin: 0;
 }
+.page-loader__end {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
