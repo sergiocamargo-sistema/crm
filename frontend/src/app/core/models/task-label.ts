@@ -6,13 +6,8 @@ export interface TaskLabel {
 
 export type TaskLabelDraft = Omit<TaskLabel, 'id'>;
 
-export interface TaskLabelListItem extends TaskLabel {
-  readonly taskCount: number;
-  readonly requestCount?: number;
-}
-
 export interface TaskLabelManagementResult {
-  readonly items: readonly TaskLabelListItem[];
+  readonly items: readonly TaskLabel[];
   readonly total: number;
   readonly defaultColor: string;
 }

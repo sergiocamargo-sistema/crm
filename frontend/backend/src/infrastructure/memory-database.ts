@@ -46,6 +46,8 @@ export class MemoryDatabase implements DocumentDatabase {
       rows = rows.filter(({ id, value }) => {
         const actual = filter.field === '__name__' ? id : field(value, filter.field);
         if (filter.operator === 'equals') return actual === filter.value;
+        if (filter.operator === 'array-contains')
+          return Array.isArray(actual) && actual.includes(filter.value);
         if (typeof actual === 'number' && typeof filter.value === 'number')
           return filter.operator === 'greater-than'
             ? actual > filter.value

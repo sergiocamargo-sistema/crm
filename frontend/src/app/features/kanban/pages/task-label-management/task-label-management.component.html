@@ -57,14 +57,6 @@
           <li class="label">
             <div class="label-copy">
               <app-task-label-chip [label]="label" />
-              <span class="muted"
-                >{{ label.taskCount }}
-                {{ label.taskCount === 1 ? 'tarefa vinculada' : 'tarefas vinculadas' }} ·
-                {{ label.requestCount ?? 0 }}
-                {{
-                  label.requestCount === 1 ? 'solicitação vinculada' : 'solicitações vinculadas'
-                }}</span
-              >
             </div>
             <div class="label-actions">
               <button
@@ -122,6 +114,7 @@
   [busy]="state.saving()"
   [initialFocus]="editor().kind === 'remove' ? '[data-dialog-cancel]' : '[data-dialog-first]'"
   [fallbackFocus]="title"
+  (closed)="clearRequestCount()"
 >
   @let action = editor();
   <form novalidate (submit)="save($event)" [attr.aria-busy]="state.saving()">
@@ -130,12 +123,6 @@
         <p>
           Excluir <strong>{{ action.label.name }}</strong> do catálogo?
         </p>
-        @if (action.label.taskCount || action.label.requestCount) {
-          <p class="form-error">
-            Esta etiqueta está em uso. Remova os vínculos com tarefas e solicitações antes de
-            excluir.
-          </p>
-        }
       } @else {
         <label>
           <span class="form-label">Nome</span>
@@ -168,6 +155,28 @@
           <app-task-label-chip [label]="preview()" />
         </div>
       }
+      @if (state.requestUsage(); as usage) {
+        @switch (usage.status) {
+          @case ('loading') {
+            <app-loading-spinner label="Consultando solicitações vinculadas" />
+          }
+          @case ('error') {
+            <p class="form-error" role="status">Não foi possível consultar os vínculos.</p>
+            <button type="button" class="text-button retry-button" (click)="retryRequestCount()">
+              Tentar novamente
+            </button>
+          }
+          @case ('ready') {
+            <p role="status">
+              {{ usage.count }}
+              {{ usage.count === 1 ? 'solicitação vinculada' : 'solicitações vinculadas' }}
+            </p>
+            @if (action.kind === 'remove' && usage.count > 0) {
+              <p class="form-error">Remova os vínculos com as solicitações antes de excluir.</p>
+            }
+          }
+        }
+      }
       @if (state.actionError()) {
         <p class="form-error" role="alert">{{ state.actionError() }}</p>
       }
@@ -186,9 +195,7 @@
         <button
           type="submit"
           class="button button--danger"
-          [disabled]="
-            state.saving() || action.label.taskCount > 0 || (action.label.requestCount ?? 0) > 0
-          "
+          [disabled]="state.saving() || !canRemove()"
         >
           {{ state.saving() ? 'Excluindo...' : 'Excluir' }}
         </button>

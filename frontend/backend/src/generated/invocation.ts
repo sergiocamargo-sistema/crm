@@ -115,6 +115,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'loadCitizenAddressReview'; readonly requestId: string; readonly args: [query: string, page: PageRequest] }
   | { readonly operation: 'loadCitizenListIds'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest] }
   | { readonly operation: 'loadRequestListPage'; readonly requestId: string; readonly args: [query: RequestListQuery, page: PageRequest] }
+  | { readonly operation: 'loadTaskLabelRequestCount'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadWorkspaceVersion'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadTeam'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadLabelConfiguration'; readonly requestId: string; readonly args: [] }

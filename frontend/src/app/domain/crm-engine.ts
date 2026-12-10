@@ -1140,25 +1140,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   async loadTaskLabelManagement(query: string): Promise<TaskLabelManagementResult> {
     const labels = this.listTaskLabels();
-    const counts = new Map<string, number>();
-    for (const task of this.loadKanbanWorkspace().tasks) {
-      for (const id of task.labelIds) counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-    const requestCounts = new Map<string, number>();
-    for (const { record } of this.requests())
-      for (const id of new Set(record.labelIds ?? []))
-        requestCounts.set(id, (requestCounts.get(id) ?? 0) + 1);
     const terms = this.normalizeDepartmentName(query).split(/\s+/u).filter(Boolean);
-    const items = labels
-      .filter((label) => {
-        const text = this.normalizeDepartmentName(label.name);
-        return terms.every((term) => text.includes(term));
-      })
-      .map((label) => ({
-        ...label,
-        taskCount: counts.get(label.id) ?? 0,
-        requestCount: requestCounts.get(label.id) ?? 0,
-      }));
+    const items = labels.filter((label) => {
+      const text = this.normalizeDepartmentName(label.name);
+      return terms.every((term) => text.includes(term));
+    });
     return { items, total: labels.length, defaultColor: this.initial.taskLabelDefaultColor };
   }
 

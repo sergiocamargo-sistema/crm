@@ -1,6 +1,8 @@
 import { computed, signal } from '@angular/core';
 import type { TaskLabelManagementResult } from '../../../core/models/task-label';
 
+type RequestUsage = { status: 'loading' | 'error' } | { status: 'ready'; count: number };
+
 export class TaskLabelManagementStore {
   readonly search = signal({ text: '' });
   private readonly response = signal<TaskLabelManagementResult | null>(null);
@@ -10,6 +12,7 @@ export class TaskLabelManagementStore {
   readonly loadError = signal('');
   readonly actionError = signal('');
   readonly saving = signal(false);
+  readonly requestUsage = signal<RequestUsage | null>(null);
   readonly results = computed(() => this.response()?.items ?? []);
   readonly total = computed(() => this.response()?.total ?? 0);
   readonly defaultColor = computed(() => this.response()?.defaultColor ?? '');

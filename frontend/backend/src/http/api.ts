@@ -249,6 +249,7 @@ function auditResourceIds(invocation: ApiInvocation): readonly string[] {
     'addRequestAttachments',
     'setRequestTaskCompleted',
     'startRequestAutomation',
+    'loadTaskLabelRequestCount',
     'assignRequestDepartment',
     'assignRequestPattern',
   ]);

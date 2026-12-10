@@ -68,6 +68,7 @@ export interface BackendApi
   ): Promise<CursorPage<CitizenAddressReviewItem>>;
   loadCitizenListIds(query: CitizenListQuery, page: PageRequest): Promise<CursorPage<string>>;
   loadRequestListPage(query: RequestListQuery, page: PageRequest): Promise<RequestListPage>;
+  loadTaskLabelRequestCount(id: string): Promise<number>;
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };
   loadTeam(): TeamProfile;
   loadLabelConfiguration(): LabelConfiguration;

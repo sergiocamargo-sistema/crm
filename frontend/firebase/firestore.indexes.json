@@ -29,6 +29,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "group", "order": "ASCENDING" },
+        { "fieldPath": "value.record.labelIds", "arrayConfig": "CONTAINS" }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "group", "order": "ASCENDING" },
         { "fieldPath": "requestCreatedAtMs", "order": "ASCENDING" },
         { "fieldPath": "key", "order": "ASCENDING" }
       ]

@@ -478,7 +478,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'loadTaskLabelManagement':
       return async (records) => {
         await Promise.all([
-          loadBoard(records, false),
+          records.group(taskLabels),
           records.one('config', 'taskLabelDefaultColor'),
         ]);
       };

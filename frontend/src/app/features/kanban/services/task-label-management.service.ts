@@ -1,4 +1,5 @@
 import { DataConnection } from '../../../core/backend/data-connection';
+import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import { SessionContext } from '../../../core/backend/session-context';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
@@ -10,7 +11,9 @@ export class TaskLabelManagementService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
+  private readonly cache = inject(QueryPageCache);
   private readonly refresh = signal(0);
+  private readonly usageTarget = signal<{ id: string } | null>(null);
   readonly store = new TaskLabelManagementStore();
 
   constructor() {
@@ -24,7 +27,6 @@ export class TaskLabelManagementService {
         active = false;
       });
       untracked(() => this.store.startLoading());
-      // As leituras síncronas do mock mantêm o catálogo atualizado durante a sessão.
       void this.repository.loadTaskLabelManagement(query).then(
         (result) => {
           if (active && query === this.store.search().text) this.store.receiveResult(result, query);
@@ -34,10 +36,46 @@ export class TaskLabelManagementService {
         },
       );
     });
+    effect((onCleanup) => {
+      const revision = this.connection.revision();
+      const profile = this.session.profile();
+      const target = this.usageTarget();
+      if (!profile || !target) {
+        this.store.requestUsage.set(null);
+        return;
+      }
+      let active = true;
+      onCleanup(() => {
+        active = false;
+      });
+      this.store.requestUsage.set({ status: 'loading' });
+      const current = () =>
+        active &&
+        this.usageTarget() === target &&
+        this.session.profile() === profile &&
+        this.connection.revision() === revision;
+      void this.cache
+        .read(['loadTaskLabelRequestCount', target.id], () =>
+          this.repository.loadTaskLabelRequestCount(target.id),
+        )
+        .then(
+          (count) => {
+            if (current()) this.store.requestUsage.set({ status: 'ready', count });
+          },
+          () => {
+            if (current()) this.store.requestUsage.set({ status: 'error' });
+          },
+        );
+    });
   }
 
   reload(): void {
     this.refresh.update((value) => value + 1);
+  }
+
+  loadRequestCount(id: string | null): void {
+    this.store.requestUsage.set(id === null ? null : { status: 'loading' });
+    this.usageTarget.set(id === null ? null : { id });
   }
 
   clearActionError(): void {

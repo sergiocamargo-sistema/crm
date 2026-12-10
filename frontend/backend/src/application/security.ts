@@ -172,6 +172,7 @@ const operationPermissions = {
   correctCitizenAddress: 'records.write',
   listTaskLabels: 'records.read',
   loadTaskLabelManagement: 'records.read',
+  loadTaskLabelRequestCount: 'records.read',
   saveTaskLabel: 'catalogs.manage',
   deleteTaskLabel: 'catalogs.manage',
   loadRequestList: 'records.read',
@@ -271,6 +272,7 @@ const operationModules = {
   correctCitizenAddress: ['citizens.access'],
   listTaskLabels: ['tasks.access', 'requests.access', 'automations.access'],
   loadTaskLabelManagement: ['tasks.access', 'requests.access'],
+  loadTaskLabelRequestCount: ['tasks.access', 'requests.access'],
   saveTaskLabel: ['tasks.access', 'requests.access'],
   deleteTaskLabel: ['tasks.access', 'requests.access'],
   loadRequestList: ['requests.access'],
@@ -360,7 +362,11 @@ export function requireOperationPermission(
         'Sua conta não tem acesso a este módulo.',
       );
   }
-  if (['loadTaskLabelManagement', 'loadRequestPatternManagement'].includes(operation))
+  if (
+    ['loadTaskLabelManagement', 'loadTaskLabelRequestCount', 'loadRequestPatternManagement'].includes(
+      operation,
+    )
+  )
     requirePermission(member, 'catalogs.manage');
   if (operation === 'loadLabelConfiguration') requirePermission(member, 'labels.print');
 }

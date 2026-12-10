@@ -8,6 +8,7 @@ export type CitizenDetailRepository = AsyncRepository<
       | 'loadCitizenListPage'
       | 'loadCitizenListIds'
       | 'loadRequestListPage'
+      | 'loadTaskLabelRequestCount'
       | 'loadCitizenAddressReview'
     >
 >;

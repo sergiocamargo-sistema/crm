@@ -15,11 +15,11 @@ import { RouterLink } from '@angular/router';
 import { TaskLabelChipComponent } from '../../../../shared/components/task-label-chip/task-label-chip.component';
 import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import type { TaskLabel, TaskLabelDraft } from '../../../../core/models/task-label';
-import type { TaskLabelListItem } from '../../../../core/models/task-label';
 import { TaskLabelManagementService } from '../../services/task-label-management.service';
 
-type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLabelListItem };
+type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLabel };
 
 @Component({
   imports: [
@@ -27,6 +27,7 @@ type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLab
     RouterLink,
     FormField,
     IconComponent,
+    LoadingSpinnerComponent,
     TaskLabelChipComponent,
     ManagementDialogComponent,
   ],
@@ -70,6 +71,10 @@ export class TaskLabelManagementComponent {
     color: this.draft().color,
   }));
   protected readonly status = signal('');
+  protected readonly canRemove = computed(() => {
+    const usage = this.state.requestUsage();
+    return usage?.status === 'error' || (usage?.status === 'ready' && usage.count === 0);
+  });
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('title');
   private readonly editorDialog = viewChild.required<ManagementDialogComponent>('editorDialog');
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('editorName');
@@ -77,6 +82,7 @@ export class TaskLabelManagementComponent {
 
   constructor() {
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
+    this.destroyRef.onDestroy(() => this.clearRequestCount());
   }
 
   protected reload(): void {
@@ -87,6 +93,7 @@ export class TaskLabelManagementComponent {
     if (this.state.saving()) return;
     this.editor.set(editor);
     this.service.clearActionError();
+    this.service.loadRequestCount(editor.kind === 'create' ? null : editor.label.id);
     this.status.set('');
     this.attempted.set(false);
     this.editorForm().reset(
@@ -102,6 +109,7 @@ export class TaskLabelManagementComponent {
     if (this.state.saving()) return;
     const editor = this.editor();
     if (editor.kind === 'remove') {
+      if (!this.canRemove()) return;
       const removed = await this.service.remove(editor.label.id);
       if (this.destroyRef.destroyed || !removed) return;
       this.status.set('Etiqueta excluída.');
@@ -124,5 +132,14 @@ export class TaskLabelManagementComponent {
 
   protected close(): void {
     if (!this.state.saving()) this.editorDialog().close();
+  }
+
+  protected clearRequestCount(): void {
+    this.service.loadRequestCount(null);
+  }
+
+  protected retryRequestCount(): void {
+    const editor = this.editor();
+    if (editor.kind !== 'create') this.service.loadRequestCount(editor.label.id);
   }
 }

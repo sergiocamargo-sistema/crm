@@ -16,7 +16,12 @@ import type {
   DocumentDatabase,
 } from '../ports/document-database';
 
-const operators = { equals: '==', 'greater-than': '>', 'at-most': '<=' } as const;
+const operators = {
+  equals: '==',
+  'greater-than': '>',
+  'at-most': '<=',
+  'array-contains': 'array-contains',
+} as const;
 const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory']);
 
 /** Datas de expiração nativas ficam restritas ao adaptador; o domínio usa ISO portátil. */

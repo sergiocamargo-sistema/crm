@@ -11,7 +11,7 @@ export interface DatabaseOrder {
 export interface DatabaseQuery {
   readonly filters?: readonly {
     readonly field: string;
-    readonly operator: 'equals' | 'greater-than' | 'at-most';
+    readonly operator: 'equals' | 'greater-than' | 'at-most' | 'array-contains';
     readonly value: string | number | boolean | null;
   }[];
   readonly order?: DatabaseOrder;
