@@ -12,12 +12,20 @@ import {
 import { RouterLink } from '@angular/router';
 import { form, FormField } from '@angular/forms/signals';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 import { WorkHours } from '../../services/work-hours';
 import { WorkTimelineComponent } from '../../components/work-timeline/work-timeline.component';
 import { adjacentDay, reportDay, reportDayWindow } from '../../models/work-hours';
 
 @Component({
-  imports: [AuthorizedRouteDirective, RouterLink, FormField, IconComponent, WorkTimelineComponent],
+  imports: [
+    AuthorizedRouteDirective,
+    RouterLink,
+    FormField,
+    IconComponent,
+    BrazilianDateFieldComponent,
+    WorkTimelineComponent,
+  ],
   selector: 'app-work-hours',
   styleUrl: './work-hours.component.scss',
   templateUrl: './work-hours.component.html',
@@ -28,8 +36,11 @@ export class WorkHoursComponent {
   private readonly now = signal(Date.now());
   protected readonly today = computed(() => reportDay(this.now()));
   protected readonly window = computed(() => reportDayWindow(this.service.query().day));
-  protected readonly invalidDay = computed(
+  protected readonly invalidReportDay = computed(
     () => !this.window() || this.service.query().day > this.today(),
+  );
+  protected readonly invalidDay = computed(
+    () => this.invalidReportDay() || this.filters.day().invalid(),
   );
   protected readonly groups = this.service.observeReport(this.now, this.invalidDay).state;
   protected readonly totals = computed(() => {
@@ -54,6 +65,6 @@ export class WorkHoursComponent {
   }
   protected showToday(): void {
     this.now.set(Date.now());
-    this.service.query.update((query) => ({ ...query, day: this.today() }));
+    this.filters.day().reset(this.today());
   }
 }

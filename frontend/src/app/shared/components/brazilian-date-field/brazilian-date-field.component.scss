@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.date-input {
+  position: relative;
+}
+
+.form-input {
+  padding-inline-end: calc(var(--icon-button-size) + var(--space-3));
+  font-size: var(--date-field-font-size, inherit);
+}
+
+.calendar-button,
+.native-picker {
+  position: absolute;
+  inset-inline-end: var(--space-1);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+
+.native-picker {
+  inline-size: var(--icon-button-size);
+  block-size: var(--icon-button-size);
+  opacity: 0;
+  pointer-events: none;
+}

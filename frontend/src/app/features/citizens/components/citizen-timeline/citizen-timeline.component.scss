@@ -298,10 +298,7 @@ h2 {
   }
   .date-fields {
     gap: var(--space-2);
-  }
-  .date-fields input {
-    padding-inline: var(--space-2);
-    font-size: var(--font-size-xs);
+    --date-field-font-size: var(--font-size-xs);
   }
   .timeline-list > li {
     grid-template-columns: 33px 10px minmax(0, 1fr);

@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  untracked,
+} from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
 import { INTERACTION_CHANNELS, type TimelineFilters } from '../../models/citizen-detail';
@@ -7,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { interactionDetailRoute } from '../../../activities/models/activity-detail';
 import { TIMELINE_TYPES, type TimelineEntry } from '../../../activities/models/timeline-entry';
 import { RichTextComponent } from '../../../../shared/components/rich-text/rich-text.component';
+import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 
 interface TimelineItem extends TimelineEntry {
   readonly detailRoute: readonly [string, string];
@@ -44,7 +54,7 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 });
 
 @Component({
-  imports: [IconComponent, FormField, RouterLink, RichTextComponent],
+  imports: [IconComponent, FormField, RouterLink, RichTextComponent, BrazilianDateFieldComponent],
   selector: 'app-citizen-timeline',
   styleUrl: './citizen-timeline.component.scss',
   templateUrl: './citizen-timeline.component.html',
@@ -70,7 +80,13 @@ export class CitizenTimelineComponent {
   );
   protected readonly invalidDateRange = computed(() => {
     const { from, to } = this.filters();
-    return !!from && !!to && from > to;
+    return (
+      !this.filterForm.from().invalid() &&
+      !this.filterForm.to().invalid() &&
+      !!from &&
+      !!to &&
+      from > to
+    );
   });
   protected readonly departments = computed(() =>
     [
@@ -111,8 +127,15 @@ export class CitizenTimelineComponent {
     return [...groups.values()];
   });
 
+  constructor() {
+    effect(() => {
+      this.contextKey();
+      untracked(() => this.filterForm().reset());
+    });
+  }
+
   protected clearFilters(): void {
-    this.filters.set(emptyFilters());
+    this.filterForm().reset(emptyFilters());
   }
 
   setExpanded(expanded: boolean): void {

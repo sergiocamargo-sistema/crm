@@ -50,14 +50,16 @@
             </div>
           </div>
           <div class="date-fields">
-            <label
-              ><span class="form-label">De</span
-              ><input type="date" class="form-input" [formField]="filterForm.from"
-            /></label>
-            <label
-              ><span class="form-label">Até</span
-              ><input type="date" class="form-input" [formField]="filterForm.to"
-            /></label>
+            <app-brazilian-date-field
+              [controlId]="'timeline-filter-from-' + contextKey()"
+              label="De"
+              [formField]="filterForm.from"
+            />
+            <app-brazilian-date-field
+              [controlId]="'timeline-filter-to-' + contextKey()"
+              label="Até"
+              [formField]="filterForm.to"
+            />
           </div>
           @if (invalidDateRange()) {
             <p class="form-error" role="status">

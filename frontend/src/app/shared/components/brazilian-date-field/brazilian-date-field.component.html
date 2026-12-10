@@ -1,0 +1,46 @@
+<label [class]="hideLabel() ? 'sr-only' : 'form-label'" [for]="controlId()">
+  {{ label() }}
+</label>
+<div class="date-input">
+  <input
+    #textInput
+    type="text"
+    class="form-input"
+    inputmode="numeric"
+    placeholder="DD/MM/AAAA"
+    maxlength="10"
+    [id]="controlId()"
+    [attr.autocomplete]="autocomplete() || null"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    [attr.aria-describedby]="parseMessage() ? controlId() + '-format-error' : null"
+    [disabled]="disabled()"
+    [value]="rawValue()"
+    (input)="enterDate(textInput)"
+    (blur)="touch.emit()"
+  />
+  <input
+    #picker
+    type="date"
+    lang="pt-BR"
+    class="native-picker"
+    tabindex="-1"
+    aria-hidden="true"
+    [attr.max]="latestDate() || null"
+    [disabled]="disabled()"
+    [value]="value()"
+    (change)="selectDate(picker.value)"
+  />
+  <button
+    type="button"
+    class="icon-button icon-button--compact calendar-button"
+    [attr.aria-label]="'Abrir calendário de ' + label()"
+    title="Abrir calendário"
+    [disabled]="disabled()"
+    (click)="openCalendar(picker)"
+  >
+    <app-icon name="calendar" />
+  </button>
+</div>
+@if (parseMessage(); as message) {
+  <p class="form-error" role="status" [id]="controlId() + '-format-error'">{{ message }}</p>
+}

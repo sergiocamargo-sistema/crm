@@ -58,14 +58,13 @@
             ><span class="form-label">Nome completo *</span
             ><input class="form-input" autocomplete="name" [formField]="fields.name"
           /></label>
-          <label
-            ><span class="form-label">Data de nascimento</span
-            ><input
-              type="date"
-              class="form-input"
-              autocomplete="bday"
-              [formField]="fields.birthDate"
-          /></label>
+          <app-brazilian-date-field
+            controlId="citizen-editor-birth-date"
+            label="Data de nascimento"
+            autocomplete="bday"
+            [latestDate]="today()"
+            [formField]="fields.birthDate"
+          />
           <label
             ><span class="form-label">Sexo</span
             ><select class="form-select" [formField]="fields.gender">

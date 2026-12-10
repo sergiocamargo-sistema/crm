@@ -34,10 +34,14 @@
       >
         <app-icon name="back" />
       </button>
-      <label class="date-field">
-        <span class="sr-only">Dia do relatório</span>
-        <input type="date" class="form-input" [formField]="filters.day" [attr.max]="today()" />
-      </label>
+      <app-brazilian-date-field
+        class="date-field"
+        controlId="work-hours-report-day"
+        label="Dia do relatório"
+        [hideLabel]="true"
+        [latestDate]="today()"
+        [formField]="filters.day"
+      />
       <button
         type="button"
         class="icon-button"
@@ -69,7 +73,7 @@
       </select>
     </label>
   </div>
-  @if (invalidDay()) {
+  @if (invalidReportDay() && !filters.day().invalid()) {
     <p class="form-error" role="alert">Selecione uma data válida até hoje.</p>
   }
 

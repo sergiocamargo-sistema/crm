@@ -33,6 +33,7 @@ import { CitizenSearchComponent } from '../../../../shared/components/citizen-se
 import { CitizenCategoriesComponent } from '../../../../shared/components/citizen-categories/citizen-categories.component';
 import { PhotoGalleryComponent } from '../../../../shared/components/photo-gallery/photo-gallery.component';
 import { CabinetRatingComponent } from '../../../../shared/components/cabinet-rating/cabinet-rating.component';
+import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 import {
   emptyCitizenDraft,
   validCitizenBirthDate,
@@ -55,6 +56,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
     CitizenCategoriesComponent,
     PhotoGalleryComponent,
     CabinetRatingComponent,
+    BrazilianDateFieldComponent,
   ],
   providers: [CitizenRegistrationService],
   selector: 'app-citizen-editor',
@@ -62,6 +64,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
   templateUrl: './citizen-editor.component.html',
 })
 export class CitizenEditorComponent {
+  protected readonly today = currentCitizenCalendarDate;
   protected readonly service = inject(CitizenRegistrationService);
   protected readonly state = this.service.store;
   private readonly router = inject(Router);
@@ -148,6 +151,7 @@ export class CitizenEditorComponent {
   protected readonly dirty = computed(
     () =>
       JSON.stringify(this.model()) !== JSON.stringify(this.originalDraft()) ||
+      !!this.fields.birthDate().getError('date-format') ||
       this.state.photosChanged(),
   );
 
