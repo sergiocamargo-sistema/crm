@@ -20,6 +20,8 @@ Na listagem sem filtros, o Firestore usa os índices compostos de `requestCreate
 
 O adaptador deriva `requestCreatedAtMs` da data de abertura ao gravar uma solicitação. O campo é interno ao Firestore. A ativação inclui publicar os dois índices, aguardar o estado `READY` e preencher o campo nos registros anteriores. A atualização retroativa usa a versão de cada documento como precondição e preserva o conteúdo e a revisão do CRM. Datas ou IDs legados que não garantam a mesma ordenação mantêm a leitura de compatibilidade. A confirmação periódica da sessão também informa a versão do workspace.
 
+Para retomar o preenchimento, execute `node backend/scripts/backfill-request-page-index.mjs --project PROJETO --apply` a partir de `frontend/`, com ADC de administração do projeto. Use `--dry-run` para obter as contagens sem gravação. O comando pode ser repetido e só atualiza metadados de ordenação que estiverem ausentes ou divergentes.
+
 ## Caches
 
 O navegador usa `QueryPageCache`: somente memória, validade de 30 segundos, até 24 respostas e 2 MiB estimados, incluindo as chaves. A chave inclui operação, critérios, cursor e parâmetros; o escopo inclui ator autenticado, permissões e revisão de `DataConnection`. Requisições iguais em andamento são compartilhadas. Troca de escopo limpa páginas e pendências; uma resposta de geração anterior não é recolocada no cache. Erros não são cacheados. Reabrir uma lista ou busca após a validade renova a primeira página, inclusive URLs temporárias de fotos.
