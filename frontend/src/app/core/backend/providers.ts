@@ -34,6 +34,7 @@ const cachedReads: ReadonlySet<BackendOperation> = new Set([
   'listTaskRequestChoices',
   'loadTaskCollaboration',
   'listDepartments',
+  'listRequestPatterns',
 ]);
 
 function apiRepository(): AsyncRepository<BackendApi> {

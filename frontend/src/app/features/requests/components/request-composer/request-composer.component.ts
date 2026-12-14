@@ -35,7 +35,7 @@ export class RequestComposerComponent {
   readonly workspace = input.required<RequestWorkspace>();
   readonly saved = output<void>();
   private readonly service = inject(RequestDetailService);
-  protected readonly taskLabels = this.service.catalog.taskLabels;
+  protected readonly taskLabels = this.service.observeTaskLabels();
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
   private readonly mentionEditor = viewChild(MentionEditorComponent);

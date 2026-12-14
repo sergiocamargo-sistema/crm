@@ -134,12 +134,19 @@ export class RequestDetailService {
       occurredAt: new Date().toISOString(),
     });
   }
-  readonly catalog = {
-    taskLabels: inject(TaskLabelCatalogService).store.state,
-    departments: new RemoteReadStore(async () => await this.departments(), []).state,
-    patterns: new RemoteReadStore(async () => await this.repository.listRequestPatterns(), [])
-      .state,
-  };
+  private readonly taskLabels = inject(TaskLabelCatalogService);
+
+  observeTaskLabels() {
+    return this.taskLabels.observe().state;
+  }
+
+  observeDepartments() {
+    return new RemoteReadStore(() => this.departments(), []).state;
+  }
+
+  observePatterns() {
+    return new RemoteReadStore(() => this.repository.listRequestPatterns(), []).state;
+  }
 
   private async departments() {
     return [...(await this.repository.listDepartments())].sort((a, b) =>

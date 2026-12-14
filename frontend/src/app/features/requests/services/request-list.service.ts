@@ -3,7 +3,7 @@ import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import type { RequestListPage, RequestListRow } from '../models/request-list';
 import { RemoteReadStore } from '../../../core/stores/read-store';
-import { inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import {
   departmentOptions,
@@ -17,9 +17,10 @@ import { RequestListStore } from '../stores/request-list.store';
 @Service()
 export class RequestListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
+  private readonly active = signal(false);
   private readonly query = signal(initialRequestListQuery());
   private readonly cache = inject(QueryPageCache);
-  private readonly labels = inject(TaskLabelCatalogService).store;
+  private readonly labels = inject(TaskLabelCatalogService).observe(this.active);
   private readonly filtersOpened = signal(false);
   readonly pages = new PagedReadStore<RequestListRow, RequestListPage>(
     (page) => {
@@ -28,16 +29,17 @@ export class RequestListService {
         this.repository.loadRequestListPage(query, page),
       );
     },
-    { key: () => this.query(), debounceMs: () => (this.query().text.trim() ? 200 : 0) },
+    {
+      key: () => this.query(),
+      enabled: this.active,
+      debounceMs: () => (this.query().text.trim() ? 200 : 0),
+    },
   );
   private readonly departments = new RemoteReadStore<readonly DepartmentOption[]>(
-    async () =>
-      departmentOptions(
-        await this.cache.read(['listDepartments'], () => this.repository.listDepartments()),
-      ),
+    async () => departmentOptions(await this.repository.listDepartments()),
     [],
     undefined,
-    this.filtersOpened,
+    computed(() => this.active() && this.filtersOpened()),
   );
   readonly store = new RequestListStore(
     this.query,
@@ -47,6 +49,15 @@ export class RequestListService {
     this.departments.state,
     this.departments.loading,
   );
+  activate(): void {
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
+    this.filtersOpened.set(false);
+  }
+
   ensureFresh(): void {
     this.pages.ensureFresh();
   }

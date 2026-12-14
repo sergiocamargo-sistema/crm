@@ -27,10 +27,9 @@ export class RequestClassificationComponent {
   readonly workspace = input.required<RequestWorkspace>();
   private readonly service = inject(RequestDetailService);
   private readonly injector = inject(Injector);
-  protected readonly departments = computed(() =>
-    departmentOptions(this.service.catalog.departments()),
-  );
-  protected readonly patterns = this.service.catalog.patterns;
+  private readonly departmentCatalog = this.service.observeDepartments();
+  protected readonly departments = computed(() => departmentOptions(this.departmentCatalog()));
+  protected readonly patterns = this.service.observePatterns();
   protected readonly selectedDepartment = computed(() =>
     this.departments().find((item) => item.id === this.workspace().extras.departmentId),
   );

@@ -88,6 +88,7 @@ function editorForm(workspace: RequestWorkspace | null, citizenId = ''): EditorF
     CitizenBriefComponent,
     CitizenSearchComponent,
   ],
+  providers: [RequestEditorService],
   selector: 'app-request-editor',
   templateUrl: './request-editor.component.html',
   styleUrl: './request-editor.component.scss',

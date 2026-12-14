@@ -26,6 +26,7 @@ export class CitizenListService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly cache = inject(QueryPageCache);
   private readonly calendarDay = signal(currentCitizenCalendarDate());
+  private readonly active = signal(false);
   private readonly query = signal(initialQuery());
   readonly pages: PagedReadStore<CitizenListItem, CitizenListPage> = new PagedReadStore<
     CitizenListItem,
@@ -47,7 +48,7 @@ export class CitizenListService {
             idBatches(this.store.selectedIds()),
           ),
       ),
-    { key: () => [this.query(), this.calendarDay()], debounceMs: 200 },
+    { key: () => [this.query(), this.calendarDay()], enabled: this.active, debounceMs: 200 },
   );
   readonly store: CitizenListStore = new CitizenListStore(this.pages, this.query);
   readonly model = this.store.model;
@@ -78,6 +79,7 @@ export class CitizenListService {
           this.store.bulkMatches.set(null);
           this.store.catalogue.set(null);
           this.bulkGeneration++;
+          this.store.bulkBusy.set(false);
         });
       }
     });
@@ -105,6 +107,17 @@ export class CitizenListService {
     const timer = setInterval(() => this.calendarDay.set(currentCitizenCalendarDate()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
+  activate(): void {
+    this.calendarDay.set(currentCitizenCalendarDate());
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
+    this.bulkGeneration++;
+    this.store.bulkBusy.set(false);
+  }
+
   retry(): void {
     this.pages.retry();
   }
@@ -174,14 +187,16 @@ export class CitizenListService {
       this.store.bulkMatches.set({ query, ids });
       return ids;
     } catch (error) {
+      if (generation !== this.bulkGeneration) return [];
       if (error instanceof ApiError && error.code === 'PAGE_EXPIRED') this.connection.refresh();
       throw error;
     } finally {
-      this.store.bulkBusy.set(false);
+      if (generation === this.bulkGeneration) this.store.bulkBusy.set(false);
     }
   }
   clearSelection(): void {
     this.bulkGeneration++;
+    this.store.bulkBusy.set(false);
     this.selection.set(Object.fromEntries(this.results().map((person) => [person.id, false])));
     this.selectionMode.set(false);
   }

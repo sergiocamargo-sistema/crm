@@ -64,7 +64,8 @@ export class RequestDetailComponent {
   protected readonly taskStatusLabel = taskStatusLabel;
   readonly id = input.required<string>();
   private readonly service = inject(RequestDetailService);
-  protected readonly taskLabels = this.service.catalog.taskLabels;
+  private readonly patterns = this.service.observePatterns();
+  protected readonly taskLabels = this.service.observeTaskLabels();
   private readonly document = inject(DOCUMENT);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
@@ -140,9 +141,7 @@ export class RequestDetailComponent {
   );
   protected readonly patternLabel = computed(
     () =>
-      this.service.catalog
-        .patterns()
-        .find((pattern) => pattern.id === this.workspace()?.extras.patternId)?.name ??
+      this.patterns().find((pattern) => pattern.id === this.workspace()?.extras.patternId)?.name ??
       'Solicitação livre',
   );
   protected readonly completedTasks = computed(

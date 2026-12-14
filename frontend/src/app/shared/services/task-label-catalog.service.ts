@@ -1,4 +1,4 @@
-import { inject, Service } from '@angular/core';
+import { inject, Service, type Signal } from '@angular/core';
 import { QueryPageCache } from '../../core/backend/query-page-cache';
 import { RemoteReadStore } from '../../core/stores/read-store';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../features/citizens/repositories/citizen-detail-repository';
@@ -8,8 +8,12 @@ import { CITIZEN_DETAIL_REPOSITORY } from '../../features/citizens/repositories/
 export class TaskLabelCatalogService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly cache = inject(QueryPageCache);
-  readonly store = new RemoteReadStore(
-    () => this.cache.read(['listTaskLabels'], () => this.repository.listTaskLabels()),
-    [],
-  );
+  observe(enabled?: Signal<boolean>) {
+    return new RemoteReadStore(
+      () => this.cache.read(['listTaskLabels'], () => this.repository.listTaskLabels()),
+      [],
+      undefined,
+      enabled,
+    );
+  }
 }
