@@ -200,9 +200,10 @@ ul {
   .mobile-search-trigger {
     display: inline-flex;
   }
-  .citizen-search[popover] {
+  .header-search {
     display: none;
     position: fixed;
+    z-index: 50;
     inset: 10px var(--search-edge) auto auto;
     inline-size: 44px;
     max-inline-size: calc(100% - 2 * var(--search-edge));
@@ -222,7 +223,7 @@ ul {
       opacity var(--duration-fast) var(--ease-standard),
       display var(--duration-normal) allow-discrete;
   }
-  .citizen-search[popover]:popover-open {
+  .header-search--expanded {
     display: block;
     inline-size: calc(100% - 2 * var(--search-edge));
     opacity: 1;
@@ -230,7 +231,7 @@ ul {
     pointer-events: auto;
   }
   @starting-style {
-    .citizen-search[popover]:popover-open {
+    .header-search--expanded {
       inline-size: 44px;
       opacity: 0;
       transform: translateX(calc(-1 * var(--search-origin-offset)));

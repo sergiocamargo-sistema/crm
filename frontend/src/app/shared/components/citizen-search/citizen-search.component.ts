@@ -2,6 +2,7 @@ import { AuthorizedRouteDirective } from '../../directives/authorized-route.dire
 import { PageLoaderComponent } from '../page-loader/page-loader.component';
 import {
   afterNextRender,
+  ChangeDetectorRef,
   Injector,
   Component,
   DestroyRef,
@@ -42,7 +43,6 @@ import { CitizenActionsComponent } from '../../../features/citizens/components/c
     '(window:keydown)': 'onGlobalKeydown($event)',
     '(document:click)': 'onDocumentClick($event)',
     '(document:focusin)': 'onDocumentFocusIn($event)',
-    '(window:blur)': 'closeSearch()',
   },
 })
 export class CitizenSearchComponent {
@@ -59,6 +59,7 @@ export class CitizenSearchComponent {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly pickerStore = this.search.createStore(this.excludedIds);
   private readonly headerForm = form(this.search.store.model);
@@ -111,35 +112,23 @@ export class CitizenSearchComponent {
 
   protected closeMobileSearch(restoreFocus = true): void {
     this.closeResultActions();
-    const panel = this.searchPanel().nativeElement;
     this.opened.set(false);
     this.mobileExpanded.set(false);
-    if (panel.matches(':popover-open')) panel.hidePopover();
     if (restoreFocus) this.mobileTrigger().nativeElement.focus({ preventScroll: true });
   }
 
-  protected onPanelToggle(): void {
-    const expanded = this.mobile() && this.searchPanel().nativeElement.matches(':popover-open');
-    this.mobileExpanded.set(expanded);
-    if (!expanded) {
-      this.closeResultActions();
-      this.opened.set(false);
-    }
-  }
-
   private focusSearch(select = false): void {
+    this.opened.set(true);
     if (this.mobile()) {
-      const panel = this.searchPanel().nativeElement;
-      if (!panel.matches(':popover-open')) {
-        panel.showPopover({ source: this.mobileTrigger().nativeElement });
-      }
       this.mobileExpanded.set(true);
+      // O Safari precisa do campo já renderizado no gesto que abre o teclado.
+      // Não adiar o foco para toggle, animação, timer ou afterNextRender.
+      this.changeDetector.detectChanges();
     }
     const input = this.searchInput().nativeElement;
     // Foco dentro do próprio gesto de toque, sem aguardar a animação.
     input.focus({ preventScroll: true });
     if (select) input.select();
-    this.opened.set(true);
   }
 
   reset(): void {
@@ -219,6 +208,17 @@ export class CitizenSearchComponent {
   }
 
   protected onGlobalKeydown(event: KeyboardEvent): void {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      this.mobileExpanded() &&
+      event.target instanceof Element &&
+      !event.target.closest('[popover]')
+    ) {
+      event.preventDefault();
+      this.closeMobileSearch();
+      return;
+    }
     if (
       this.isHeader() &&
       (event.ctrlKey || event.metaKey) &&

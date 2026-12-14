@@ -17,9 +17,8 @@
   aria-label="Busca de munícipes"
   class="citizen-search"
   [class.header-search]="isHeader()"
+  [class.header-search--expanded]="mobileExpanded()"
   [class.picker-search]="!isHeader()"
-  [attr.popover]="mobile() ? 'auto' : null"
-  (toggle)="onPanelToggle()"
 >
   <div class="search-field" [class.search-field--open]="resultsOpen()">
     <button
