@@ -156,8 +156,6 @@ export class KanbanService {
   }
   async addAttachments(id: string, files: readonly File[]): Promise<void> {
     if (!files.length) return;
-    if (!(await this.repository.loadTaskCollaboration(id)))
-      throw new Error('Tarefa não encontrada.');
     for (const file of files) {
       if (!attachmentType(file.name, file.type))
         throw new Error(`O formato de “${file.name}” não é aceito.`);

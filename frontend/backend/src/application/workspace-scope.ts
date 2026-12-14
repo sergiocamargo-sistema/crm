@@ -618,9 +618,28 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'loadRequestWorkspace':
       return (records) => loadRequestWorkspace(records, args[0]);
     case 'prepareLabelRecipients':
-      return (records) => forEach(args[0], (id) => loadCitizenProfile(records, id));
+      return async (records) => {
+        await Promise.all([
+          records.many(citizens, args[0], [
+            'id',
+            'name',
+            'address',
+            'neighborhood',
+            'phone',
+            'cra',
+            'categories',
+            'observations',
+            'birthDate',
+          ]),
+          records.many(profileEdits, args[0], ['categories', 'observations']),
+        ]);
+      };
     case 'loadReferralBranch':
       return (records) => records.groups(citizens, profileEdits);
+    case 'saveLabelTemplate':
+      return (records) => records.groups('labels.templates', 'labels.templateHistory');
+    case 'saveLabelFormat':
+      return (records) => records.groups('labels.customFormats', 'labels.formatHistory');
     case 'loadLabelConfiguration':
       return (records) => records.groups('labels.templates', 'labels.customFormats');
     case 'loadCitizenCategories':

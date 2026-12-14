@@ -1,4 +1,6 @@
-import { computed, inject, Service, signal, type Signal } from '@angular/core';
+import { DataConnection } from '../../../core/backend/data-connection';
+import { SessionContext } from '../../../core/backend/session-context';
+import { computed, DestroyRef, inject, Service, signal, type Signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import { LABEL_PRINT_REPOSITORY } from '../repositories/label-print-repository';
 import type {
@@ -12,6 +14,8 @@ import { ReadStore, RemoteReadStore } from '../../../core/stores/read-store';
 import { labelFormatError, labelTemplateError } from '../models/label-layout';
 @Service()
 export class LabelPrintService {
+  private readonly connection = inject(DataConnection);
+  private readonly session = inject(SessionContext);
   private readonly citizens = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly repository = inject(LABEL_PRINT_REPOSITORY);
   private readonly configuration = signal<LabelConfiguration | null>(null);
@@ -27,15 +31,32 @@ export class LabelPrintService {
     this.configuration.set(await this.repository.loadConfiguration());
   }
   observeRecipients(selection: Signal<readonly string[]>, retry: Signal<number>) {
+    let destroyed = false;
+    inject(DestroyRef).onDestroy(() => {
+      destroyed = true;
+    });
     return new RemoteReadStore(
       async () => {
-        const ids = [...new Set(selection())];
+        const selected = selection();
+        const attempt = retry();
+        const revision = this.connection.revision();
+        const profile = this.session.profile();
+        const ids = [...new Set(selected)];
         const recipients: LabelRecipient[] = [];
         // A seleção inteira pode ser impressa; cada lote transfere só os campos de impressão.
-        for (let offset = 0; offset < ids.length; offset += 200)
+        for (let offset = 0; offset < ids.length; offset += 200) {
           recipients.push(
             ...(await this.citizens.prepareLabelRecipients(ids.slice(offset, offset + 200))),
           );
+          if (
+            destroyed ||
+            selected !== selection() ||
+            attempt !== retry() ||
+            revision !== this.connection.revision() ||
+            profile !== this.session.profile()
+          )
+            return [];
+        }
         return recipients;
       },
       [] as LabelRecipient[],

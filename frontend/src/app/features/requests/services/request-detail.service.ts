@@ -33,8 +33,6 @@ export class RequestDetailService {
 
   async addAttachments(id: string, files: readonly File[]): Promise<void> {
     if (!files.length) return;
-    if (!(await this.repository.loadRequestWorkspace(id)))
-      throw new Error('Solicitação não encontrada.');
     for (const file of files) {
       if (!attachmentType(file.name, file.type))
         throw new Error(
