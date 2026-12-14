@@ -1,7 +1,7 @@
 import { computed, inject, Service, type Signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
-import { employeeWork } from '../models/work-hours';
+import { employeeWork, reportDayWindow } from '../models/work-hours';
 import { WorkHoursStore } from '../stores/work-hours.store';
 import { ReadStore, RemoteReadStore } from '../../../core/stores/read-store';
 
@@ -11,10 +11,12 @@ export class WorkHours {
   readonly users = inject(TeamCollaborationService).users;
   readonly store = inject(WorkHoursStore);
   readonly query = this.store.query;
-  private readonly workspaceRead = new RemoteReadStore(() => this.repository.loadWorkHoursData(), {
-    tasks: [],
-    history: [],
-  });
+  private readonly workspaceRead = new RemoteReadStore(
+    () => this.repository.loadWorkHoursData(this.query()),
+    { tasks: [], history: [] },
+    this.query,
+    () => !!reportDayWindow(this.query().day),
+  );
   readonly loading = this.workspaceRead.loading.asReadonly();
   readonly error = this.workspaceRead.error.asReadonly();
   private readonly workspace = this.workspaceRead.state;

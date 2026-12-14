@@ -322,8 +322,12 @@
             },
             "args": {
               "type": "array",
+              "items": {
+                "$ref": "#/definitions/WorkHoursQuery",
+                "title": "query"
+              },
               "minItems": 0,
-              "maxItems": 0
+              "maxItems": 1
             }
           },
           "required": [
@@ -3620,6 +3624,22 @@
         "city",
         "state",
         "postalCode"
+      ],
+      "additionalProperties": false
+    },
+    "WorkHoursQuery": {
+      "type": "object",
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "userId"
       ],
       "additionalProperties": false
     },

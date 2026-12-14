@@ -1,4 +1,5 @@
-import type { WorkHoursData } from './contracts/work-hours-data';
+import { workHoursHistory } from './work-hours-query';
+import type { WorkHoursData, WorkHoursQuery } from './contracts/work-hours-data';
 import type { CitizenAddressCorrection } from './contracts/citizen-address-review';
 import { citizenAddressEntries, editableCitizenAddress } from './citizen-address-review';
 import { formatPostalAddress, normalizePostalAddress } from './postal-address';
@@ -410,19 +411,24 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     return { tasks, labels, customColumns, order };
   }
 
-  loadWorkHoursData(): WorkHoursData {
+  loadWorkHoursData(query?: WorkHoursQuery): WorkHoursData {
     const extras = this.requestExtras();
+    const history = this.taskHistory().map(({ taskId, occurredAt, status, assigneeIds }) => ({
+      taskId,
+      occurredAt,
+      status,
+      assigneeIds,
+    }));
+    const selectedHistory = query ? workHoursHistory(history, query) : history;
+    const taskIds = new Set(selectedHistory.map((event) => event.taskId));
     return {
       tasks: [
         ...this.independentTasks(),
         ...this.requests().flatMap(({ record }) => extras[record.id]?.tasks ?? []),
-      ].map(({ id, title }) => ({ id, title })),
-      history: this.taskHistory().map(({ taskId, occurredAt, status, assigneeIds }) => ({
-        taskId,
-        occurredAt,
-        status,
-        assigneeIds,
-      })),
+      ]
+        .filter((task) => !query || taskIds.has(task.id))
+        .map(({ id, title }) => ({ id, title })),
+      history: selectedHistory,
     };
   }
 

@@ -14,3 +14,8 @@ export interface WorkHoursData {
   readonly tasks: readonly WorkHoursTask[];
   readonly history: readonly WorkHoursEvent[];
 }
+
+export interface WorkHoursQuery {
+  readonly day: string;
+  readonly userId: string;
+}

@@ -1,5 +1,5 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
-import type { WorkHoursData } from '../../../src/app/domain/contracts/work-hours-data';
+import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest } from '../../../src/app/features/citizens/models/citizen-detail';
 import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
 import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand } from '../../../src/app/features/citizens/models/citizen-registration';
@@ -38,7 +38,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'deleteTaskLabel'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadRequestList'; readonly requestId: string; readonly args: [query: RequestListQuery] }
   | { readonly operation: 'loadKanbanWorkspace'; readonly requestId: string; readonly args: [] }
-  | { readonly operation: 'loadWorkHoursData'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadWorkHoursData'; readonly requestId: string; readonly args: [query?: WorkHoursQuery] }
   | { readonly operation: 'loadKanbanBoard'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'listTaskRequestChoices'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'saveKanbanTask'; readonly requestId: string; readonly args: [id: string | null, draft: TaskDraft] }
