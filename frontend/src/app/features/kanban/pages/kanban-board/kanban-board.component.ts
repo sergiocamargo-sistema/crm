@@ -14,7 +14,15 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
+import {
+  disabled,
+  form,
+  FormField,
+  maxLength,
+  required,
+  submit,
+  validate,
+} from '@angular/forms/signals';
 import { TASK_PRIORITIES } from '../../../../core/models/task';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { TaskCardComponent } from '../../components/task-card/task-card.component';
@@ -49,7 +57,12 @@ import type { KanbanDisplayColumn, KanbanView } from '../../models/kanban';
 export class KanbanBoardComponent {
   protected readonly board = inject(KanbanService);
   protected readonly boardState = this.board.store;
-  protected readonly filtersForm = form(this.boardState.query);
+  protected readonly filtersForm = form(this.boardState.query, (schema) => {
+    disabled(
+      schema.departmentId,
+      () => this.board.departmentsLoading() || !!this.board.departmentsError(),
+    );
+  });
   protected readonly priorities = TASK_PRIORITIES;
   protected readonly dragging = signal<string | null>(null);
   protected readonly dragTarget = signal<string | null>(null);
@@ -93,7 +106,11 @@ export class KanbanBoardComponent {
   private dragView: KanbanView | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.endDrag());
+    this.board.activate();
+    inject(DestroyRef).onDestroy(() => {
+      this.endDrag();
+      this.board.deactivate();
+    });
     afterNextRender(() => this.focusHeading());
     effect(() => {
       if (this.board.loading()) return;
@@ -164,6 +181,7 @@ export class KanbanBoardComponent {
     this.heading().nativeElement.focus({ preventScroll: true });
   }
   protected openFilters(trigger: HTMLElement): void {
+    this.board.loadDepartments();
     this.filterTrigger = trigger;
     this.filters().nativeElement.showModal();
     this.filterSearch().nativeElement.focus();

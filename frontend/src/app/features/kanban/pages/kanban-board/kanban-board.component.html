@@ -284,6 +284,14 @@
         }
       </select>
     </label>
+    @if (board.departmentsLoading()) {
+      <app-loading-spinner label="Carregando departamentos..." />
+    } @else if (board.departmentsError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+      <button type="button" class="text-button" (click)="board.retryDepartments()">
+        Tentar carregar departamentos novamente
+      </button>
+    }
     <label
       ><span class="form-label">Prioridade</span>
       <select class="form-select" [formField]="filtersForm.priority">

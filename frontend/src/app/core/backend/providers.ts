@@ -1,6 +1,7 @@
 import { RECORD_HISTORY_REPOSITORY } from '../../shared/repositories/record-history.repository';
 import { inject, type Provider } from '@angular/core';
 import { ApiClient } from './api-client';
+import { QueryPageCache } from './query-page-cache';
 import { SessionContext } from './session-context';
 import type {
   AsyncRepository,
@@ -21,8 +22,19 @@ import { CachedCitizenSearch } from './citizen-search-cache';
 import { USER_MANAGEMENT_REPOSITORY } from '../../features/settings/repositories/user-management.repository';
 import { BACKUP_REPOSITORY } from '../../features/backups/repositories/backup.repository';
 
+// Leituras reutilizáveis do quadro e dos seus diálogos. O cache existente é
+// limitado, só em memória, e invalida por sessão, permissões e revisão.
+const kanbanCachedReads: ReadonlySet<BackendOperation> = new Set([
+  'loadKanbanBoard',
+  'loadKanbanWorkspace',
+  'listTaskRequestChoices',
+  'loadTaskCollaboration',
+  'listDepartments',
+]);
+
 function apiRepository(): AsyncRepository<BackendApi> {
   const client = inject(ApiClient);
+  const cache = inject(QueryPageCache);
   const call = client.call.bind(client) as (
     operation: BackendOperation,
     ...args: readonly unknown[]
@@ -30,7 +42,12 @@ function apiRepository(): AsyncRepository<BackendApi> {
   return new Proxy({} as AsyncRepository<BackendApi>, {
     get: (_target, key) =>
       typeof key === 'string' && key !== 'then'
-        ? (...args: readonly unknown[]) => call(key as BackendOperation, ...args)
+        ? (...args: readonly unknown[]) => {
+            const operation = key as BackendOperation;
+            return kanbanCachedReads.has(operation)
+              ? cache.read([operation, args], () => call(operation, ...args))
+              : call(operation, ...args);
+          }
         : undefined,
   });
 }

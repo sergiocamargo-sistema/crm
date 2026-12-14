@@ -3,6 +3,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -29,6 +30,7 @@ import { TaskCommentsComponent } from '../task-comments/task-comments.component'
 import { TaskAttachmentsComponent } from '../task-attachments/task-attachments.component';
 import { TaskHistoryComponent } from '../task-history/task-history.component';
 import { TaskLabelPickerComponent } from '../../../../shared/components/task-label-picker/task-label-picker.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import type { KanbanMoveTarget, KanbanTask, TaskDraft } from '../../models/kanban';
 import { KanbanService } from '../../services/kanban.service';
 
@@ -62,6 +64,7 @@ const localDateTime = (value: string): string => {
     TaskAttachmentsComponent,
     TaskHistoryComponent,
     TaskLabelPickerComponent,
+    LoadingSpinnerComponent,
   ],
   selector: 'app-task-editor',
   styleUrl: './task-editor.component.scss',
@@ -78,10 +81,22 @@ export class TaskEditorComponent {
   private readonly comments = viewChild(TaskCommentsComponent);
   private trigger: HTMLElement | null = null;
   protected readonly taskId = signal<string | null>(null);
+  protected readonly contentActive = signal(false);
   protected readonly automationOrigin = computed(
     () => this.board.workspace().tasks.find((task) => task.id === this.taskId())?.automation,
   );
   protected readonly model = signal<TaskDraft>(emptyTask(this.board.currentUserId));
+  protected readonly requestOptions = computed(() => {
+    const options = this.board.requestChoices();
+    const selectedId = this.model().requestId;
+    const linked = this.board.workspace().tasks.find((task) => task.id === this.taskId())?.request;
+    // O vínculo atual continua visível enquanto o catálogo completo é consultado.
+    return linked &&
+      linked.id === selectedId &&
+      !options.some((request) => request.id === selectedId)
+      ? [linked, ...options]
+      : options;
+  });
   protected readonly editingDescription = signal(false);
   protected readonly saveStatus = signal('');
   protected readonly attempted = signal(false);
@@ -103,8 +118,18 @@ export class TaskEditorComponent {
         ? { kind: 'date', message: 'Informe um prazo válido.' }
         : undefined,
     );
-    disabled(schema.requestId, () => this.taskId() !== null);
+    disabled(
+      schema.requestId,
+      () =>
+        this.taskId() !== null ||
+        this.board.requestChoicesLoading() ||
+        !!this.board.requestChoicesError(),
+    );
   });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.board.releaseEditor());
+  }
 
   open(
     trigger: HTMLElement,
@@ -113,6 +138,7 @@ export class TaskEditorComponent {
     focusPlacement = false,
     commentId: string | null = null,
   ): void {
+    this.board.prepareEditor();
     this.trigger = trigger;
     this.descriptionEditor()?.stop();
     this.comments()?.stop();
@@ -136,8 +162,10 @@ export class TaskEditorComponent {
     );
     this.attempted.set(false);
     this.failure.set('');
+    this.contentActive.set(true);
     afterNextRender(
       () => {
+        if (!this.contentActive()) return;
         if (!this.dialog().nativeElement.open) this.dialog().nativeElement.showModal();
         const placement =
           this.board.viewSettings().mode === 'custom' ? this.columnInput() : this.statusInput();
@@ -172,6 +200,10 @@ export class TaskEditorComponent {
   }
   dismiss(): void {
     if (this.dialog().nativeElement.open) this.close();
+    else {
+      this.contentActive.set(false);
+      this.board.releaseEditor();
+    }
   }
   isOpen(): boolean {
     return this.dialog().nativeElement.open;
@@ -191,6 +223,8 @@ export class TaskEditorComponent {
   protected onClose(): void {
     this.descriptionEditor()?.stop();
     this.comments()?.stop();
+    this.contentActive.set(false);
+    this.board.releaseEditor();
     this.closed.emit();
     const trigger = this.trigger;
     this.trigger = null;

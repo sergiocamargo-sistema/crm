@@ -1,5 +1,5 @@
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
-import { computed, DestroyRef, inject, Service, type Signal } from '@angular/core';
+import { computed, DestroyRef, inject, Service, signal, type Signal } from '@angular/core';
 import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../../../core/models/task';
 import { attachmentType, MAX_ATTACHMENT_SIZE } from '../../requests/models/attachment-files';
@@ -19,23 +19,45 @@ export class KanbanService {
   get currentUserId(): string {
     return this.team.actor.id;
   }
+  private readonly active = signal(false);
   private readonly workspaceRead = new RemoteReadStore(
-    () => this.repository.loadKanbanWorkspace(),
+    () => this.repository.loadKanbanBoard(),
     {
       tasks: [],
       customColumns: [],
-      requests: [],
       labels: [],
-      history: [],
       order: { status: [], custom: [] },
     },
+    undefined,
+    () => this.active(),
   );
+  private readonly departmentsRequested = signal(false);
+  private readonly departmentsRetry = signal(0);
   private readonly departmentsRead = new RemoteReadStore(
-    () => this.repository.listDepartments(),
+    () => {
+      this.departmentsRetry();
+      return this.repository.listDepartments();
+    },
     [],
+    undefined,
+    () => this.active() && this.departmentsRequested(),
   );
-  readonly loading = computed(() => this.workspaceRead.loading() || this.departmentsRead.loading());
-  readonly error = computed(() => this.workspaceRead.error() || this.departmentsRead.error());
+  readonly departmentsLoading = this.departmentsRead.loading.asReadonly();
+  readonly departmentsError = this.departmentsRead.error.asReadonly();
+  private readonly editorActive = signal(false);
+  private readonly requestChoicesRetry = signal(0);
+  private readonly requestChoicesRead = new RemoteReadStore(
+    () => {
+      this.requestChoicesRetry();
+      return this.repository.listTaskRequestChoices();
+    },
+    [],
+    undefined,
+    () => this.active() && this.editorActive(),
+  );
+  readonly requestChoices = this.requestChoicesRead.state;
+  readonly requestChoicesLoading = this.requestChoicesRead.loading.asReadonly();
+  readonly requestChoicesError = this.requestChoicesRead.error.asReadonly();
   readonly store = new KanbanStore(
     this.workspaceRead.state,
     this.departmentsRead.state,
@@ -51,6 +73,15 @@ export class KanbanService {
   readonly columns = this.store.columns;
   readonly overdueCount = this.store.overdueCount;
   readonly firstCoverTaskId = this.store.firstCoverTaskId;
+  readonly loading = computed(
+    () =>
+      this.workspaceRead.loading() ||
+      (!!this.query().departmentId && this.departmentsRead.loading()),
+  );
+  readonly error = computed(
+    () =>
+      this.workspaceRead.error() || (this.query().departmentId ? this.departmentsRead.error() : ''),
+  );
 
   constructor() {
     const timer = setInterval(() => this.store.now.set(Date.now()), 60_000);
@@ -62,8 +93,33 @@ export class KanbanService {
   isOverdue(task: KanbanTask): boolean {
     return this.store.isOverdue(task);
   }
+  activate(): void {
+    if (this.active()) return;
+    // Impedir anúncio de vazio antes de o effect retomar a consulta/cache da página.
+    this.workspaceRead.loading.set(true);
+    this.active.set(true);
+  }
+  deactivate(): void {
+    this.active.set(false);
+    this.editorActive.set(false);
+  }
   clearFilters(): void {
     this.query.set(initialQuery());
+  }
+  loadDepartments(): void {
+    this.departmentsRequested.set(true);
+  }
+  retryDepartments(): void {
+    this.departmentsRetry.update((value) => value + 1);
+  }
+  prepareEditor(): void {
+    this.editorActive.set(true);
+  }
+  releaseEditor(): void {
+    this.editorActive.set(false);
+  }
+  retryRequestChoices(): void {
+    this.requestChoicesRetry.update((value) => value + 1);
   }
   async saveTask(id: string | null, draft: TaskDraft): Promise<string> {
     const title = draft.title.trim();

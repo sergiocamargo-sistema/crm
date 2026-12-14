@@ -363,6 +363,118 @@ async function loadBoard(records: WorkspaceRecords, includeHistory: boolean): Pr
   ]);
 }
 
+const kanbanRequestFields = [
+  'citizenId',
+  'record.id',
+  'record.title',
+  'record.protocol',
+  'record.department',
+];
+const stateFields = ['group', 'key', 'position', 'empty'];
+const kanbanMetadataFields = [
+  ...stateFields,
+  'value.departmentId',
+  'value.tasks',
+  'value.comments',
+  'value.attachments',
+];
+
+/** Catálogo leve, carregado apenas quando o editor precisa escolher uma solicitação. */
+async function loadTaskRequestChoices(records: WorkspaceRecords): Promise<void> {
+  const [requestRecords] = await Promise.all([
+    records.find([equals('group', requests)], {
+      select: [...stateFields, ...kanbanRequestFields.map((field) => `value.${field}`)],
+    }),
+    records.find([equals('group', requestExtras)], {
+      select: [...stateFields, 'value.departmentId'],
+    }),
+    records.group(departments),
+  ]);
+  await records.many(
+    citizens,
+    requestRecords.flatMap((record) => {
+      const entry = record.value as RequestEntry | null;
+      return !record.empty && entry?.citizenId ? [entry.citizenId] : [];
+    }),
+    ['id', 'name'],
+  );
+}
+
+/**
+ * O codec mantém tasks: [] na metadata; só omite o campo quando existem filhos.
+ * A leitura do quadro descobre esses pais sem reconstruir os atendimentos do acervo.
+ * O contrato legado acrescenta o catálogo e o histórico para o relatório existente.
+ */
+async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promise<void> {
+  const [requestRecords, metadata, tasks] = await Promise.all([
+    legacy
+      ? records.find([equals('group', requests)], {
+          select: [...stateFields, ...kanbanRequestFields.map((field) => `value.${field}`)],
+        })
+      : null,
+    records.find([equals('group', requestExtras)], {
+      select: [...stateFields, 'value.departmentId', 'value.tasks'],
+    }),
+    records.group<Task>(independentTasks),
+    records.groups(
+      departments,
+      taskLabels,
+      kanbanColumns,
+      'crm.kanbanOrder.status',
+      'crm.kanbanOrder.custom',
+      ...(legacy ? [taskHistory] : []),
+    ),
+  ]);
+  const taskRequestIds = metadata
+    .filter(
+      (record) => !record.empty && (record.value as Partial<RequestExtras>).tasks?.length !== 0,
+    )
+    .map((record) => record.key);
+  const entries = requestRecords
+    ? requestRecords.filter((record) => !record.empty).map((record) => record.value as RequestEntry)
+    : await records.many<RequestEntry>(requests, taskRequestIds, kanbanRequestFields);
+  const ownersWithTasks = new Set(taskRequestIds);
+  await Promise.all([
+    records.many(
+      citizens,
+      entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+      ['id', 'name'],
+    ),
+    forEach(tasks, (task) =>
+      records.groups(`crm.taskComments.${task.id}`, `crm.taskAttachments.${task.id}`),
+    ),
+    forEach(
+      entries.filter(({ record }) => ownersWithTasks.has(record.id)),
+      async ({ record }) => {
+        // Consultar novamente em vez de one/many: o registro já materializado contém
+        // apenas a projeção de descoberta, que ainda não inclui dados inline legados.
+        const [metadataRecord] = await records.find(
+          [equals('group', requestExtras), equals('key', record.id)],
+          { select: kanbanMetadataFields },
+        );
+        const extras = metadataRecord?.value as Partial<RequestExtras> | undefined;
+        if (!extras) return;
+        const requestTasks =
+          extras.tasks ?? (await records.group<Task>(requestGroup(record.id, 'tasks')));
+        await forEach(requestTasks, async (task) => {
+          await Promise.all([
+            extras.comments === undefined
+              ? records.group(requestGroup(record.id, 'comments'), [
+                  equals('value.taskId', task.id),
+                ])
+              : null,
+            extras.attachments === undefined
+              ? records.group(requestGroup(record.id, 'attachments'), [
+                  equals('value.taskId', task.id),
+                ])
+              : null,
+          ]);
+        });
+      },
+    ),
+  ]);
+}
+
 async function loadBoardRequest(records: WorkspaceRecords, requestId: string): Promise<void> {
   const entry = await records.one<RequestEntry>(requests, requestId);
   if (!entry) return;
@@ -482,8 +594,12 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
           records.one('config', 'taskLabelDefaultColor'),
         ]);
       };
+    case 'loadKanbanBoard':
+      return (records) => loadKanbanRead(records, false);
+    case 'listTaskRequestChoices':
+      return loadTaskRequestChoices;
     case 'loadKanbanWorkspace':
-      return (records) => loadBoard(records, true);
+      return (records) => loadKanbanRead(records, true);
     case 'loadTaskCollaboration':
       return (records) => loadTaskCollaboration(records, args[0], true);
     case 'addTaskComment':

@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Carregamento do quadro de Tarefas — 14/12/2026
+
+O quadro usa `loadKanbanBoard`, separado do catálogo de solicitações (`listTaskRequestChoices`) e do histórico do relatório. A leitura seletiva elimina a consulta de comentários, anexos e fichas de solicitações sem tarefas. Editor e filtros passam a carregar seus dados quando abertos; o cliente compartilha consultas iguais e reutiliza respostas recentes no cache limitado por sessão/permissões/revisão. Detalhes, compatibilidade e limites da meta de um segundo em [TAREFAS-DESEMPENHO.md](TAREFAS-DESEMPENHO.md). Não há migração, alteração de registros reais ou nova configuração de cobrança. Somente compilações necessárias ao deploy; validação funcional e temporal pelo usuário.
+
 Implementação iniciada em 25/11/2026 na branch `homologacao`, autorizada para todos os módulos ativos existentes. Firestore é o primeiro provedor de persistência; o navegador usa uma API por ações de negócio. A `main` e sua publicação no GitHub Pages permanecem na versão anterior.
 
 ## Publicação de todas as alterações — 02/12/2026

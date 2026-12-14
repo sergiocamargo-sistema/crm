@@ -24,7 +24,9 @@ import type {
   TaskLabelManagementResult,
 } from '../../core/models/task-label';
 import type {
+  KanbanBoard,
   KanbanWorkspace,
+  TaskRequestChoice,
   TaskDraft,
   TaskCollaboration,
   KanbanMoveTarget,
@@ -68,6 +70,8 @@ export interface CitizenDetailOperations {
   deleteTaskLabel(id: string): Promise<void>;
   loadRequestList(query: RequestListQuery): RequestListResult;
   loadKanbanWorkspace(): KanbanWorkspace;
+  loadKanbanBoard(): KanbanBoard;
+  listTaskRequestChoices(): readonly TaskRequestChoice[];
   saveKanbanTask(id: string | null, draft: TaskDraft): string;
   loadTaskCollaboration(id: string): TaskCollaboration | null;
   addTaskComment(id: string, text: string, parentId: string | null): void;

@@ -33,6 +33,7 @@ import type { LabelRecipient } from '../features/labels/models/label-print';
 import { TASK_STATUSES, taskStatusLabel, type Task, type TaskStatus } from '../core/models/task';
 import type {
   CustomKanbanColumn,
+  KanbanBoard,
   KanbanWorkspace,
   TaskDraft,
   TaskRequestChoice,
@@ -379,9 +380,10 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     return { items, total: requests.length };
   }
 
-  loadKanbanWorkspace(): KanbanWorkspace {
+  listTaskRequestChoices(): readonly TaskRequestChoice[] {
     const extras = this.requestExtras();
     const departments = this.departments();
+    const citizens = new Map(this.citizens().map((citizen) => [citizen.id, citizen]));
     const requestChoice = (
       request: CitizenDetail['requests'][number],
       citizen: TaskRequestChoice['citizen'],
@@ -395,10 +397,20 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         request.department,
       citizen,
     });
-    const requests = this.requests().map(({ record, citizenId }) => {
-      const citizen = this.citizens().find(({ id }) => id === citizenId);
+    return this.requests().map(({ record, citizenId }) => {
+      const citizen = citizenId ? citizens.get(citizenId) : undefined;
       return requestChoice(record, citizen ? { id: citizen.id, name: citizen.name } : null);
     });
+  }
+
+  loadKanbanBoard(): KanbanBoard {
+    const { tasks, labels, customColumns, order } = this.loadKanbanWorkspace();
+    return { tasks, labels, customColumns, order };
+  }
+
+  loadKanbanWorkspace(): KanbanWorkspace {
+    const extras = this.requestExtras();
+    const requests = this.listTaskRequestChoices();
     return {
       history: this.taskHistory(),
       labels: this.listTaskLabels(),
@@ -414,16 +426,17 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
           cover: this.taskAttachments()[task.id]?.find((item) => item.kind === 'photo') ?? null,
         })),
         ...requests.flatMap((request) =>
-          extras[request.id].tasks.map((task) => ({
+          (extras[request.id]?.tasks ?? []).map((task) => ({
             ...task,
             request,
-            commentCount: extras[request.id].comments.filter((item) => item.taskId === task.id)
-              .length,
-            attachmentCount: extras[request.id].attachments.filter(
+            commentCount: (extras[request.id].comments ?? []).filter(
+              (item) => item.taskId === task.id,
+            ).length,
+            attachmentCount: (extras[request.id].attachments ?? []).filter(
               (item) => item.taskId === task.id,
             ).length,
             cover:
-              extras[request.id].attachments.find(
+              (extras[request.id].attachments ?? []).find(
                 (item) => item.taskId === task.id && item.kind === 'photo',
               ) ?? null,
           })),

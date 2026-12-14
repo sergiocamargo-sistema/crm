@@ -177,6 +177,8 @@ const operationPermissions = {
   deleteTaskLabel: 'catalogs.manage',
   loadRequestList: 'records.read',
   loadKanbanWorkspace: 'records.read',
+  loadKanbanBoard: 'records.read',
+  listTaskRequestChoices: 'records.read',
   saveKanbanTask: 'records.write',
   loadTaskCollaboration: 'records.read',
   addTaskComment: 'records.write',
@@ -277,6 +279,8 @@ const operationModules = {
   deleteTaskLabel: ['tasks.access', 'requests.access'],
   loadRequestList: ['requests.access'],
   loadKanbanWorkspace: ['tasks.access', 'reports.access'],
+  loadKanbanBoard: ['tasks.access'],
+  listTaskRequestChoices: ['tasks.access'],
   saveKanbanTask: ['tasks.access'],
   loadTaskCollaboration: ['tasks.access'],
   addTaskComment: ['tasks.access'],
@@ -363,9 +367,11 @@ export function requireOperationPermission(
       );
   }
   if (
-    ['loadTaskLabelManagement', 'loadTaskLabelRequestCount', 'loadRequestPatternManagement'].includes(
-      operation,
-    )
+    [
+      'loadTaskLabelManagement',
+      'loadTaskLabelRequestCount',
+      'loadRequestPatternManagement',
+    ].includes(operation)
   )
     requirePermission(member, 'catalogs.manage');
   if (operation === 'loadLabelConfiguration') requirePermission(member, 'labels.print');

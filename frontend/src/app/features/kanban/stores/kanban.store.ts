@@ -5,7 +5,7 @@ import { departmentOptions, departmentScopeIds } from '../../requests/models/dep
 import type { Department } from '../../requests/models/request-detail';
 import { orderKanbanTasks } from '../models/kanban-order';
 import type {
-  KanbanWorkspace,
+  KanbanBoard,
   KanbanDisplayColumn,
   KanbanQuery,
   KanbanTask,
@@ -30,7 +30,7 @@ export class KanbanStore {
   readonly query = signal<KanbanQuery>(initialQuery());
   readonly viewSettings = signal<{ mode: KanbanView }>({ mode: 'status' });
   constructor(
-    readonly workspace: Signal<KanbanWorkspace>,
+    readonly workspace: Signal<KanbanBoard>,
     readonly departments: Signal<readonly Department[]>,
     readonly assignees: readonly TeamUser[],
   ) {}

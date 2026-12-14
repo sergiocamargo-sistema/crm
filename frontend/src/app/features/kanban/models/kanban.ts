@@ -27,13 +27,16 @@ export interface TaskCollaboration {
   readonly attachments: readonly RequestAttachment[];
 }
 
-export interface KanbanWorkspace {
+export interface KanbanBoard {
   readonly labels: readonly TaskLabel[];
-  readonly history: readonly TaskHistoryEvent[];
   readonly tasks: readonly KanbanTask[];
-  readonly requests: readonly TaskRequestChoice[];
   readonly customColumns: readonly CustomKanbanColumn[];
   readonly order: Readonly<Record<KanbanView, readonly string[]>>;
+}
+
+export interface KanbanWorkspace extends KanbanBoard {
+  readonly history: readonly TaskHistoryEvent[];
+  readonly requests: readonly TaskRequestChoice[];
 }
 
 export interface CustomKanbanColumn {
