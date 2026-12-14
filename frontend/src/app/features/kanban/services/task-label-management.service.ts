@@ -18,24 +18,37 @@ export class TaskLabelManagementService {
   readonly store = new TaskLabelManagementStore();
 
   constructor() {
+    let previousScope = '';
     effect((onCleanup) => {
-      this.connection.revision();
-      if (!this.session.profile() || !this.active()) return;
+      const revision = this.connection.revision();
+      const profile = this.session.profile();
+      if (!profile || !this.active()) {
+        previousScope = '';
+        return;
+      }
       const query = this.store.search().text;
-      this.refresh();
+      const refresh = this.refresh();
       let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        clearTimeout(timer);
       });
       untracked(() => this.store.startLoading());
-      void this.repository.loadTaskLabelManagement(query).then(
-        (result) => {
-          if (active && query === this.store.search().text) this.store.receiveResult(result, query);
-        },
-        () => {
-          if (active && query === this.store.search().text) this.store.fail(query);
-        },
-      );
+      const scope = JSON.stringify([profile?.actor.id, profile?.access, revision, refresh]);
+      const delay = scope === previousScope ? 250 : 0;
+      previousScope = scope;
+      timer = setTimeout(() => {
+        void this.repository.loadTaskLabelManagement(query).then(
+          (result) => {
+            if (active && query === this.store.search().text)
+              this.store.receiveResult(result, query);
+          },
+          () => {
+            if (active && query === this.store.search().text) this.store.fail(query);
+          },
+        );
+      }, delay);
     });
     effect((onCleanup) => {
       const revision = this.connection.revision();
@@ -99,7 +112,6 @@ export class TaskLabelManagementService {
     this.clearActionError();
     try {
       const label = await this.repository.saveTaskLabel(id, draft);
-      this.reload();
       return label;
     } catch (error: unknown) {
       this.store.actionError.set(
@@ -117,7 +129,6 @@ export class TaskLabelManagementService {
     this.clearActionError();
     try {
       await this.repository.deleteTaskLabel(id);
-      this.reload();
       return true;
     } catch (error: unknown) {
       this.store.actionError.set(

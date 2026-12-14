@@ -22,35 +22,48 @@ export class UserManagementService {
   readonly store = new UserManagementStore();
 
   constructor() {
+    let previousScope = '';
     effect((cleanup) => {
-      const allowed = this.session.profile()?.access?.canManageUsers === true;
+      const profile = this.session.profile();
+      const allowed = profile?.access?.canManageUsers === true;
       const query = this.store.search().text;
-      this.connection.revision();
-      this.refresh();
+      const revision = this.connection.revision();
+      const refresh = this.refresh();
       let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       cleanup(() => {
         active = false;
+        clearTimeout(timer);
       });
       if (!allowed) {
+        previousScope = '';
         untracked(() => this.store.clear());
         return;
       }
-      if (!this.active()) return;
+      if (!this.active()) {
+        previousScope = '';
+        return;
+      }
       untracked(() => this.store.startLoading());
-      void this.repository.loadUserManagement(query).then(
-        (result) => {
-          if (active) this.store.receive(result, query);
-        },
-        (error: unknown) => {
-          if (!active) return;
-          if (error instanceof ApiError && error.status === 403) this.store.clear();
-          else
-            this.store.fail(
-              query,
-              error instanceof Error ? error.message : 'Não foi possível carregar os usuários.',
-            );
-        },
-      );
+      const scope = JSON.stringify([profile?.actor.id, profile?.access, revision, refresh]);
+      const delay = scope === previousScope ? 250 : 0;
+      previousScope = scope;
+      timer = setTimeout(() => {
+        void this.repository.loadUserManagement(query).then(
+          (result) => {
+            if (active) this.store.receive(result, query);
+          },
+          (error: unknown) => {
+            if (!active) return;
+            if (error instanceof ApiError && error.status === 403) this.store.clear();
+            else
+              this.store.fail(
+                query,
+                error instanceof Error ? error.message : 'Não foi possível carregar os usuários.',
+              );
+          },
+        );
+      }, delay);
     });
   }
   activate(): void {
@@ -138,7 +151,6 @@ export class UserManagementService {
     const profileAtStart = this.session.profile();
     try {
       const saved = await action();
-      this.reload();
       const profile = this.session.profile();
       const ownAccess = users(saved).find(({ uid }) => uid === profile?.actor.id);
       if (profile && profile === profileAtStart && ownAccess) {

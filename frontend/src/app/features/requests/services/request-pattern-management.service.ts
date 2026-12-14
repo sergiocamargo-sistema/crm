@@ -15,25 +15,37 @@ export class RequestPatternManagementService {
   readonly store = new RequestPatternManagementStore();
 
   constructor() {
+    let previousScope = '';
     effect((onCleanup) => {
-      this.connection.revision();
-      if (!this.session.profile() || !this.active()) return;
+      const revision = this.connection.revision();
+      const profile = this.session.profile();
+      if (!profile || !this.active()) {
+        previousScope = '';
+        return;
+      }
       const query = this.store.search().text;
-      this.refresh();
+      const refresh = this.refresh();
       let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        clearTimeout(timer);
       });
       untracked(() => this.store.startLoading());
-      // As leituras síncronas do mock mantêm o catálogo atualizado durante a sessão.
-      void this.repository.loadRequestPatternManagement(query).then(
-        (result) => {
-          if (active && query === this.store.search().text) this.store.receiveResult(result, query);
-        },
-        () => {
-          if (active && query === this.store.search().text) this.store.fail(query);
-        },
-      );
+      const scope = JSON.stringify([profile?.actor.id, profile?.access, revision, refresh]);
+      const delay = scope === previousScope ? 250 : 0;
+      previousScope = scope;
+      timer = setTimeout(() => {
+        void this.repository.loadRequestPatternManagement(query).then(
+          (result) => {
+            if (active && query === this.store.search().text)
+              this.store.receiveResult(result, query);
+          },
+          () => {
+            if (active && query === this.store.search().text) this.store.fail(query);
+          },
+        );
+      }, delay);
     });
   }
 
@@ -60,7 +72,6 @@ export class RequestPatternManagementService {
     this.clearActionError();
     try {
       const pattern = await this.repository.saveRequestPattern(id, draft);
-      this.reload();
       return pattern;
     } catch (error: unknown) {
       this.store.actionError.set(
@@ -78,7 +89,6 @@ export class RequestPatternManagementService {
     this.clearActionError();
     try {
       await this.repository.deleteRequestPattern(id);
-      this.reload();
       return true;
     } catch (error: unknown) {
       this.store.actionError.set(

@@ -14,31 +14,43 @@ export class AutomationService {
   private readonly refresh = signal(0);
   readonly store = new AutomationStore();
   constructor() {
+    let previousScope = '';
     effect((onCleanup) => {
-      this.connection.revision();
-      if (!this.session.profile() || !this.active()) return;
+      const revision = this.connection.revision();
+      const profile = this.session.profile();
+      if (!profile || !this.active()) {
+        previousScope = '';
+        return;
+      }
       const query = this.store.search().text;
-      this.refresh();
+      const refresh = this.refresh();
       let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        clearTimeout(timer);
       });
       untracked(() => {
         this.store.loading.set(true);
         this.store.loadError.set('');
       });
-      void this.repository.loadAutomationWorkspace(query).then(
-        (result) => {
-          if (!active || query !== this.store.search().text) return;
-          this.store.response.set(result);
-          this.store.loading.set(false);
-        },
-        () => {
-          if (!active) return;
-          this.store.loading.set(false);
-          this.store.loadError.set('Não foi possível carregar as automações.');
-        },
-      );
+      const scope = JSON.stringify([profile?.actor.id, profile?.access, revision, refresh]);
+      const delay = scope === previousScope ? 250 : 0;
+      previousScope = scope;
+      timer = setTimeout(() => {
+        void this.repository.loadAutomationWorkspace(query).then(
+          (result) => {
+            if (!active || query !== this.store.search().text) return;
+            this.store.response.set(result);
+            this.store.loading.set(false);
+          },
+          () => {
+            if (!active) return;
+            this.store.loading.set(false);
+            this.store.loadError.set('Não foi possível carregar as automações.');
+          },
+        );
+      }, delay);
     });
   }
   activate(): void {
@@ -62,7 +74,6 @@ export class AutomationService {
     this.clearError();
     try {
       const result = await operation();
-      this.reload();
       return result;
     } catch (error: unknown) {
       this.store.actionError.set(
