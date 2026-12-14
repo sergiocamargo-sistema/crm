@@ -91,6 +91,8 @@
           <app-citizen-activity-shortcuts [citizen]="person" />
           <app-citizen-timeline
             [interactions]="timeline()"
+            [ready]="timelineRequested()"
+            (loadRequested)="timelineRequested.set(true)"
             [loading]="timelineState.loading()"
             [loadError]="timelineState.error()"
             [contextKey]="person.id"

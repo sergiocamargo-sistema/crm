@@ -17,12 +17,14 @@ export class CitizenSearchService {
 
   createStore(excludedIds?: Signal<ReadonlySet<string>>): CitizenSearchStore {
     const model = signal({ query: '' });
+    const active = signal(true);
     const response = new PagedReadStore<CitizenSearchResult>(
       (page) =>
         this.repository.searchPage(model().query, page, [...(excludedIds?.() ?? [])].sort()),
       {
         key: () => [model().query, [...(excludedIds?.() ?? [])].sort()],
         enabled: () =>
+          active() &&
           model().query.trim().length >= 2 &&
           this.access.has('records.read') &&
           (this.access.has('citizens.access') ||
@@ -40,6 +42,7 @@ export class CitizenSearchService {
       }),
       model,
       response,
+      active,
     );
     return store;
   }

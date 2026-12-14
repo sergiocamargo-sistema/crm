@@ -86,6 +86,11 @@ export class CitizenSearchComponent {
   private closing = false;
 
   constructor() {
+    effect(() => this.store().active.set(this.opened()));
+    this.destroyRef.onDestroy(() => {
+      this.store().active.set(false);
+      this.pickerStore.active.set(false);
+    });
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof NavigationStart) this.closeSearch();
     });

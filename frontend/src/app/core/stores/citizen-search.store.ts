@@ -15,6 +15,7 @@ export class CitizenSearchStore {
     readonly matches: Signal<readonly CitizenSearchResult[]>,
     readonly model = signal({ query: '' }),
     private readonly pages?: PagedReadStore<CitizenSearchResult>,
+    readonly active = signal(true),
   ) {}
   loadMore(): void {
     this.pages?.loadMore();

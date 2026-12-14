@@ -34,8 +34,8 @@ export class CitizenDetailService {
   observeCitizen(id: Signal<string>) {
     return new RemoteReadStore(() => this.loadDetail(id()), null, id);
   }
-  observeTimeline(id: Signal<string>) {
-    return new RemoteReadStore(() => this.loadTimeline(id()), [], id);
+  observeTimeline(id: Signal<string>, enabled?: Signal<boolean>) {
+    return new RemoteReadStore(() => this.loadTimeline(id()), [], id, enabled);
   }
   observeContactDepartments(enabled: Signal<boolean>, retry: Signal<number>) {
     return new RemoteReadStore(

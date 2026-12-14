@@ -28,6 +28,7 @@ import { adjacentDay, reportDay, reportDayWindow } from '../../models/work-hours
     BrazilianDateFieldComponent,
     WorkTimelineComponent,
   ],
+  providers: [WorkHours],
   selector: 'app-work-hours',
   styleUrl: './work-hours.component.scss',
   templateUrl: './work-hours.component.html',

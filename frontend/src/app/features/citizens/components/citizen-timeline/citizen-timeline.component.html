@@ -6,17 +6,17 @@
         class="text-button timeline-toggle"
         [attr.aria-expanded]="expanded()"
         aria-controls="timeline-content"
-        (click)="expanded.set(!expanded())"
+        (click)="setExpanded(!expanded())"
       >
         <app-icon name="chevron" [class.timeline-chevron--open]="expanded()" />
         {{ title() }}
-        @if (!loading() && !loadError()) {
+        @if (ready() && !loading() && !loadError()) {
           <span class="timeline-count">{{ interactions().length }}</span>
         }
       </button>
     </h2>
     <div class="icon-toolbar" role="group" aria-label="Ações da linha do tempo">
-      <details class="filters">
+      <details class="filters" (toggle)="onFiltersToggle($event)">
         <summary
           class="icon-button filter-trigger"
           aria-controls="timeline-filters"
@@ -109,7 +109,7 @@
     <p class="form-error" role="alert">{{ error }}</p>
   }
   <div id="timeline-content" role="region" aria-labelledby="timeline-title" [hidden]="!expanded()">
-    @if (expanded() && !loading() && !loadError()) {
+    @if (expanded() && ready() && !loading() && !loadError()) {
       @for (group of groups(); track group.key) {
         <section class="timeline-month" [attr.aria-label]="group.label">
           <ol class="timeline-list">

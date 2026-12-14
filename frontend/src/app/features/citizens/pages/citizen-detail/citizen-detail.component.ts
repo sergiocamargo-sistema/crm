@@ -91,7 +91,8 @@ export class CitizenDetailComponent {
       (address) => Object.values(address).some(Boolean),
     );
   });
-  protected readonly timelineState = this.service.observeTimeline(this.id);
+  protected readonly timelineRequested = linkedSignal({ source: this.id, computation: () => false });
+  protected readonly timelineState = this.service.observeTimeline(this.id, this.timelineRequested);
   protected readonly timeline = this.timelineState.state;
   protected readonly primaryWhatsapp = computed(
     () => this.citizen()?.phones.find((phone) => phone.whatsappUrl)?.whatsappUrl ?? '',

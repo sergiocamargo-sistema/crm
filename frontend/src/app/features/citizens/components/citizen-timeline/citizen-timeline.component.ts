@@ -71,6 +71,8 @@ export class CitizenTimelineComponent {
   readonly interactions = input.required<readonly TimelineEntry[]>();
   readonly contextKey = input('timeline');
   readonly loading = input(false);
+  readonly ready = input(true);
+  readonly loadRequested = output<void>();
   readonly loadError = input('');
   readonly allowReplies = input(false);
   readonly showCardFooter = input(true);
@@ -148,7 +150,12 @@ export class CitizenTimelineComponent {
     this.filterForm().reset(emptyFilters());
   }
 
+  protected onFiltersToggle(event: Event): void {
+    if ((event.target as HTMLDetailsElement).open) this.loadRequested.emit();
+  }
+
   setExpanded(expanded: boolean): void {
+    if (expanded) this.loadRequested.emit();
     this.expanded.set(expanded);
   }
 }

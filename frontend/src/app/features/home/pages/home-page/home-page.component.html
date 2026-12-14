@@ -1,7 +1,7 @@
 <div class="home-page">
   <div class="welcome">
     <p class="greeting">Olá, {{ firstName }}<span>.</span></p>
-    <h1>{{ homeMessage() }}</h1>
+    <h1 class="sr-only">Início</h1>
   </div>
   <nav class="module-grid" aria-label="Módulos do gabinete">
     @for (module of modules(); track module.id) {

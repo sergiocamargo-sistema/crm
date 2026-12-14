@@ -2,9 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ModuleAccessService } from '../../../../core/services/module-access.service';
 import { NgOptimizedImage } from '@angular/common';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
-import { HomeMessageStore } from '../../stores/home-message.store';
 import { TeamCollaborationService } from '../../../../core/services/team-collaboration.service';
-import { HomeMessageService } from '../../services/home-message';
 import { RouterLink } from '@angular/router';
 
 interface HomeModule {
@@ -22,9 +20,7 @@ interface HomeModule {
 })
 export class HomePageComponent {
   private readonly destroyRef = inject(DestroyRef);
-  private readonly messages = inject(HomeMessageService);
   private readonly access = inject(ModuleAccessService);
-  protected readonly homeMessage = inject(HomeMessageStore).message;
   protected readonly firstName = inject(TeamCollaborationService).actor.name.split(' ')[0];
   protected readonly selectedModule = signal('');
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -55,7 +51,6 @@ export class HomePageComponent {
   );
 
   constructor() {
-    this.messages.load();
     this.destroyRef.onDestroy(() => clearTimeout(this.noticeTimer));
   }
   protected selectModule(label: string): void {
