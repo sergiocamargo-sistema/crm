@@ -4,7 +4,7 @@ import { computed, inject, Service, type Signal } from '@angular/core';
 import { RemoteReadStore } from '../../../core/stores/read-store';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../citizens/repositories/citizen-detail-repository';
 import { departmentOptions } from '../models/department-options';
-import type { RequestEditorDraft, RequestWorkspace } from '../models/request-detail';
+import type { RequestEditorDraft, RequestEditingData } from '../models/request-detail';
 
 @Service()
 export class RequestEditorService {
@@ -24,14 +24,14 @@ export class RequestEditorService {
     return new RemoteReadStore(
       () => {
         const requestId = id();
-        return requestId ? this.repository.loadRequestWorkspace(requestId) : null;
+        return requestId ? this.repository.loadRequestForEdit(requestId) : null;
       },
       null,
       id,
     );
   }
 
-  observeCitizen(id: Signal<string>, workspace: Signal<RequestWorkspace | null>) {
+  observeCitizen(id: Signal<string>, workspace: Signal<RequestEditingData | null>) {
     return new RemoteReadStore(
       () => {
         const citizenId = id();

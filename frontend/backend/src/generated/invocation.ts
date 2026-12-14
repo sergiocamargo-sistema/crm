@@ -11,7 +11,7 @@ import type { KanbanBoard, KanbanWorkspace, TaskRequestChoice, TaskDraft, TaskCo
 import type { TextReference, CrmNotification, TaskMentionNotification, TeamUser } from '../../../src/app/core/models/collaboration';
 import type { ActivityKind, ActivityRecord } from '../../../src/app/features/activities/models/activity-detail';
 import type { TimelineEntry } from '../../../src/app/features/activities/models/timeline-entry';
-import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, RequestWorkspace, RequestEditorDraft, RequestAutomationPlan, NewRequestComment, NewRequestTask, RequestAttachment } from '../../../src/app/features/requests/models/request-detail';
+import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, RequestWorkspace, RequestEditingData, RequestEditorDraft, RequestAutomationPlan, NewRequestComment, NewRequestTask, RequestAttachment } from '../../../src/app/features/requests/models/request-detail';
 import type { RequestListQuery, RequestListResult, RequestListPage } from '../../../src/app/features/requests/models/request-list';
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
@@ -55,6 +55,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'saveRequest'; readonly requestId: string; readonly args: [id: string | null, draft: RequestEditorDraft] }
   | { readonly operation: 'createRequest'; readonly requestId: string; readonly args: [citizenId: string | null, request: NewCitizenRequest] }
   | { readonly operation: 'loadRequestWorkspace'; readonly requestId: string; readonly args: [id: string] }
+  | { readonly operation: 'loadRequestForEdit'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'listRequestAutomationPlans'; readonly requestId: string; readonly args: [patternId: string | null, requestId?: string] }
   | { readonly operation: 'startRequestAutomation'; readonly requestId: string; readonly args: [requestId: string, ruleId: string] }
   | { readonly operation: 'loadCitizenTimeline'; readonly requestId: string; readonly args: [citizenId: string] }

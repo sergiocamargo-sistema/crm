@@ -39,7 +39,7 @@ import { CitizenBriefComponent } from '../../components/citizen-brief/citizen-br
 import {
   REQUEST_PRIORITIES,
   type RequestEditorDraft,
-  type RequestWorkspace,
+  type RequestEditingData,
 } from '../../models/request-detail';
 import { RequestEditorService } from '../../services/request-editor.service';
 import { RequestDetailService } from '../../services/request-detail.service';
@@ -59,7 +59,7 @@ function localDateTime(value: string): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function editorForm(workspace: RequestWorkspace | null, citizenId = ''): EditorForm {
+function editorForm(workspace: RequestEditingData | null, citizenId = ''): EditorForm {
   return {
     citizenId: workspace ? (workspace.citizen?.id ?? '') : citizenId,
     title: workspace?.request.title ?? '',

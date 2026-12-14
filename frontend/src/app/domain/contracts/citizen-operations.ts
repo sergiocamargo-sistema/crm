@@ -43,6 +43,7 @@ import type {
   RequestPattern,
   RequestPatternDraft,
   RequestWorkspace,
+  RequestEditingData,
   RequestEditorDraft,
   RequestAutomationPlan,
   NewRequestComment,
@@ -88,6 +89,7 @@ export interface CitizenDetailOperations {
   saveRequest(id: string | null, draft: RequestEditorDraft): string;
   createRequest(citizenId: string | null, request: NewCitizenRequest): string;
   loadRequestWorkspace(id: string): RequestWorkspace | null;
+  loadRequestForEdit(id: string): RequestEditingData | null;
   listRequestAutomationPlans(
     patternId: string | null,
     requestId?: string,

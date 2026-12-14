@@ -52,6 +52,7 @@ import type {
   RequestPatternDraft,
   RequestExtras,
   RequestWorkspace,
+  RequestEditingData,
   RequestEditorDraft,
   NewRequestComment,
   NewRequestTask,
@@ -1074,6 +1075,39 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       }
     }
     return null;
+  }
+
+  loadRequestForEdit(id: string): RequestEditingData | null {
+    const entry = this.requests().find(({ record }) => record.id === id);
+    if (!entry) return null;
+    const record = entry.record;
+    const person = this.citizens().find((item) => item.id === entry.citizenId);
+    const extras = this.requestExtras()[id];
+    return {
+      citizen: person
+        ? {
+            id: person.id,
+            name: person.name,
+            address: person.address,
+            neighborhood: person.neighborhood,
+            cra: person.cra,
+            photos: person.photos.slice(0, 1),
+            observations: this.profileEdits()[person.id]?.observations ?? person.observations,
+          }
+        : null,
+      request: {
+        id: record.id,
+        protocol: record.protocol,
+        title: record.title,
+        description: record.description,
+        dueAt: record.dueAt,
+        priority: record.priority,
+        status: record.status,
+        address: record.address,
+        labelIds: record.labelIds,
+      },
+      extras: { departmentId: extras?.departmentId ?? '', patternId: extras?.patternId ?? null },
+    };
   }
 
   loadRequestWorkspace(id: string): RequestWorkspace | null {

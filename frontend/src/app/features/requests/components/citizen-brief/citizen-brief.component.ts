@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { CitizenDetail } from '../../../citizens/models/citizen-detail';
+import type { RequestCitizenBrief } from '../../models/request-detail';
 
 @Component({
   imports: [NgOptimizedImage, RouterLink],
@@ -10,7 +10,7 @@ import type { CitizenDetail } from '../../../citizens/models/citizen-detail';
   templateUrl: './citizen-brief.component.html',
 })
 export class CitizenBriefComponent {
-  readonly citizen = input.required<CitizenDetail>();
+  readonly citizen = input.required<RequestCitizenBrief>();
   protected readonly address = computed(() => {
     const person = this.citizen();
     return [

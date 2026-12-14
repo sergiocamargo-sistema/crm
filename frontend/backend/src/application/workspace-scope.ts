@@ -615,6 +615,38 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return loadCitizenList;
     case 'loadRequestList':
       return (records) => loadRequestList(records, args[0].text);
+    case 'loadRequestForEdit':
+      return async (records) => {
+        const [entries] = await Promise.all([
+          records.many<RequestEntry>(
+            requests,
+            [args[0]],
+            [
+              'citizenId',
+              'record.id',
+            'record.protocol',
+              'record.title',
+              'record.description',
+              'record.dueAt',
+              'record.priority',
+              'record.status',
+              'record.address',
+              'record.labelIds',
+            ],
+          ),
+          records.many(requestExtras, [args[0]], ['departmentId', 'patternId']),
+        ]);
+        const citizenId = entries[0]?.citizenId;
+        if (citizenId)
+          await Promise.all([
+            records.many(
+              citizens,
+              [citizenId],
+              ['id', 'name', 'address', 'neighborhood', 'cra', 'photos', 'observations'],
+            ),
+            records.many(profileEdits, [citizenId], ['observations']),
+          ]);
+      };
     case 'loadRequestWorkspace':
       return (records) => loadRequestWorkspace(records, args[0]);
     case 'prepareLabelRecipients':

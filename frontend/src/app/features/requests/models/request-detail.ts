@@ -118,3 +118,17 @@ export interface NewRequestTask {
   readonly priority?: TaskPriority;
   readonly customColumnId?: string | null;
 }
+
+export type RequestCitizenBrief = Pick<
+  CitizenDetail,
+  'id' | 'name' | 'address' | 'neighborhood' | 'cra' | 'photos' | 'observations'
+>;
+
+export interface RequestEditingData {
+  readonly citizen: RequestCitizenBrief | null;
+  readonly request: Pick<
+    CitizenRequest,
+    'id' | 'protocol' | 'title' | 'description' | 'dueAt' | 'priority' | 'status' | 'address' | 'labelIds'
+  >;
+  readonly extras: Pick<RequestExtras, 'departmentId' | 'patternId'>;
+}
