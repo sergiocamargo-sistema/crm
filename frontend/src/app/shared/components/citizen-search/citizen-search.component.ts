@@ -41,7 +41,8 @@ import { CitizenActionsComponent } from '../../../features/citizens/components/c
   host: {
     '(window:keydown)': 'onGlobalKeydown($event)',
     '(document:click)': 'onDocumentClick($event)',
-    '(focusout)': 'onFocusOut($event)',
+    '(document:focusin)': 'onDocumentFocusIn($event)',
+    '(window:blur)': 'closeSearch()',
   },
 })
 export class CitizenSearchComponent {
@@ -156,7 +157,7 @@ export class CitizenSearchComponent {
     this.searchInput().nativeElement.focus();
   }
 
-  protected selectCitizen(): void {
+  protected closeSearch(): void {
     this.closeResultActions();
     this.opened.set(false);
     if (this.mobile()) this.closeMobileSearch(false);
@@ -168,7 +169,7 @@ export class CitizenSearchComponent {
 
   protected chooseCitizen(citizen: CitizenSummary): void {
     if (this.isHeader()) {
-      this.selectCitizen();
+      this.closeSearch();
       void this.router.navigate(['/municipes', citizen.id]);
     } else {
       this.citizenSelected.emit(citizen);
@@ -231,16 +232,15 @@ export class CitizenSearchComponent {
 
   protected onDocumentClick(event: MouseEvent): void {
     if (event.target instanceof Node && !this.element.nativeElement.contains(event.target))
-      this.opened.set(false);
+      this.closeSearch();
   }
 
-  protected onFocusOut(event: FocusEvent): void {
-    if (
-      !(event.relatedTarget instanceof Node) ||
-      !this.element.nativeElement.contains(event.relatedTarget)
-    ) {
-      this.opened.set(false);
-      if (this.mobile() && this.mobileExpanded()) this.closeMobileSearch(false);
+  protected onDocumentFocusIn(event: FocusEvent): void {
+    // No Safari, perder o foco ao tocar em um link pode ter relatedTarget nulo
+    // antes do click. Fechar apenas quando outro elemento recebe foco fora da
+    // busca mantém o resultado disponível até a navegação ou seleção acontecer.
+    if (event.target instanceof Node && !this.element.nativeElement.contains(event.target)) {
+      this.closeSearch();
     }
   }
 }

@@ -97,7 +97,7 @@
                 #resultButton
                 class="citizen-result"
                 [routerLink]="['/municipes', citizen.id]"
-                (click)="selectCitizen()"
+                (click)="closeSearch()"
                 (keydown)="onResultKeydown($event, index)"
               >
                 <ng-container [ngTemplateOutlet]="person" />
@@ -119,7 +119,7 @@
               class="result-actions"
               [citizen]="citizen"
               [idPrefix]="inputId() + '-actions'"
-              (navigationRequested)="selectCitizen()"
+              (navigationRequested)="closeSearch()"
             />
           </li>
         }
@@ -149,7 +149,7 @@
           routerLink="/municipes/novo"
           aria-label="Adicionar munícipe"
           title="Adicionar munícipe"
-          (click)="selectCitizen()"
+          (click)="closeSearch()"
           ><app-icon name="plus"
         /></a>
       }
