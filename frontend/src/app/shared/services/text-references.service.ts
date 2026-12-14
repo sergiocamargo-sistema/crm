@@ -1,18 +1,31 @@
-import { computed, DOCUMENT, inject, Service } from '@angular/core';
+import { computed, DOCUMENT, inject, Service, type Signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../features/citizens/repositories/citizen-detail-repository';
 import { TeamCollaborationService } from '../../core/services/team-collaboration.service';
 import { RemoteReadStore } from '../../core/stores/read-store';
-import type { RichTextPart } from '../../core/models/collaboration';
+import type { RichTextPart, TextReference } from '../../core/models/collaboration';
 
 @Service()
 export class TextReferencesService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly document = inject(DOCUMENT);
   private readonly team = inject(TeamCollaborationService);
-  private readonly records = new RemoteReadStore(() => this.repository.listTextReferences(), [])
-    .state;
+  /** Criar no contexto do consumidor vincula a consulta à vida daquele componente. */
+  observeParts(text: Signal<string>): Signal<readonly RichTextPart[]> {
+    const needsReferences = computed(() =>
+      this.parts(text()).some(
+        (part) => part.kind === 'link' && part.internal && this.isRecordLink(part.href),
+      ),
+    );
+    const records = new RemoteReadStore<readonly TextReference[]>(
+      () => this.repository.listTextReferences(),
+      [],
+      undefined,
+      needsReferences,
+    );
+    return computed(() => this.parts(text(), records.state()));
+  }
 
-  parts(text: string): readonly RichTextPart[] {
+  parts(text: string, records: readonly TextReference[] = []): readonly RichTextPart[] {
     const pattern =
       /https?:\/\/[^\s<>"']+|\/(?:municipes|solicitacoes|interacoes|conversas|agendamentos)\/[^\s<>"']+|\/kanban\?[^\s<>"']+|(?<![\p{L}\p{N}._@/])@([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)/giu;
     const parts: RichTextPart[] = [];
@@ -30,7 +43,7 @@ export class TextReferencesService {
         );
       } else {
         const link = token.replace(/[),.;!?]+$/u, '');
-        parts.push(this.linkPart(link));
+        parts.push(this.linkPart(link, records));
         if (link.length < token.length)
           parts.push({ kind: 'text', text: token.slice(link.length) });
       }
@@ -39,7 +52,17 @@ export class TextReferencesService {
     if (offset < text.length) parts.push({ kind: 'text', text: text.slice(offset) });
     return parts;
   }
-  private linkPart(text: string): RichTextPart {
+  private isRecordLink(href: string): boolean {
+    const url = new URL(href, this.document.location.origin);
+    return (
+      /^\/(?:municipes|solicitacoes|interacoes|conversas|agendamentos)\/[^/]+$/u.test(
+        url.pathname,
+      ) ||
+      (url.pathname === '/kanban' && !!url.searchParams.get('tarefa')?.trim())
+    );
+  }
+
+  private linkPart(text: string, records: readonly TextReference[]): RichTextPart {
     try {
       const origin = this.document.location.origin;
       const url = new URL(text, origin);
@@ -49,7 +72,7 @@ export class TextReferencesService {
       const pathname = url.pathname.startsWith(basePath)
         ? `/${url.pathname.slice(basePath.length)}`
         : url.pathname;
-      const record = this.records().find((item) => {
+      const record = records.find((item) => {
         const target = new URL(item.href, origin);
         return (
           pathname === target.pathname &&

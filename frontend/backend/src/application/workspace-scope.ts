@@ -133,6 +133,25 @@ async function loadCitizenDetail(records: WorkspaceRecords, id: string) {
   return ownedRequests;
 }
 
+/** A ficha usa a metadata das solicitações somente para resolver o departamento. */
+async function loadCitizenDetailRead(records: WorkspaceRecords, id: string): Promise<void> {
+  const [person, ownedRequests] = await Promise.all([
+    loadCitizenProfile(records, id),
+    records.group<RequestEntry>(requests, [equals('value.citizenId', id)]),
+    records.group(`${contacts}.${id}`),
+    records.group(departments),
+  ]);
+  if (!person) return;
+  await Promise.all([
+    records.many(
+      requestExtras,
+      ownedRequests.map(({ record }) => record.id),
+      ['departmentId'],
+    ),
+    person.referrerId ? records.many(citizens, [person.referrerId], ['id', 'name']) : null,
+  ]);
+}
+
 async function loadRequestActivity(records: WorkspaceRecords, id: string): Promise<boolean> {
   const entry = await records.one<RequestEntry>(requests, id);
   if (!entry) return false;
@@ -159,41 +178,76 @@ async function loadRequestWorkspace(records: WorkspaceRecords, id: string): Prom
   );
 }
 
+const timelineRequestFields = [
+  'citizenId',
+  'record.id',
+  'record.title',
+  'record.protocol',
+  'record.department',
+  'record.description',
+  'record.createdBy',
+  'record.createdAt',
+  'record.direction',
+  'record.history',
+];
+const timelineParts = {
+  attachments: ['id', 'name', 'kind', 'author', 'createdAt', 'taskId'],
+  tasks: ['id', 'title', 'description', 'createdBy', 'createdAt'],
+  comments: ['id', 'text', 'author', 'createdAt', 'taskId', 'parentId'],
+  changes: ['id', 'title', 'description', 'author', 'occurredAt', 'type', 'taskId'],
+} as const;
+
+/** Recorte exclusivo da timeline: não reconstrói fichas/workspaces vinculados para ciência. */
 async function loadCitizenTimeline(records: WorkspaceRecords, id: string): Promise<void> {
-  const [ownedRequests, links] = await Promise.all([
-    loadCitizenDetail(records, id),
+  const [people, ownedRecords, links] = await Promise.all([
+    // Só existência e contatos inline legados são usados pelo domínio nessa consulta.
+    records.many<CitizenDetail>(citizens, [id], ['id', 'interactions']),
+    records.find([equals('group', requests), equals('value.citizenId', id)], {
+      select: [...stateFields, ...timelineRequestFields.map((field) => `value.${field}`)],
+    }),
     findChildren(records, requestExtras, equals('value.citizenId', id)),
+    records.group(`${contacts}.${id}`),
+    records.group(departments),
   ]);
-  await Promise.all([
-    forEach(
-      ownedRequests.map(({ record }) => record.id),
-      (requestId) =>
-        loadRequestParts(
-          records,
-          requestId,
-          'attachments',
-          'awareness',
-          'changes',
-          'comments',
-          'tasks',
-        ),
-    ),
-    forEach(
+  if (!people.length) return;
+  const ownedIds = ownedRecords.filter((record) => !record.empty).map((record) => record.key);
+  const owned = new Set(ownedIds);
+  const linkedIds = [
+    ...new Set(
       links.flatMap(({ group }) => {
         const [, , requestId, part] = group.split('.');
-        return part === 'awareness' ? [requestId] : [];
+        return part === 'awareness' && !owned.has(requestId) ? [requestId] : [];
       }),
-      (requestId) => loadRequestWorkspace(records, requestId),
     ),
+  ];
+  await Promise.all([
+    records.many(requestExtras, ownedIds, [
+      'departmentId',
+      'awareness',
+      ...Object.keys(timelineParts),
+    ]),
+    // Para ciência, o evento usa apenas o título, protocolo, departamento e vínculo.
+    records.many(requests, linkedIds, [
+      'record.id',
+      'record.title',
+      'record.protocol',
+      'record.department',
+    ]),
+    records.many(requestExtras, linkedIds, ['departmentId', 'awareness']),
   ]);
-
-  // A timeline inspeciona o vínculo para ciência de toda metadata já carregada.
-  await forEach(
-    [...records.records.values()].flatMap(({ group, key }) =>
-      group === requestExtras ? [key] : [],
-    ),
-    (requestId) => loadRequestAwareness(records, requestId),
-  );
+  await forEach(ownedIds, async (requestId) => {
+    const extras = await records.one<Partial<RequestExtras>>(requestExtras, requestId);
+    if (!extras) return;
+    await Promise.all(
+      (Object.keys(timelineParts) as (keyof typeof timelineParts)[]).map((part) =>
+        extras[part] === undefined
+          ? records.find([equals('group', requestGroup(requestId, part))], {
+              select: [...stateFields, ...timelineParts[part].map((field) => `value.${field}`)],
+            })
+          : null,
+      ),
+    );
+  });
 }
 
 async function loadContactRequest(
@@ -552,9 +606,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'loadCitizenForEdit':
       return (records) => loadCitizenForEdit(records, args[0]);
     case 'loadDetail':
-      return async (records) => {
-        await loadCitizenDetail(records, args[0]);
-      };
+      return (records) => loadCitizenDetailRead(records, args[0]);
     case 'loadActivityDetail':
       return (records) => loadActivity(records, ...args);
     case 'loadCitizenTimeline':

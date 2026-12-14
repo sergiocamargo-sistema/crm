@@ -37,6 +37,19 @@ export class CitizenDetailService {
   observeTimeline(id: Signal<string>) {
     return new RemoteReadStore(() => this.loadTimeline(id()), [], id);
   }
+  observeContactDepartments(enabled: Signal<boolean>, retry: Signal<number>) {
+    return new RemoteReadStore(
+      async () => {
+        retry();
+        return [...(await this.repository.listDepartments())].sort((a, b) =>
+          a.name.localeCompare(b.name, 'pt-BR'),
+        );
+      },
+      [],
+      undefined,
+      enabled,
+    );
+  }
 
   async loadDetail(citizenId: string): Promise<CitizenDetail | null> {
     return await this.repository.loadDetail(citizenId);

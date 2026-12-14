@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { TextReferencesService } from '../../services/text-references.service';
 import type { RichTextPart } from '../../../core/models/collaboration';
@@ -14,7 +14,7 @@ export class RichTextComponent {
   private readonly references = inject(TextReferencesService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  protected readonly parts = computed(() => this.references.parts(this.text()));
+  protected readonly parts = this.references.observeParts(this.text);
   protected linkHref(part: RichTextPart): string {
     if (part.kind !== 'link') return '';
     return part.internal ? this.location.prepareExternalUrl(part.href) : part.href;

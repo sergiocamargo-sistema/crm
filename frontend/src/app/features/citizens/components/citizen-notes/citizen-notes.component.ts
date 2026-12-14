@@ -40,6 +40,7 @@ export class CitizenNotesComponent {
   private trigger: HTMLElement | null = null;
   private readonly model = signal({ text: '' });
   protected readonly attempted = signal(false);
+  protected readonly editorActive = signal(false);
   protected readonly failure = signal('');
   protected readonly status = signal('');
   protected readonly observationForm = form(this.model, (schema) => {
@@ -56,6 +57,7 @@ export class CitizenNotesComponent {
           this.trigger = null;
           this.status.set('');
           if (this.dialog().nativeElement.open) this.dialog().nativeElement.close();
+          else this.editorActive.set(false);
         },
         { injector: this.injector },
       );
@@ -69,10 +71,15 @@ export class CitizenNotesComponent {
     this.attempted.set(false);
     this.failure.set('');
     this.status.set('');
-    this.dialog().nativeElement.showModal();
-    afterNextRender(() => this.dialog().nativeElement.querySelector('textarea')?.focus(), {
-      injector: this.injector,
-    });
+    this.editorActive.set(true);
+    afterNextRender(
+      () => {
+        if (!this.editorActive()) return;
+        this.dialog().nativeElement.showModal();
+        this.mentionEditor()?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected save(event: SubmitEvent): void {
@@ -95,6 +102,7 @@ export class CitizenNotesComponent {
 
   protected onClose(): void {
     this.mentionEditor()?.stop();
+    this.editorActive.set(false);
     const trigger = this.trigger;
     this.trigger = null;
     if (trigger)

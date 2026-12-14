@@ -1123,20 +1123,21 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         requestTimeline(request, this.requestExtras()[request.id], citizen.interactions),
       ),
       ...Object.entries(this.requestExtras()).flatMap(([requestId, extras]): TimelineEntry[] => {
-        const link = extras.awareness.find((item) => item.citizenId === citizenId);
+        const link = (extras.awareness ?? []).find((item) => item.citizenId === citizenId);
         if (!link) return [];
-        const detail = this.loadRequestWorkspace(requestId);
-        if (!detail) return [];
+        const entry = this.requests().find(({ record }) => record.id === requestId);
+        if (!entry) return [];
+        const request = this.requestWithDepartment(entry.record);
         return [
           {
             id: link.id,
             type: 'request-update',
-            title: `Vinculado para ciência: ${detail.request.title}`,
+            title: `Vinculado para ciência: ${request.title}`,
             description: 'Munícipe vinculado para receber ciência desta propositura.',
-            department: detail.request.department,
+            department: request.department,
             author: link.author,
             occurredAt: link.createdAt,
-            protocol: detail.request.protocol,
+            protocol: request.protocol,
             requestId,
             route: ['/solicitacoes', requestId],
             fragment: 'request-awareness',

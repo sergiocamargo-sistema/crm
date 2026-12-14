@@ -44,6 +44,7 @@ export class MentionEditorComponent implements FormValueControl<string> {
   readonly touch = output<void>();
   private readonly team = inject(TeamCollaborationService);
   private readonly references = inject(TextReferencesService);
+  private readonly parts = this.references.observeParts(this.value);
   private readonly textarea = viewChild.required<ElementRef<HTMLTextAreaElement>>('textarea');
   private readonly dictation = viewChild(SpeechToTextDirective);
   private readonly mention = signal<{ query: string; start: number; end: number } | null>(null);
@@ -59,9 +60,7 @@ export class MentionEditorComponent implements FormValueControl<string> {
       : [];
   });
   protected readonly previewLinks = computed(() =>
-    this.references
-      .parts(this.value())
-      .flatMap((part) => (part.kind === 'link' && part.internal ? [part] : [])),
+    this.parts().flatMap((part) => (part.kind === 'link' && part.internal ? [part] : [])),
   );
   focus(options?: FocusOptions): void {
     this.textarea().nativeElement.focus(options);

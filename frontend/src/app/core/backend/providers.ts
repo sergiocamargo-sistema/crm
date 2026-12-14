@@ -22,9 +22,13 @@ import { CachedCitizenSearch } from './citizen-search-cache';
 import { USER_MANAGEMENT_REPOSITORY } from '../../features/settings/repositories/user-management.repository';
 import { BACKUP_REPOSITORY } from '../../features/backups/repositories/backup.repository';
 
-// Leituras reutilizáveis do quadro e dos seus diálogos. O cache existente é
+// Leituras reutilizáveis das fichas, do quadro e dos seus diálogos. O cache é
 // limitado, só em memória, e invalida por sessão, permissões e revisão.
-const kanbanCachedReads: ReadonlySet<BackendOperation> = new Set([
+const cachedReads: ReadonlySet<BackendOperation> = new Set([
+  'loadDetail',
+  'loadCitizenTimeline',
+  'loadCitizenCategories',
+  'listTextReferences',
   'loadKanbanBoard',
   'loadKanbanWorkspace',
   'listTaskRequestChoices',
@@ -44,7 +48,7 @@ function apiRepository(): AsyncRepository<BackendApi> {
       typeof key === 'string' && key !== 'then'
         ? (...args: readonly unknown[]) => {
             const operation = key as BackendOperation;
-            return kanbanCachedReads.has(operation)
+            return cachedReads.has(operation)
               ? cache.read([operation, args], () => call(operation, ...args))
               : call(operation, ...args);
           }

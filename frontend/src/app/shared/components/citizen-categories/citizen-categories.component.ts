@@ -78,6 +78,7 @@ export class CitizenCategoriesComponent {
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       this.operation++;
+      this.service.deactivate();
     });
     effect(() => {
       this.citizenId();
@@ -105,6 +106,7 @@ export class CitizenCategoriesComponent {
     this.status.set('');
     this.suggestionsOpen.set(true);
     this.mode.set(mode);
+    if (mode === 'add') this.service.activate();
     this.dialog().nativeElement.showModal();
     afterNextRender(
       () =>
@@ -200,6 +202,7 @@ export class CitizenCategoriesComponent {
     if (this.busy()) event.preventDefault();
   }
   protected onClose(): void {
+    this.service.deactivate();
     this.mode.set(null);
     const trigger = this.trigger;
     this.trigger = null;

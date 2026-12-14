@@ -30,37 +30,39 @@
       <app-icon name="close" />
     </button>
   </div>
-  <form (submit)="save($event)" novalidate>
-    <div class="dialog__body layout-stack">
-      <app-mention-editor
-        [controlId]="observationInputId()"
-        label="Observação"
-        [rows]="6"
-        speechInsertion="append"
-        [formField]="observationForm.text"
-        [describedBy]="
-          attempted() && observationForm.text().invalid() ? observationInputId() + '-error' : ''
-        "
-      />
-      @if (attempted() && observationForm.text().invalid()) {
-        <p class="form-error" role="alert" [id]="observationInputId() + '-error'">
-          A observação deve ter até 5.000 caracteres.
-        </p>
-      }
-      @if (failure()) {
-        <p class="form-error" role="alert">{{ failure() }}</p>
-      }
-    </div>
-    <div class="dialog__footer">
-      <button type="button" class="button" (click)="editor.close()">Cancelar</button
-      ><button
-        type="submit"
-        class="button button--primary"
-        [disabled]="observationForm().submitting()"
-      >
-        Salvar observação
-      </button>
-    </div>
-  </form>
+  @if (editorActive()) {
+    <form (submit)="save($event)" novalidate>
+      <div class="dialog__body layout-stack">
+        <app-mention-editor
+          [controlId]="observationInputId()"
+          label="Observação"
+          [rows]="6"
+          speechInsertion="append"
+          [formField]="observationForm.text"
+          [describedBy]="
+            attempted() && observationForm.text().invalid() ? observationInputId() + '-error' : ''
+          "
+        />
+        @if (attempted() && observationForm.text().invalid()) {
+          <p class="form-error" role="alert" [id]="observationInputId() + '-error'">
+            A observação deve ter até 5.000 caracteres.
+          </p>
+        }
+        @if (failure()) {
+          <p class="form-error" role="alert">{{ failure() }}</p>
+        }
+      </div>
+      <div class="dialog__footer">
+        <button type="button" class="button" (click)="editor.close()">Cancelar</button
+        ><button
+          type="submit"
+          class="button button--primary"
+          [disabled]="observationForm().submitting()"
+        >
+          Salvar observação
+        </button>
+      </div>
+    </form>
+  }
 </dialog>
 <p class="sr-only" role="status">{{ status() }}</p>

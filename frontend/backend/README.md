@@ -1,5 +1,9 @@
 # Backend do Gabinete CRM
 
+## Abertura da ficha de munícipe — 14/12/2026
+
+`loadDetail` passa a ler a metadata de solicitações em lote com somente o departamento e a identificação do indicador com ID/nome. A linha do tempo deixa de reconstruir fichas e solicitações de terceiros para apresentar um vínculo de ciência; projeta apenas os campos dos eventos e preserva todos os eventos apresentados. Formulários fechados deixam de disparar catálogos; consultas repetidas usam o cache limitado por sessão/permissões/revisão. Detalhes em [MUNICIPES-DESEMPENHO.md](MUNICIPES-DESEMPENHO.md). Não há migração nem alteração de registros reais; somente compilações necessárias à publicação, com validação funcional e temporal pelo usuário.
+
 ## Carregamento do quadro de Tarefas — 14/12/2026
 
 O quadro usa `loadKanbanBoard`, separado do catálogo de solicitações (`listTaskRequestChoices`) e do histórico do relatório. A leitura seletiva elimina a consulta de comentários, anexos e fichas de solicitações sem tarefas. Editor e filtros passam a carregar seus dados quando abertos; o cliente compartilha consultas iguais e reutiliza respostas recentes no cache limitado por sessão/permissões/revisão. Detalhes, compatibilidade e limites da meta de um segundo em [TAREFAS-DESEMPENHO.md](TAREFAS-DESEMPENHO.md). Não há migração, alteração de registros reais ou nova configuração de cobrança. Somente compilações necessárias ao deploy; validação funcional e temporal pelo usuário.

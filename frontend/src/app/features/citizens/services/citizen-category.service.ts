@@ -10,12 +10,19 @@ export class CitizenCategoryService {
   private readonly session = inject(SessionContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly refresh = signal(0);
+  private readonly active = signal(false);
   readonly store = new CitizenCategoryStore();
 
   constructor() {
     effect((onCleanup) => {
       this.connection.revision();
-      if (!this.session.profile()) return;
+      const profile = this.session.profile();
+      if (!this.active() || !profile) {
+        this.store.loading.set(false);
+        this.store.loadError.set('');
+        if (!profile) this.store.categories.set([]);
+        return;
+      }
       this.refresh();
       let active = true;
       onCleanup(() => {
@@ -38,6 +45,17 @@ export class CitizenCategoryService {
         },
       );
     });
+  }
+
+  activate(): void {
+    if (this.active()) return;
+    this.store.loading.set(true);
+    this.store.loadError.set('');
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
   }
 
   retry(): void {
