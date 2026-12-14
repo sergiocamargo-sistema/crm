@@ -20,7 +20,8 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { form, FormField } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CitizenSearchService } from '../../../core/services/citizen-search';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
 import { IconComponent } from '../icon/icon.component';
@@ -82,8 +83,12 @@ export class CitizenSearchComponent {
     viewChild.required<ElementRef<HTMLButtonElement>>('mobileTrigger');
   private readonly resultButtons = viewChildren<ElementRef<HTMLElement>>('resultButton');
   private readonly resultActions = viewChildren(CitizenActionsComponent);
+  private closing = false;
 
   constructor() {
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationStart) this.closeSearch();
+    });
     effect(() => {
       this.store().results();
       this.resultsOpen();
@@ -111,9 +116,7 @@ export class CitizenSearchComponent {
   }
 
   protected closeMobileSearch(restoreFocus = true): void {
-    this.closeResultActions();
-    this.opened.set(false);
-    this.mobileExpanded.set(false);
+    this.closeSearch();
     if (restoreFocus) this.mobileTrigger().nativeElement.focus({ preventScroll: true });
   }
 
@@ -147,9 +150,25 @@ export class CitizenSearchComponent {
   }
 
   protected closeSearch(): void {
-    this.closeResultActions();
+    if (this.closing) return;
+    this.closing = true;
+    // Limpar primeiro: o fechamento de um menu nativo pode devolver foco ao input.
     this.opened.set(false);
-    if (this.mobile()) this.closeMobileSearch(false);
+    this.mobileExpanded.set(false);
+    try {
+      this.closeResultActions();
+      const active = this.document.activeElement;
+      if (active instanceof HTMLElement && this.searchPanel().nativeElement.contains(active))
+        active.blur();
+    } finally {
+      this.closing = false;
+    }
+  }
+
+  protected onSearchFocus(): void {
+    if (this.closing) return;
+    this.opened.set(true);
+    this.store().ensureFresh();
   }
 
   private closeResultActions(): void {
@@ -157,8 +176,8 @@ export class CitizenSearchComponent {
   }
 
   protected chooseCitizen(citizen: CitizenSummary): void {
+    this.closeSearch();
     if (this.isHeader()) {
-      this.closeSearch();
       void this.router.navigate(['/municipes', citizen.id]);
     } else {
       this.citizenSelected.emit(citizen);

@@ -1,6 +1,11 @@
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
 <router-outlet />
-<div #backendActivity class="backend-activity" popover="manual">
+<div
+  #backendActivity
+  class="backend-activity"
+  [attr.popover]="nativePopover ? 'manual' : null"
+  [class.backend-activity--visible]="!nativePopover && busy()"
+>
   <app-loading-spinner label="Aguardando resposta do servidor..." />
   <span aria-hidden="true">Aguarde…</span>
 </div>

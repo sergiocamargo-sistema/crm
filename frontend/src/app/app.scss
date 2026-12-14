@@ -17,6 +17,9 @@
   top: 10px;
 }
 .backend-activity {
+  display: none;
+  align-items: center;
+  gap: var(--space-3);
   position: fixed;
   inset-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px));
   inset-block-end: auto;
@@ -34,8 +37,10 @@
 }
 .backend-activity:popover-open {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+}
+.backend-activity--visible {
+  display: flex;
+  z-index: 100;
 }
 .backend-activity::backdrop {
   background: transparent;

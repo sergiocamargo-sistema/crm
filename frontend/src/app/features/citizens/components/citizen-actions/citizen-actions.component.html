@@ -6,15 +6,17 @@
   title="Redes sociais e compartilhamento"
   [attr.aria-controls]="panelId()"
   [attr.aria-expanded]="expanded()"
-  [attr.popovertarget]="panelId()"
-  popovertargetaction="toggle"
+  [attr.popovertarget]="nativePopover ? panelId() : null"
+  [attr.popovertargetaction]="nativePopover ? 'toggle' : null"
+  (click)="toggleFallback()"
 >
   <app-icon name="menu" />
 </button>
 <div
   #actionsPanel
   class="citizen-actions-panel"
-  popover="auto"
+  [attr.popover]="nativePopover ? 'auto' : null"
+  [class.citizen-actions-panel--fallback-open]="!nativePopover && expanded()"
   [id]="panelId()"
   [style.top.px]="position().top"
   [style.left.px]="position().left"

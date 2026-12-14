@@ -2,6 +2,7 @@ import { AuthorizedRouteDirective } from '../../../../shared/directives/authoriz
 import { Location } from '@angular/common';
 import {
   afterNextRender,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -17,6 +18,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import type { CitizenActionsSummary } from '../../../../core/models/citizen-summary';
+import { supportsNativePopover } from '../../../../shared/browser/popover-support';
 
 @Component({
   imports: [AuthorizedRouteDirective, IconComponent, RouterLink],
@@ -30,6 +32,9 @@ export class CitizenActionsComponent {
   readonly idPrefix = input('list-citizen-actions');
   readonly navigationRequested = output<void>();
   private readonly document = inject(DOCUMENT);
+  protected readonly nativePopover = supportsNativePopover(this.document);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('actionsPanel');
@@ -49,6 +54,10 @@ export class CitizenActionsComponent {
   );
   private timer: ReturnType<typeof setTimeout> | undefined;
   private alive = true;
+  private readonly onOutsideInteraction = (event: Event): void => {
+    if (event.target instanceof Node && !this.element.nativeElement.contains(event.target))
+      this.close(false);
+  };
   private readonly onAncestorScroll = (event: Event): void => {
     // Rolagem dentro do próprio menu não deve fechá-lo.
     if (event.target instanceof Node && this.panel().nativeElement.contains(event.target)) return;
@@ -59,7 +68,7 @@ export class CitizenActionsComponent {
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       clearTimeout(this.timer);
-      this.document.removeEventListener('scroll', this.onAncestorScroll, true);
+      this.removeListeners();
     });
   }
 
@@ -68,6 +77,40 @@ export class CitizenActionsComponent {
     clearTimeout(this.timer);
     this.status.set('');
     this.showLink.set(false);
+  }
+
+  protected toggleFallback(): void {
+    // Com suporte nativo, somente popovertargetaction="toggle" aciona o menu.
+    if (this.nativePopover) return;
+    if (this.expanded()) {
+      this.close();
+      return;
+    }
+    clearTimeout(this.timer);
+    this.status.set('');
+    this.showLink.set(false);
+    this.expanded.set(true);
+    this.changeDetector.detectChanges();
+    this.placePanel();
+    this.changeDetector.detectChanges();
+    this.document.addEventListener('scroll', this.onAncestorScroll, true);
+    this.document.addEventListener('click', this.onOutsideInteraction);
+    this.document.addEventListener('focusin', this.onOutsideInteraction);
+    this.panel()
+      .nativeElement.querySelector<HTMLElement>('a, button')
+      ?.focus({ preventScroll: true });
+  }
+
+  private isOpen(): boolean {
+    return this.nativePopover
+      ? this.panel().nativeElement.matches(':popover-open')
+      : this.expanded();
+  }
+
+  private removeListeners(): void {
+    this.document.removeEventListener('scroll', this.onAncestorScroll, true);
+    this.document.removeEventListener('click', this.onOutsideInteraction);
+    this.document.removeEventListener('focusin', this.onOutsideInteraction);
   }
 
   private placePanel(): void {
@@ -89,16 +132,18 @@ export class CitizenActionsComponent {
   }
 
   close(restoreFocus = true): void {
-    this.document.removeEventListener('scroll', this.onAncestorScroll, true);
+    this.removeListeners();
     const panel = this.panel().nativeElement;
-    if (!panel.matches(':popover-open')) return;
-    const hadFocus = panel.contains(this.document.activeElement);
-    panel.hidePopover();
+    const wasOpen = this.isOpen();
     this.expanded.set(false);
+    if (!wasOpen) return;
+    const hadFocus = panel.contains(this.document.activeElement);
+    if (this.nativePopover) panel.hidePopover();
     if (hadFocus && restoreFocus) this.trigger().nativeElement.focus({ preventScroll: true });
   }
 
   protected onToggle(): void {
+    if (!this.nativePopover) return;
     const panel = this.panel().nativeElement;
     const expanded = panel.matches(':popover-open');
     this.expanded.set(expanded);
@@ -134,7 +179,7 @@ export class CitizenActionsComponent {
     if (this.alive)
       afterNextRender(
         () => {
-          if (!this.panel().nativeElement.matches(':popover-open')) return;
+          if (!this.isOpen()) return;
           this.placePanel();
           if (this.showLink()) {
             this.fallback()?.nativeElement.focus({ preventScroll: true });

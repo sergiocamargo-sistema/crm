@@ -41,7 +41,7 @@
       aria-label="Buscar munícipe"
       [attr.aria-describedby]="hintId()"
       [attr.aria-controls]="resultsId()"
-      (focus)="opened.set(true); store().ensureFresh()"
+      (focus)="onSearchFocus()"
       (input)="opened.set(true)"
       (keydown)="onInputKeydown($event)"
     />
@@ -71,7 +71,7 @@
     [attr.aria-busy]="store().loading() || store().loadingMore()"
   >
     <div class="results-heading"><span>Munícipes</span></div>
-    @if (store().results().length > 0) {
+    @if (resultsOpen() && store().results().length > 0) {
       <ul>
         @for (citizen of store().results(); track citizen.id; let index = $index) {
           <li class="citizen-result-row">

@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  DOCUMENT,
   ElementRef,
   inject,
   viewChild,
@@ -10,6 +11,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthStore } from './core/stores/auth.store';
 import { BackendActivityStore } from './core/stores/backend-activity.store';
 import { LoadingSpinnerComponent } from './shared/components/loading-spinner/loading-spinner.component';
+import { supportsNativePopover } from './shared/browser/popover-support';
 
 @Component({
   selector: 'app-root',
@@ -20,11 +22,13 @@ import { LoadingSpinnerComponent } from './shared/components/loading-spinner/loa
 export class App {
   private readonly activity = inject(BackendActivityStore);
   private readonly auth = inject(AuthStore);
-  private readonly busy = computed(() => this.activity.busy() || this.auth.busy());
+  protected readonly busy = computed(() => this.activity.busy() || this.auth.busy());
+  protected readonly nativePopover = supportsNativePopover(inject(DOCUMENT));
   private readonly indicator = viewChild.required<ElementRef<HTMLElement>>('backendActivity');
 
   constructor() {
     afterRenderEffect(() => {
+      if (!this.nativePopover) return;
       const indicator = this.indicator().nativeElement;
       const open = indicator.matches(':popover-open');
       // A camada nativa mantém o indicador visível também sobre diálogos modais.

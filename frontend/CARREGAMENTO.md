@@ -4,7 +4,7 @@ Varredura e implementação solicitadas em 14/12/2026.
 
 Todas as operações dos repositórios HTTP passam por `ApiClient.call`; uploads passam por `ApiClient.upload`. Ambos usam `BackendActivityService` → `BackendActivityStore` → componente raiz. A confirmação de sessão em `FirebaseAuthRepository`, que acessa `/v1/session` diretamente, participa do mesmo contador. Login e saída também mantêm o indicador pelo estado de `AuthStore`.
 
-O spinner compartilhado aparece em um popover manual, sem foco automático nem bloqueio de interação, inclusive sobre diálogos. Chamadas paralelas só encerram o indicador depois da última resposta. A espera inclui tokens, repetição de rede e leitura do JSON; erros e timeouts liberam o contador por `finally`. Atualizações periódicas de sessão/notificações também são contabilizadas. Não há atraso artificial nem gravação de dados nesse estado.
+O spinner compartilhado aparece em um popover manual nos navegadores que suportam a API e seu seletor. Sem esse suporte, usa um indicador fixo com ocultação explícita. Ambos dispensam foco automático e bloqueio de interação. A camada nativa permite exibição sobre diálogos; os diálogos de gestão também mantêm seu indicador local. A detecção de suporte é compartilhada com os menus de ações dos munícipes, evitando erros de seletor em versões do Safari sem a API. Chamadas paralelas só encerram o indicador depois da última resposta. A espera inclui tokens, repetição de rede e leitura do JSON; erros e timeouts liberam o contador por `finally`. Atualizações periódicas de sessão/notificações também são contabilizadas. Não há atraso artificial nem gravação de dados nesse estado.
 
 ## Telas e fluxos cobertos
 
