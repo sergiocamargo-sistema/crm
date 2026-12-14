@@ -1,4 +1,4 @@
-<div class="kanban-page layout-stack">
+<div class="kanban-page layout-stack" [attr.aria-busy]="board.loading()">
   <header class="page-heading">
     <a
       appAuthorizedRoute
@@ -9,7 +9,9 @@
       ><app-icon name="back"
     /></a>
     <h1 #pageTitle tabindex="-1">Tarefas</h1>
-    <span class="badge">{{ boardState.results().length }}</span>
+    @if (!board.loading() && !board.error()) {
+      <span class="badge">{{ boardState.results().length }}</span>
+    }
     <div class="page-actions">
       <a
         appAuthorizedRoute
@@ -85,7 +87,17 @@
   @if (failure()) {
     <p class="form-error" role="alert">{{ failure() }}</p>
   }
-  @if (!boardState.results().length && boardState.activeFilterCount()) {
+  @if (board.loading()) {
+    <app-loading-spinner label="Carregando tarefas..." />
+  } @else if (board.error(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
+  @if (
+    !board.loading() &&
+    !board.error() &&
+    !boardState.results().length &&
+    boardState.activeFilterCount()
+  ) {
     <p class="empty-results" role="status">
       Nenhuma tarefa encontrada. Ajuste os filtros ou limpe a busca.
     </p>
@@ -93,6 +105,7 @@
   <div
     #boardViewport
     class="board-viewport"
+    [style.display]="board.loading() || board.error() ? 'none' : null"
     [class.board-viewport--dragging]="!!dragging()"
     role="region"
     aria-label="Quadro de tarefas; role horizontalmente para ver as colunas"

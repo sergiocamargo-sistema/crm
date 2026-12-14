@@ -6,13 +6,11 @@
         <p>{{ data.error() }}</p>
         <button type="button" (click)="data.refresh()">Tentar novamente</button>
       </div>
-    } @else if (data.pending()) {
-      <p class="sr-only" role="status">Carregando…</p>
     }
     <div [style.display]="routeAllowed() ? 'contents' : 'none'"><router-outlet /></div>
   </main>
 } @else {
   <main class="session-loading" id="main-content" tabindex="-1">
-    <p role="status">Verificando seu acesso…</p>
+    <app-loading-spinner label="Verificando seu acesso..." />
   </main>
 }

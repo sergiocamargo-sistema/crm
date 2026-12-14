@@ -19,16 +19,26 @@ export class KanbanService {
   get currentUserId(): string {
     return this.team.actor.id;
   }
-  readonly store = new KanbanStore(
-    new RemoteReadStore(() => this.repository.loadKanbanWorkspace(), {
+  private readonly workspaceRead = new RemoteReadStore(
+    () => this.repository.loadKanbanWorkspace(),
+    {
       tasks: [],
       customColumns: [],
       requests: [],
       labels: [],
       history: [],
       order: { status: [], custom: [] },
-    }).state,
-    new RemoteReadStore(async () => await this.repository.listDepartments(), []).state,
+    },
+  );
+  private readonly departmentsRead = new RemoteReadStore(
+    () => this.repository.listDepartments(),
+    [],
+  );
+  readonly loading = computed(() => this.workspaceRead.loading() || this.departmentsRead.loading());
+  readonly error = computed(() => this.workspaceRead.error() || this.departmentsRead.error());
+  readonly store = new KanbanStore(
+    this.workspaceRead.state,
+    this.departmentsRead.state,
     this.team.users,
   );
   readonly query = this.store.query;

@@ -1,5 +1,10 @@
-<section aria-labelledby="task-history-heading">
+<section [attr.aria-busy]="taskState.loading()" aria-labelledby="task-history-heading">
   <h3 id="task-history-heading"><app-icon name="history" />Histórico de alterações</h3>
+  @if (taskState.loading()) {
+    <app-loading-spinner label="Carregando histórico do cartão..." />
+  } @else if (taskState.error(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
   <ol class="history-list">
     @for (event of history(); track event.id) {
       <li>
@@ -27,7 +32,9 @@
         }
       </li>
     } @empty {
-      <li>Nenhuma alteração registrada.</li>
+      @if (!taskState.loading() && !taskState.error()) {
+        <li>Nenhuma alteração registrada.</li>
+      }
     }
   </ol>
 </section>

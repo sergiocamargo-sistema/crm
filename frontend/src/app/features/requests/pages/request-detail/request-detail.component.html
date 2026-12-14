@@ -1,4 +1,7 @@
 <div class="activity-page layout-stack">
+  @if (requestState.loading()) {
+    <app-loading-spinner label="Carregando solicitação..." />
+  }
   @if (workspace(); as detail) {
     <nav class="record-navigation" aria-label="Navegação da solicitação">
       <a

@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -20,7 +21,13 @@ import { RequestPatternManagementService } from '../../services/request-pattern-
 type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; pattern: RequestPatternListItem };
 
 @Component({
-  imports: [AuthorizedRouteDirective, RouterLink, FormField, IconComponent],
+  imports: [
+    LoadingSpinnerComponent,
+    AuthorizedRouteDirective,
+    RouterLink,
+    FormField,
+    IconComponent,
+  ],
   selector: 'app-request-pattern-management',
   styleUrl: './request-pattern-management.component.scss',
   templateUrl: './request-pattern-management.component.html',

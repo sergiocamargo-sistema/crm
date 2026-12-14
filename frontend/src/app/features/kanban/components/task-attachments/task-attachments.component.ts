@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { KanbanService } from '../../services/kanban.service';
 import { PhotoGalleryComponent } from '../../../../shared/components/photo-gallery/photo-gallery.component';
@@ -6,14 +7,20 @@ import { AudioAttachmentsComponent } from '../../../../shared/components/audio-a
 import { ATTACHMENT_ACCEPT, attachmentSize } from '../../../requests/models/attachment-files';
 @Component({
   selector: 'app-task-attachments',
-  imports: [PhotoGalleryComponent, AudioAttachmentsComponent, IconComponent],
+  imports: [
+    LoadingSpinnerComponent,
+    PhotoGalleryComponent,
+    AudioAttachmentsComponent,
+    IconComponent,
+  ],
   templateUrl: './task-attachments.component.html',
   styleUrl: './task-attachments.component.scss',
 })
 export class TaskAttachmentsComponent {
   readonly taskId = input.required<string>();
   private readonly board = inject(KanbanService);
-  private readonly task = this.board.observeTask(this.taskId).state;
+  protected readonly taskState = this.board.observeTask(this.taskId);
+  private readonly task = this.taskState.state;
   protected readonly accept = ATTACHMENT_ACCEPT;
   protected readonly sizeLabel = attachmentSize;
   protected readonly failure = signal('');

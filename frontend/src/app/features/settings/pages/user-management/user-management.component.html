@@ -50,10 +50,11 @@
           [formField]="searchForm.text"
           placeholder="Nome ou e-mail"
       /></label>
+      @if (state.loading()) {
+        <app-loading-spinner label="Carregando usuários..." />
+      }
       <p class="muted" role="status" aria-atomic="true">
-        @if (state.loading()) {
-          Carregando usuários...
-        } @else if (!state.loadError()) {
+        @if (!state.loading() && !state.loadError()) {
           {{ state.users().length }} de {{ state.total() }} usuários
         }
       </p>

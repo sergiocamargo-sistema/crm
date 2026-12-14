@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -43,6 +44,7 @@ type Removal = { kind: 'template' | 'set' | 'rule'; id: string; version: number;
 @Component({
   selector: 'app-automations',
   imports: [
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,
     DatePipe,

@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 import {
   afterNextRender,
   Component,
@@ -13,7 +14,7 @@ import { IconComponent } from '../icon/icon.component';
 /** Modal dos catálogos: mesmo teclado, foco e bloqueio durante gravação. */
 @Component({
   selector: 'app-management-dialog',
-  imports: [IconComponent],
+  imports: [LoadingSpinnerComponent, IconComponent],
   templateUrl: './management-dialog.component.html',
 })
 export class ManagementDialogComponent {

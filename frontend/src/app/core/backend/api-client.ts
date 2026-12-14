@@ -4,6 +4,7 @@ import { backendConfig } from '../config/backend.config';
 import type { ApiResult, BackendApi, BackendOperation } from '../../domain/contracts/backend-api';
 import { DataConnection } from './data-connection';
 import { AppCheckTokenProvider } from './app-check-token';
+import { BackendActivityService } from '../services/backend-activity.service';
 
 export class ApiError extends Error {
   constructor(
@@ -19,41 +20,46 @@ export class ApiClient {
   private readonly auth = inject(AUTH_REPOSITORY);
   private readonly connection = inject(DataConnection);
   private readonly appCheck = inject(AppCheckTokenProvider);
+  private readonly activity = inject(BackendActivityService);
   async call<K extends BackendOperation>(
     operation: K,
     ...args: Parameters<BackendApi[K]>
   ): Promise<Awaited<ReturnType<BackendApi[K]>>> {
-    const requestId = crypto.randomUUID();
-    const body = JSON.stringify({ operation, args: persistentReferences(args), requestId });
-    const mutation = !/^(load|list|prepare|search|sync)/u.test(operation);
-    // Repetições de rede usam a mesma chave; o servidor devolve o resultado já confirmado.
-    let response: Response | undefined;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        response = await this.request(
-          '/v1/actions',
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body },
-          attempt > 0,
-        );
-        break;
-      } catch (error) {
-        if (error instanceof ApiError || attempt === 1) throw error;
+    return this.activity.track(async () => {
+      const requestId = crypto.randomUUID();
+      const body = JSON.stringify({ operation, args: persistentReferences(args), requestId });
+      const mutation = !/^(load|list|prepare|search|sync)/u.test(operation);
+      // Repetições de rede usam a mesma chave; o servidor devolve o resultado já confirmado.
+      let response: Response | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await this.request(
+            '/v1/actions',
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, body },
+            attempt > 0,
+          );
+          break;
+        } catch (error) {
+          if (error instanceof ApiError || attempt === 1) throw error;
+        }
       }
-    }
-    const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
-    if (mutation) this.connection.refresh();
-    return payload.result;
+      const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
+      if (mutation) this.connection.refresh();
+      return payload.result;
+    });
   }
   async upload(file: File): Promise<string> {
-    const response = await this.request('/v1/files', {
-      method: 'POST',
-      headers: {
-        'Content-Type': file.type || 'application/octet-stream',
-        'X-File-Name': encodeURIComponent(file.name),
-      },
-      body: file,
+    return this.activity.track(async () => {
+      const response = await this.request('/v1/files', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name),
+        },
+        body: file,
+      });
+      return ((await response.json()) as { reference: string }).reference;
     });
-    return ((await response.json()) as { reference: string }).reference;
   }
   private async request(path: string, init: RequestInit, forceRefresh = false): Promise<Response> {
     const [token, appToken] = await Promise.all([

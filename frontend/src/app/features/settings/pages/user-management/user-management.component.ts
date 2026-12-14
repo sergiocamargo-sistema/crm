@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
 import {
@@ -67,6 +68,7 @@ const batchPermissionLabels: Readonly<Record<BatchDraft['mode'], string>> = {
 @Component({
   selector: 'app-user-management',
   imports: [
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     DatePipe,
     RouterLink,

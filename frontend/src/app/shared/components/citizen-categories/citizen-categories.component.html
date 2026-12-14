@@ -79,7 +79,7 @@
           Digite para buscar. Use as setas ou Tab para escolher uma opção e Enter para selecionar.
         </p>
         @if (state.loading()) {
-          <p role="status">Carregando categorias...</p>
+          <app-loading-spinner label="Carregando categorias..." />
         } @else if (state.loadError(); as error) {
           <p class="form-error" role="alert">{{ error }}</p>
           <button type="button" class="button" (click)="service.retry()">Tentar novamente</button>
@@ -131,7 +131,7 @@
         <p class="form-error" role="alert">{{ error }}</p>
       }
       @if (busy()) {
-        <p role="status">Adicionando categoria...</p>
+        <app-loading-spinner label="Adicionando categoria..." />
       }
     </div>
   } @else {

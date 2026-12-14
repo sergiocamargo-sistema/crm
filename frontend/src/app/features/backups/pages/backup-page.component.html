@@ -16,7 +16,7 @@
         computador.
       </p>
     } @else if (state.loading() && !state.management()) {
-      <p role="status">Carregando máquinas…</p>
+      <app-loading-spinner label="Carregando máquinas..." />
     } @else if (!state.localActive()) {
       <p>Cadastre esta máquina e escolha a pasta onde os backups serão salvos.</p>
       <button
@@ -67,6 +67,7 @@
     }
     @if (state.busy()) {
       <div class="backup-progress" role="status" aria-live="polite" aria-atomic="true">
+        <app-loading-spinner [label]="state.progress()?.message || 'Salvando backup...'" />
         <p>{{ state.progress()?.message || 'Salvando…' }}</p>
         @if (state.progress(); as progress) {
           <progress [value]="percent()" max="100" aria-label="Progresso do backup"></progress>
@@ -235,7 +236,7 @@
       <p class="form-error" role="alert">{{ state.error() }}</p>
     }
     @if (state.busy()) {
-      <p role="status">{{ state.progress()?.message || 'Preparando backup…' }}</p>
+      <app-loading-spinner [label]="state.progress()?.message || 'Preparando backup...'" />
     }
     <div class="backup-actions">
       <button

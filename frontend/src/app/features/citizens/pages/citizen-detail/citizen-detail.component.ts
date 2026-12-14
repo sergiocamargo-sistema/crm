@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { Location } from '@angular/common';
@@ -37,6 +38,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    LoadingSpinnerComponent,
     RecordHistoryComponent,
     AuthorizedRouteDirective,
     CitizenPhotoGalleryComponent,
@@ -89,7 +91,8 @@ export class CitizenDetailComponent {
       (address) => Object.values(address).some(Boolean),
     );
   });
-  protected readonly timeline = this.service.observeTimeline(this.id).state;
+  protected readonly timelineState = this.service.observeTimeline(this.id);
+  protected readonly timeline = this.timelineState.state;
   protected readonly primaryWhatsapp = computed(
     () => this.citizen()?.phones.find((phone) => phone.whatsappUrl)?.whatsappUrl ?? '',
   );

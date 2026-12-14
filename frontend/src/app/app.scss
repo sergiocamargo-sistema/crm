@@ -16,3 +16,28 @@
 .skip-link:focus {
   top: 10px;
 }
+.backend-activity {
+  position: fixed;
+  inset-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  inset-block-end: auto;
+  inset-inline: var(--space-3);
+  inline-size: fit-content;
+  max-inline-size: calc(100% - var(--space-6));
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+}
+.backend-activity:popover-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.backend-activity::backdrop {
+  background: transparent;
+  pointer-events: none;
+}

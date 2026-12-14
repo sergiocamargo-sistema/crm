@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -18,14 +19,22 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import type { RequestComment } from '../../../requests/models/request-detail';
 @Component({
   selector: 'app-task-comments',
-  imports: [DatePipe, FormField, MentionEditorComponent, RichTextComponent, IconComponent],
+  imports: [
+    LoadingSpinnerComponent,
+    DatePipe,
+    FormField,
+    MentionEditorComponent,
+    RichTextComponent,
+    IconComponent,
+  ],
   templateUrl: './task-comments.component.html',
   styleUrl: './task-comments.component.scss',
 })
 export class TaskCommentsComponent {
   readonly taskId = input.required<string>();
   private readonly board = inject(KanbanService);
-  private readonly task = this.board.observeTask(this.taskId).state;
+  protected readonly taskState = this.board.observeTask(this.taskId);
+  private readonly task = this.taskState.state;
   private readonly document = inject(DOCUMENT);
   private readonly composer = viewChild(MentionEditorComponent);
   private readonly model = signal({ text: '' });

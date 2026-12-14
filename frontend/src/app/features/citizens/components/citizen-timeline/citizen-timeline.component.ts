@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import {
   Component,
   computed,
@@ -54,7 +55,14 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 });
 
 @Component({
-  imports: [IconComponent, FormField, RouterLink, RichTextComponent, BrazilianDateFieldComponent],
+  imports: [
+    LoadingSpinnerComponent,
+    IconComponent,
+    FormField,
+    RouterLink,
+    RichTextComponent,
+    BrazilianDateFieldComponent,
+  ],
   selector: 'app-citizen-timeline',
   styleUrl: './citizen-timeline.component.scss',
   templateUrl: './citizen-timeline.component.html',
@@ -62,6 +70,8 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 export class CitizenTimelineComponent {
   readonly interactions = input.required<readonly TimelineEntry[]>();
   readonly contextKey = input('timeline');
+  readonly loading = input(false);
+  readonly loadError = input('');
   readonly allowReplies = input(false);
   readonly showCardFooter = input(true);
   readonly title = input('Linha do tempo');

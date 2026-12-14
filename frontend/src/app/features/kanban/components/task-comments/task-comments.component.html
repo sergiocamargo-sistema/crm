@@ -1,10 +1,22 @@
-<section class="comments-section" aria-labelledby="task-comments-title">
+<section
+  [attr.aria-busy]="taskState.loading()"
+  class="comments-section"
+  aria-labelledby="task-comments-title"
+>
   <div class="section-heading">
     <app-icon name="message" />
     <h3 id="task-comments-title">
-      Comentários <span>{{ comments().length }}</span>
+      Comentários
+      @if (!taskState.loading() && !taskState.error()) {
+        <span>{{ comments().length }}</span>
+      }
     </h3>
   </div>
+  @if (taskState.loading()) {
+    <app-loading-spinner label="Carregando comentários do cartão..." />
+  } @else if (taskState.error(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
   <form (submit)="publish($event)" novalidate class="comment-composer">
     @if (parent(); as original) {
       <div class="reply-context">
@@ -69,7 +81,9 @@
         </div>
       </li>
     } @empty {
-      <li class="empty-comments">Inicie a conversa sobre este cartão.</li>
+      @if (!taskState.loading() && !taskState.error()) {
+        <li class="empty-comments">Inicie a conversa sobre este cartão.</li>
+      }
     }
   </ol>
 </section>

@@ -1,4 +1,7 @@
 <div class="activity-page layout-stack">
+  @if (activityState.loading()) {
+    <app-loading-spinner label="Carregando registro..." />
+  }
   @if (detail(); as record) {
     <nav class="record-navigation" aria-label="Navegação do registro">
       @if (record.citizen; as citizen) {

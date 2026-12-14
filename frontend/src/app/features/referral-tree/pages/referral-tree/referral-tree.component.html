@@ -55,7 +55,7 @@
 
   <section class="directory layout-stack" aria-label="Rede de indicações">
     @if (state.loading()) {
-      <p class="muted" role="status">Carregando indicações…</p>
+      <app-loading-spinner label="Carregando indicações..." />
     } @else if (state.error(); as error) {
       <p role="alert">{{ error }}</p>
       <button class="text-button recovery-action" type="button" (click)="retry()">
@@ -128,7 +128,11 @@
           }
         </ul>
       } @else {
-        <p>{{ current() ? 'Nenhuma indicação registrada.' : 'Ainda não há pais na rede de indicações.' }}</p>
+        <p>
+          {{
+            current() ? 'Nenhuma indicação registrada.' : 'Ainda não há pais na rede de indicações.'
+          }}
+        </p>
       }
     } @else {
       <p>Ramo não encontrado.</p>

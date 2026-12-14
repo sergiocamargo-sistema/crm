@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
 import { postalAddressSchema } from '../../../../shared/components/postal-address-fields/postal-address.schema';
@@ -46,6 +47,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    LoadingSpinnerComponent,
     MentionEditorComponent,
     PostalAddressFieldsComponent,
     AuthorizedRouteDirective,

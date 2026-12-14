@@ -2,6 +2,7 @@
   #dialog
   class="dialog"
   [id]="dialogId()"
+  [attr.aria-busy]="busy()"
   [attr.aria-labelledby]="dialogId() + '-title'"
   (cancel)="onCancel($event)"
   (close)="onClosed()"
@@ -18,5 +19,8 @@
       <app-icon name="close" />
     </button>
   </div>
+  @if (busy()) {
+    <div class="dialog__body"><app-loading-spinner label="Processando..." /></div>
+  }
   <ng-content />
 </dialog>

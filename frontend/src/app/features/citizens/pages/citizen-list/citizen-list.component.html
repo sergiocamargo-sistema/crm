@@ -220,7 +220,7 @@
       (retry)="list.retry()"
     />
     @if (listState.bulkBusy()) {
-      <p role="status">Preparando todos os resultados...</p>
+      <app-loading-spinner label="Preparando todos os resultados..." />
     }
     @if (listState.bulkError()) {
       <p role="alert">{{ listState.bulkError() }}</p>

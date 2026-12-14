@@ -8,6 +8,7 @@ import type { TeamProfile } from '../../domain/contracts/backend-api';
 import type { AuthSession, AuthUser, TeamAccessRole } from '../models/auth-session';
 import type { AuthRepository } from './auth.repository';
 import type { WorkspaceVersion } from './workspace-sync.repository';
+import { BackendActivityService } from '../services/backend-activity.service';
 
 interface FirebaseRuntime {
   readonly auth: Auth;
@@ -17,6 +18,7 @@ interface FirebaseRuntime {
 export class FirebaseAuthRepository implements AuthRepository {
   private readonly session = inject(SessionContext);
   private readonly appCheck = inject(AppCheckTokenProvider);
+  private readonly activity = inject(BackendActivityService);
   private runtime: Promise<FirebaseRuntime> | undefined;
   private expiringSession: Promise<void> | undefined;
   private invalidateObservedSession: (() => void) | undefined;
@@ -54,6 +56,7 @@ export class FirebaseAuthRepository implements AuthRepository {
             const confirm = async (): Promise<void> => {
               if (checking) return;
               checking = true;
+              const finish = this.activity.start();
               try {
                 const [token, appToken] = await Promise.all([
                   firebaseUser.getIdToken(),
@@ -112,6 +115,7 @@ export class FirebaseAuthRepository implements AuthRepository {
                   }
                 }
               } finally {
+                finish();
                 checking = false;
               }
             };

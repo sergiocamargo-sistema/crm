@@ -39,10 +39,11 @@
         placeholder="Nome da etiqueta"
       />
     </label>
+    @if (state.loading()) {
+      <app-loading-spinner label="Buscando etiquetas..." />
+    }
     <p class="muted" role="status" aria-atomic="true">
-      @if (state.loading()) {
-        Buscando etiquetas...
-      } @else if (!state.loadError()) {
+      @if (!state.loading() && !state.loadError()) {
         {{ state.results().length }} de {{ state.total() }} etiquetas
       }
     </p>
@@ -51,7 +52,7 @@
       <button type="button" class="text-button retry-button" (click)="reload()">
         Tentar novamente
       </button>
-    } @else {
+    } @else if (!state.loading()) {
       <ul class="labels" aria-label="Etiquetas encontradas">
         @for (label of state.results(); track label.id) {
           <li class="label">

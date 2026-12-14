@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -19,6 +20,7 @@ import { adjacentDay, reportDay, reportDayWindow } from '../../models/work-hours
 
 @Component({
   imports: [
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,
     FormField,

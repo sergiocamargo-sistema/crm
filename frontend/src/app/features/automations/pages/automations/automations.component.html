@@ -54,7 +54,7 @@
       <p class="form-error" role="alert">{{ state.loadError() }}</p>
       <button type="button" class="text-button" (click)="reload()">Tentar novamente</button>
     } @else if (state.loading()) {
-      <p class="muted" role="status">Carregando...</p>
+      <app-loading-spinner label="Carregando automações..." />
     } @else {
       @switch (tab()) {
         @case ('rules') {

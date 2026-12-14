@@ -1,8 +1,15 @@
-<section class="task-attachments" aria-labelledby="task-attachments-title">
+<section
+  [attr.aria-busy]="taskState.loading()"
+  class="task-attachments"
+  aria-labelledby="task-attachments-title"
+>
   <div class="attachments-heading">
     <app-icon name="attachment" />
     <h3 id="task-attachments-title">
-      Anexos <span>{{ attachments().length }}</span>
+      Anexos
+      @if (!taskState.loading() && !taskState.error()) {
+        <span>{{ attachments().length }}</span>
+      }
     </h3>
     <input #filePicker type="file" multiple hidden [accept]="accept" (change)="addFiles($event)" />
     <button
@@ -15,6 +22,11 @@
       <app-icon name="plus" />
     </button>
   </div>
+  @if (taskState.loading()) {
+    <app-loading-spinner label="Carregando anexos do cartão..." />
+  } @else if (taskState.error(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
   @if (photos().length) {
     <app-photo-gallery
       [photos]="photos()"
@@ -42,7 +54,7 @@
   @if (audios().length) {
     <app-audio-attachments [attachments]="audios()" label="Áudios do cartão" />
   }
-  @if (!attachments().length) {
+  @if (!taskState.loading() && !taskState.error() && !attachments().length) {
     <p class="empty-attachments">Fotos, áudios e documentos deste cartão.</p>
   }
   @if (failure()) {

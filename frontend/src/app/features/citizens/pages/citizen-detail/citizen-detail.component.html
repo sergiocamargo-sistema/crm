@@ -1,4 +1,7 @@
 <div class="detail-page">
+  @if (citizenState.loading()) {
+    <app-loading-spinner label="Carregando ficha do munícipe..." />
+  }
   @if (citizen(); as person) {
     <div class="layout-stack">
       <header class="citizen-header">
@@ -88,6 +91,8 @@
           <app-citizen-activity-shortcuts [citizen]="person" />
           <app-citizen-timeline
             [interactions]="timeline()"
+            [loading]="timelineState.loading()"
+            [loadError]="timelineState.error()"
             [contextKey]="person.id"
             (contactRequested)="contactEditor.openOtherContact($event)"
           />

@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -25,6 +26,7 @@ import type { KanbanDisplayColumn, KanbanView } from '../../models/kanban';
 
 @Component({
   imports: [
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,
     FormField,
@@ -94,6 +96,7 @@ export class KanbanBoardComponent {
     inject(DestroyRef).onDestroy(() => this.endDrag());
     afterNextRender(() => this.focusHeading());
     effect(() => {
+      if (this.board.loading()) return;
       const id = this.params()?.get('tarefa');
       const commentId = this.params()?.get('comentario') ?? null;
       const previousId = this.routedTaskId;

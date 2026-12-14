@@ -11,7 +11,7 @@
     <h1 #pageTitle tabindex="-1">{{ id() ? 'Editar munícipe' : 'Adicionar munícipe' }}</h1>
   </header>
   @if (state.loading()) {
-    <p role="status">Preparando cadastro...</p>
+    <app-loading-spinner label="Preparando cadastro do munícipe..." />
   } @else if (state.notFound()) {
     <section class="record-panel">
       <h2>Munícipe não encontrado</h2>

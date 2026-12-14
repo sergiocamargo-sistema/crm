@@ -21,7 +21,11 @@
       <app-icon name="plus" />
     </button>
   </header>
-  <section class="directory layout-stack" aria-label="Catálogo de unidades">
+  <section
+    class="directory layout-stack"
+    aria-label="Catálogo de unidades"
+    [attr.aria-busy]="service.loading()"
+  >
     <label>
       <span class="form-label">Buscar unidade</span>
       <input
@@ -31,46 +35,54 @@
         placeholder="Nome da secretaria ou departamento"
       />
     </label>
-    <p class="muted" role="status">
-      {{ state.results().length }} de {{ state.departments().length }} unidades
-    </p>
+    @if (service.loading()) {
+      <app-loading-spinner label="Carregando departamentos..." />
+    } @else if (service.error(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    } @else {
+      <p class="muted" role="status">
+        {{ state.results().length }} de {{ state.departments().length }} unidades
+      </p>
+    }
     <p class="sr-only" role="status">{{ status() }}</p>
-    <ul class="units">
-      @for (unit of state.results(); track unit.id) {
-        <li class="unit">
-          <div class="unit-copy">
-            <strong>{{ unit.name }}</strong>
-            @if (unit.parentId) {
-              <span class="muted">{{ unit.label }}</span>
-            }
-          </div>
-          <div class="unit-actions">
-            <button
-              #edit
-              type="button"
-              class="text-button"
-              aria-haspopup="dialog"
-              [attr.aria-label]="'Editar ' + unit.label"
-              (click)="open({ kind: 'edit', department: unit }, edit)"
-            >
-              Editar
-            </button>
-            <button
-              #remove
-              type="button"
-              class="text-button"
-              aria-haspopup="dialog"
-              [attr.aria-label]="'Excluir ' + unit.label"
-              (click)="open({ kind: 'remove', department: unit }, remove)"
-            >
-              Excluir
-            </button>
-          </div>
-        </li>
-      } @empty {
-        <li class="muted">Nenhuma unidade encontrada.</li>
-      }
-    </ul>
+    @if (!service.loading() && !service.error()) {
+      <ul class="units">
+        @for (unit of state.results(); track unit.id) {
+          <li class="unit">
+            <div class="unit-copy">
+              <strong>{{ unit.name }}</strong>
+              @if (unit.parentId) {
+                <span class="muted">{{ unit.label }}</span>
+              }
+            </div>
+            <div class="unit-actions">
+              <button
+                #edit
+                type="button"
+                class="text-button"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Editar ' + unit.label"
+                (click)="open({ kind: 'edit', department: unit }, edit)"
+              >
+                Editar
+              </button>
+              <button
+                #remove
+                type="button"
+                class="text-button"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Excluir ' + unit.label"
+                (click)="open({ kind: 'remove', department: unit }, remove)"
+              >
+                Excluir
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">Nenhuma unidade encontrada.</li>
+        }
+      </ul>
+    }
   </section>
 </div>
 

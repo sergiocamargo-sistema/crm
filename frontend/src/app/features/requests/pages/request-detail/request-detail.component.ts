@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { formatPostalAddress } from '../../../../domain/postal-address';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
@@ -38,6 +39,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 
 @Component({
   imports: [
+    LoadingSpinnerComponent,
     RecordHistoryComponent,
     AuthorizedRouteDirective,
     DatePipe,

@@ -1,4 +1,4 @@
-<section class="timeline-section" aria-labelledby="timeline-title">
+<section class="timeline-section" aria-labelledby="timeline-title" [attr.aria-busy]="loading()">
   <div class="timeline-heading">
     <h2 id="timeline-title">
       <button
@@ -9,7 +9,10 @@
         (click)="expanded.set(!expanded())"
       >
         <app-icon name="chevron" [class.timeline-chevron--open]="expanded()" />
-        {{ title() }} <span class="timeline-count">{{ interactions().length }}</span>
+        {{ title() }}
+        @if (!loading() && !loadError()) {
+          <span class="timeline-count">{{ interactions().length }}</span>
+        }
       </button>
     </h2>
     <div class="icon-toolbar" role="group" aria-label="Ações da linha do tempo">
@@ -100,8 +103,13 @@
     </div>
   </div>
 
+  @if (loading()) {
+    <app-loading-spinner label="Carregando linha do tempo..." />
+  } @else if (loadError(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
   <div id="timeline-content" role="region" aria-labelledby="timeline-title" [hidden]="!expanded()">
-    @if (expanded()) {
+    @if (expanded() && !loading() && !loadError()) {
       @for (group of groups(); track group.key) {
         <section class="timeline-month" [attr.aria-label]="group.label">
           <ol class="timeline-list">

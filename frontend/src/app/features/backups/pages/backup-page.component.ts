@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
@@ -14,6 +15,7 @@ import { sameBackupVersion } from '../stores/backup.store';
 @Component({
   selector: 'app-backup-page',
   imports: [
+    LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     DatePipe,
     RouterLink,

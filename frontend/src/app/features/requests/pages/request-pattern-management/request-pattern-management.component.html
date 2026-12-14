@@ -41,10 +41,11 @@
         placeholder="Nome do padrão ou departamento"
       />
     </label>
+    @if (state.loading()) {
+      <app-loading-spinner label="Buscando padrões..." />
+    }
     <p class="muted" role="status" aria-atomic="true">
-      @if (state.loading()) {
-        Buscando padrões...
-      } @else if (!state.loadError()) {
+      @if (!state.loading() && !state.loadError()) {
         {{ state.results().length }} de {{ state.total() }} padrões
       }
     </p>
@@ -53,7 +54,7 @@
       <button type="button" class="text-button retry-button" (click)="reload()">
         Tentar novamente
       </button>
-    } @else {
+    } @else if (!state.loading()) {
       <ul class="patterns" aria-label="Padrões encontrados">
         @for (pattern of state.results(); track pattern.id) {
           <li class="pattern">

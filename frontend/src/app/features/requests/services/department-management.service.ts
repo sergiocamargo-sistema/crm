@@ -8,10 +8,20 @@ import { DepartmentManagementStore } from '../stores/department-management.store
 export class DepartmentManagementService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly query = signal({ text: '' });
+  private readonly departmentsRead = new RemoteReadStore(
+    () => this.repository.listDepartments(),
+    [],
+  );
+  private readonly resultsRead = new RemoteReadStore(
+    () => this.repository.searchDepartments(this.query().text),
+    [],
+    this.query,
+  );
+  readonly loading = computed(() => this.departmentsRead.loading() || this.resultsRead.loading());
+  readonly error = computed(() => this.departmentsRead.error() || this.resultsRead.error());
   readonly store = new DepartmentManagementStore(
-    new RemoteReadStore(async () => await this.repository.listDepartments(), []).state,
-    new RemoteReadStore(() => this.repository.searchDepartments(this.query().text), [], this.query)
-      .state,
+    this.departmentsRead.state,
+    this.resultsRead.state,
     this.query,
   );
 

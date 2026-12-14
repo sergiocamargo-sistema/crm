@@ -1,3 +1,4 @@
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -16,7 +17,13 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { ReferralTreeService } from '../../services/referral-tree.service';
 
 @Component({
-  imports: [AuthorizedRouteDirective, RouterLink, IconComponent, CabinetRatingComponent],
+  imports: [
+    LoadingSpinnerComponent,
+    AuthorizedRouteDirective,
+    RouterLink,
+    IconComponent,
+    CabinetRatingComponent,
+  ],
   selector: 'app-referral-tree',
   styleUrl: './referral-tree.component.scss',
   templateUrl: './referral-tree.component.html',
