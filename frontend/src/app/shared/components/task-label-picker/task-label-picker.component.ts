@@ -1,3 +1,5 @@
+import { DOCUMENT } from '@angular/core';
+import { supportsNativePopover } from '../../browser/popover-support';
 import {
   afterNextRender,
   Component,
@@ -42,9 +44,12 @@ export class TaskLabelPickerComponent implements FormValueControl<readonly strin
   readonly disabled = input(false);
   readonly invalid = input(false);
   readonly touch = output<void>();
+  private readonly document = inject(DOCUMENT);
+  protected readonly nativePopover = supportsNativePopover(this.document);
+  protected readonly expanded = signal(false);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
-  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly panel = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly search = signal({ text: '' });
   protected readonly searchForm = form(this.search);
   protected readonly panelId = computed(() => `${this.controlId()}-options`);
@@ -92,7 +97,17 @@ export class TaskLabelPickerComponent implements FormValueControl<readonly strin
   }
 
   protected onPanelToggle(): void {
-    if (!this.panel().nativeElement.matches(':popover-open')) this.search.set({ text: '' });
+    const panel = this.panel().nativeElement;
+    this.expanded.set(this.nativePopover ? panel.matches(':popover-open') : panel.open);
+    if (!this.expanded()) this.search.set({ text: '' });
+  }
+
+  protected toggleFallback(): void {
+    if (this.nativePopover) return;
+    const panel = this.panel().nativeElement;
+    if (panel.open) this.closePanel();
+    else panel.showModal();
+    this.onPanelToggle();
   }
 
   protected onEscape(event: Event): void {
@@ -104,7 +119,9 @@ export class TaskLabelPickerComponent implements FormValueControl<readonly strin
 
   private closePanel(): void {
     const panel = this.panel().nativeElement;
-    if (panel.matches(':popover-open')) panel.hidePopover();
+    if (this.nativePopover) {
+      if (panel.matches(':popover-open')) panel.hidePopover();
+    } else if (panel.open) panel.close();
   }
 
   protected onFocusOut(event: FocusEvent): void {

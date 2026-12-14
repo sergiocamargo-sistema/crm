@@ -115,7 +115,7 @@ export class RequestClassificationComponent {
   }
   protected focusOut(event: FocusEvent): void {
     const container = event.currentTarget as HTMLElement;
-    if (!event.relatedTarget || !container.contains(event.relatedTarget as Node)) {
+    if (event.relatedTarget instanceof Node && !container.contains(event.relatedTarget)) {
       this.open.set(false);
       this.model.update((model) => ({
         ...model,

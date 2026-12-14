@@ -162,7 +162,7 @@ export class CitizenCategoriesComponent {
 
   protected onFocusOut(event: FocusEvent): void {
     if (
-      !(event.relatedTarget instanceof Node) ||
+      event.relatedTarget instanceof Node &&
       !(event.currentTarget as HTMLElement).contains(event.relatedTarget)
     )
       this.suggestionsOpen.set(false);

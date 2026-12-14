@@ -1,3 +1,4 @@
+import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -53,6 +54,7 @@ const localDateTime = (value: string): string => {
 
 @Component({
   imports: [
+    DismissOnNavigationDirective,
     AuthorizedRouteDirective,
     FormField,
     AssigneePickerComponent,

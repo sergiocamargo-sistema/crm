@@ -284,7 +284,7 @@ address strong {
     display: inline-flex;
     margin-left: auto;
   }
-  .identity-actions[popover] {
+  .identity-actions--mobile {
     display: none;
     position: fixed;
     inset: auto;
@@ -325,5 +325,11 @@ address strong {
   }
   .record-meta {
     padding: var(--space-2);
+  }
+}
+
+@media (max-width: 600px) {
+  .identity-actions--fallback-open {
+    display: flex;
   }
 }

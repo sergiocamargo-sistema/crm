@@ -1,3 +1,5 @@
+import { supportsNativePopover } from '../../../../shared/browser/popover-support';
+import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
@@ -5,6 +7,7 @@ import { Location } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  ChangeDetectorRef,
   computed,
   DestroyRef,
   DOCUMENT,
@@ -38,6 +41,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    DismissOnNavigationDirective,
     LoadingSpinnerComponent,
     RecordHistoryComponent,
     AuthorizedRouteDirective,
@@ -52,6 +56,10 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
     CabinetRatingComponent,
   ],
   selector: 'app-citizen-detail',
+  host: {
+    '(document:click)': 'dismissOutsideActions($event)',
+    '(document:focusin)': 'dismissOutsideActions($event)',
+  },
   styleUrl: './citizen-detail.component.scss',
   templateUrl: './citizen-detail.component.html',
 })
@@ -67,6 +75,8 @@ export class CitizenDetailComponent {
   private readonly actionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('actionsTrigger');
   private readonly actionsPanel = viewChild<ElementRef<HTMLElement>>('actionsPanel');
   private readonly mobileMedia = this.document.defaultView?.matchMedia('(max-width: 600px)');
+  protected readonly nativePopover = supportsNativePopover(this.document);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly mobileActions = signal(this.mobileMedia?.matches ?? false);
   protected readonly actionsExpanded = signal(false);
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -91,7 +101,10 @@ export class CitizenDetailComponent {
       (address) => Object.values(address).some(Boolean),
     );
   });
-  protected readonly timelineRequested = linkedSignal({ source: this.id, computation: () => false });
+  protected readonly timelineRequested = linkedSignal({
+    source: this.id,
+    computation: () => false,
+  });
   protected readonly timelineState = this.service.observeTimeline(this.id, this.timelineRequested);
   protected readonly timeline = this.timelineState.state;
   protected readonly primaryWhatsapp = computed(
@@ -161,15 +174,26 @@ export class CitizenDetailComponent {
     }
   }
 
+  protected dismissOutsideActions(event: Event): void {
+    if (this.nativePopover || !this.actionsExpanded() || !(event.target instanceof Node)) return;
+    if (
+      !this.actionsPanel()?.nativeElement.contains(event.target) &&
+      !this.actionsTrigger()?.nativeElement.contains(event.target)
+    )
+      this.closeActions();
+  }
+
   protected toggleActions(): void {
     const panel = this.actionsPanel()?.nativeElement;
     const trigger = this.actionsTrigger()?.nativeElement;
     if (!this.mobileActions() || !panel || !trigger) return;
-    if (panel.matches(':popover-open')) {
+    if (this.nativePopover) return;
+    if (this.actionsExpanded()) {
       this.closeActions();
       return;
     }
-    panel.showPopover({ source: trigger });
+    this.actionsExpanded.set(true);
+    this.changeDetector.detectChanges();
     const rect = trigger.getBoundingClientRect();
     panel.style.top = `${Math.max(8, Math.min(rect.bottom + 8, (this.document.defaultView?.innerHeight ?? rect.bottom) - panel.offsetHeight - 8))}px`;
     panel.style.right = `${Math.max(8, this.document.documentElement.clientWidth - rect.right)}px`;
@@ -179,12 +203,20 @@ export class CitizenDetailComponent {
 
   protected closeActions(): void {
     const panel = this.actionsPanel()?.nativeElement;
-    if (panel?.matches(':popover-open')) panel.hidePopover();
+    if (this.nativePopover && panel?.matches(':popover-open')) panel.hidePopover();
     this.actionsExpanded.set(false);
   }
 
   protected onActionsToggle(): void {
-    this.actionsExpanded.set(this.actionsPanel()?.nativeElement.matches(':popover-open') ?? false);
+    if (!this.nativePopover) return;
+    const panel = this.actionsPanel()?.nativeElement;
+    this.actionsExpanded.set(panel?.matches(':popover-open') ?? false);
+    if (this.actionsExpanded() && panel) {
+      const rect = this.actionsTrigger()!.nativeElement.getBoundingClientRect();
+      panel.style.top = `${Math.max(8, Math.min(rect.bottom + 8, this.document.documentElement.clientHeight - panel.offsetHeight - 8))}px`;
+      panel.style.right = `${Math.max(8, this.document.documentElement.clientWidth - rect.right)}px`;
+      panel.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+    }
   }
 
   protected async copyLink(): Promise<void> {

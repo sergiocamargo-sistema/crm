@@ -13,6 +13,8 @@
   <app-icon name="menu" />
 </button>
 <div
+  appDismissOnNavigation
+  (navigationDismiss)="dismissForNavigation()"
   #actionsPanel
   class="citizen-actions-panel"
   [attr.popover]="nativePopover ? 'auto' : null"
@@ -38,7 +40,6 @@
         rel="noopener noreferrer"
         [attr.aria-label]="'Abrir WhatsApp de ' + citizen().name"
         title="Conversar no WhatsApp"
-        (click)="close()"
         ><app-icon name="whatsapp"
       /></a>
     }
@@ -50,7 +51,6 @@
         rel="noopener noreferrer"
         [attr.aria-label]="social.label + ' de ' + citizen().name"
         [title]="social.label"
-        (click)="close()"
         ><app-icon [name]="social.icon"
       /></a>
     }
@@ -61,7 +61,6 @@
       [queryParams]="{ municipes: citizen().id }"
       [attr.aria-label]="'Preparar etiqueta de ' + citizen().name"
       title="Imprimir etiqueta"
-      (click)="openLabels()"
       ><app-icon name="print"
     /></a>
     <button

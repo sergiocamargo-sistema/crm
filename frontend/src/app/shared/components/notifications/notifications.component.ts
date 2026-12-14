@@ -1,3 +1,4 @@
+import { DismissOnNavigationDirective } from '../../directives/dismiss-on-navigation.directive';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -8,7 +9,14 @@ import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.comp
 
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, IconComponent, LoadingSpinnerComponent],
+  imports: [
+    DismissOnNavigationDirective,
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    IconComponent,
+    LoadingSpinnerComponent,
+  ],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
 })
@@ -39,6 +47,10 @@ export class NotificationsComponent {
 
   protected follow(id: string, unread: boolean): void {
     if (unread) void this.notifications.markRead(id);
+  }
+
+  protected dismissForNavigation(): void {
+    this.trigger = null;
     this.panel().nativeElement.close();
   }
 

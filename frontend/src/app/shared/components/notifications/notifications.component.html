@@ -16,6 +16,8 @@
   }
 </button>
 <dialog
+  appDismissOnNavigation
+  (navigationDismiss)="dismissForNavigation()"
   #panel
   id="notification-panel"
   class="dialog notifications-dialog"

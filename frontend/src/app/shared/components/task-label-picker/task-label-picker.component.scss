@@ -17,6 +17,7 @@ app-task-labels {
   justify-self: stretch;
 }
 .label-panel {
+  display: none;
   position: fixed;
   inset: 0;
   margin: auto;
@@ -64,4 +65,10 @@ app-task-labels {
   padding: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+}
+
+.label-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }

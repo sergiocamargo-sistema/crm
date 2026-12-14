@@ -11,6 +11,8 @@
 }
 
 <dialog
+  appDismissOnNavigation
+  (navigationDismiss)="contactDialog.close()"
   #contactDialog
   class="dialog contact-dialog"
   aria-labelledby="new-contact-heading"
@@ -102,7 +104,6 @@
                 class="button"
                 routerLink="/solicitacoes/nova"
                 [queryParams]="{ municipe: citizenId() }"
-                (click)="contactDialog.close()"
                 >Nova solicitação</a
               >
             </div>

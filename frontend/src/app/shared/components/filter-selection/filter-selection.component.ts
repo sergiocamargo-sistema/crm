@@ -113,7 +113,7 @@ export class FilterSelectionComponent {
   }
   protected onFocusOut(event: FocusEvent): void {
     if (
-      !(event.relatedTarget instanceof Node) ||
+      event.relatedTarget instanceof Node &&
       !this.element.nativeElement.contains(event.relatedTarget)
     )
       this.opened.set(false);

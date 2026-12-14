@@ -17,19 +17,25 @@
             aria-label="Ações do munícipe"
             aria-controls="citizen-contact-actions"
             [attr.aria-expanded]="actionsExpanded()"
+            [attr.popovertarget]="nativePopover ? 'citizen-contact-actions' : null"
+            [attr.popovertargetaction]="nativePopover ? 'toggle' : null"
             (click)="toggleActions()"
           >
             <app-icon name="menu" />
           </button>
           <div
+            appDismissOnNavigation
+            (navigationDismiss)="closeActions()"
             #actionsPanel
             id="citizen-contact-actions"
             class="identity-actions icon-toolbar"
             role="group"
             aria-label="Contato e compartilhamento"
-            [attr.popover]="mobileActions() ? 'auto' : null"
+            [attr.popover]="mobileActions() && nativePopover ? 'auto' : null"
+            [class.identity-actions--mobile]="mobileActions()"
+            [class.identity-actions--fallback-open]="!nativePopover && actionsExpanded()"
+            (keydown.escape)="closeActions(); actionsTrigger.focus(); $event.preventDefault()"
             (toggle)="onActionsToggle()"
-            (click)="closeActions()"
           >
             @if (primaryWhatsapp(); as whatsapp) {
               <a
@@ -265,7 +271,7 @@
   }
   <p class="share-status" role="status">{{ shareStatus() }}</p>
   @defer (on viewport) {
-  <app-record-history [subject]="{ kind: 'citizen', id: id() }" />
+    <app-record-history [subject]="{ kind: 'citizen', id: id() }" />
   } @placeholder {
     <section><h2>Histórico de edições</h2></section>
   }

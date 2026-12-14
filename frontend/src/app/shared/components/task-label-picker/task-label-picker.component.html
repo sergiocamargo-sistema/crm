@@ -6,18 +6,22 @@
   [id]="controlId()"
   aria-label="Adicionar etiqueta"
   [attr.aria-invalid]="invalid() || null"
-  [attr.popovertarget]="panelId()"
+  [attr.popovertarget]="nativePopover ? panelId() : null"
+  [attr.aria-controls]="panelId()"
+  [attr.aria-expanded]="expanded()"
+  (click)="toggleFallback()"
   [disabled]="disabled()"
 >
   Adicionar etiqueta
   <app-icon name="down" />
 </button>
 
-<div
+<dialog
   #panel
   class="label-panel"
   [id]="panelId()"
-  popover="auto"
+  [attr.popover]="nativePopover ? 'auto' : null"
+  (close)="onPanelToggle()"
   role="group"
   [attr.aria-label]="contextLabel()"
   tabindex="-1"
@@ -51,7 +55,7 @@
   } @else {
     <p class="empty-labels">Nenhuma etiqueta cadastrada.</p>
   }
-</div>
+</dialog>
 
 @if (value().length) {
   <app-task-labels

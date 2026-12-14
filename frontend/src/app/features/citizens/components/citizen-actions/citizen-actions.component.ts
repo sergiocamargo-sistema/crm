@@ -1,3 +1,4 @@
+import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { Location } from '@angular/common';
 import {
@@ -21,7 +22,7 @@ import type { CitizenActionsSummary } from '../../../../core/models/citizen-summ
 import { supportsNativePopover } from '../../../../shared/browser/popover-support';
 
 @Component({
-  imports: [AuthorizedRouteDirective, IconComponent, RouterLink],
+  imports: [DismissOnNavigationDirective, AuthorizedRouteDirective, IconComponent, RouterLink],
   selector: 'app-citizen-actions',
   styleUrl: './citizen-actions.component.scss',
   templateUrl: './citizen-actions.component.html',
@@ -156,8 +157,9 @@ export class CitizenActionsComponent {
     }
   }
 
-  protected openLabels(): void {
-    this.close();
+  protected dismissForNavigation(): void {
+    if (!this.isOpen()) return;
+    this.close(false);
     this.navigationRequested.emit();
   }
 

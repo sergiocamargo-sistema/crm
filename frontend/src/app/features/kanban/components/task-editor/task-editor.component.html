@@ -1,4 +1,11 @@
-<dialog #editor class="dialog task-dialog" aria-labelledby="task-editor-title" (close)="onClose()">
+<dialog
+  appDismissOnNavigation
+  (navigationDismiss)="close()"
+  #editor
+  class="dialog task-dialog"
+  aria-labelledby="task-editor-title"
+  (close)="onClose()"
+>
   <div class="dialog__header">
     <div class="card-heading">
       <app-icon name="kanban" />
@@ -122,7 +129,6 @@
               class="request-link"
               [routerLink]="['/solicitacoes', model().requestId]"
               [fragment]="taskId() ?? undefined"
-              (click)="close()"
               >Abrir na solicitação <app-icon name="arrow"
             /></a>
           }
