@@ -315,6 +315,29 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadWorkHoursData"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadKanbanBoard"
             },
             "requestId": {

@@ -624,7 +624,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
             [
               'citizenId',
               'record.id',
-            'record.protocol',
+              'record.protocol',
               'record.title',
               'record.description',
               'record.dueAt',
@@ -701,6 +701,44 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return (records) => loadKanbanRead(records, false);
     case 'listTaskRequestChoices':
       return loadTaskRequestChoices;
+    case 'loadWorkHoursData':
+      return async (records) => {
+        const [requestRecords, metadata] = await Promise.all([
+          records.find([equals('group', requests)], {
+            select: [...stateFields, 'value.record.id'],
+          }),
+          records.find([equals('group', requestExtras)], {
+            select: [...stateFields, 'value.tasks'],
+          }),
+          records.find([equals('group', independentTasks)], {
+            select: [...stateFields, 'value.id', 'value.title'],
+          }),
+          records.find([equals('group', taskHistory)], {
+            select: [
+              ...stateFields,
+              'value.taskId',
+              'value.occurredAt',
+              'value.status',
+              'value.assigneeIds',
+            ],
+          }),
+        ]);
+        const requestIds = new Set(
+          requestRecords.filter((record) => !record.empty).map((record) => record.key),
+        );
+        await forEach(
+          metadata.filter(
+            (record) =>
+              !record.empty &&
+              requestIds.has(record.key) &&
+              (record.value as Partial<RequestExtras>).tasks === undefined,
+          ),
+          (record) =>
+            records.find([equals('group', requestGroup(record.key, 'tasks'))], {
+              select: [...stateFields, 'value.id', 'value.title'],
+            }),
+        );
+      };
     case 'loadKanbanWorkspace':
       return (records) => loadKanbanRead(records, true);
     case 'loadTaskCollaboration':

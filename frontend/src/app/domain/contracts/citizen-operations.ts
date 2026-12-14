@@ -1,3 +1,4 @@
+import type { WorkHoursData } from './work-hours-data';
 import type {
   CitizenDetail,
   NewCitizenInteraction,
@@ -71,6 +72,7 @@ export interface CitizenDetailOperations {
   deleteTaskLabel(id: string): Promise<void>;
   loadRequestList(query: RequestListQuery): RequestListResult;
   loadKanbanWorkspace(): KanbanWorkspace;
+  loadWorkHoursData(): WorkHoursData;
   loadKanbanBoard(): KanbanBoard;
   listTaskRequestChoices(): readonly TaskRequestChoice[];
   saveKanbanTask(id: string | null, draft: TaskDraft): string;

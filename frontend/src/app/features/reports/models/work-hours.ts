@@ -1,6 +1,5 @@
-import type { TaskHistoryEvent } from '../../../core/models/task-history';
+import type { WorkHoursTask, WorkHoursEvent } from '../../../domain/contracts/work-hours-data';
 import type { TeamUser } from '../../../core/models/collaboration';
-import type { KanbanTask } from '../../kanban/models/kanban';
 
 export const REPORT_TIME_ZONE = 'America/Sao_Paulo';
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: REPORT_TIME_ZONE });
@@ -62,7 +61,7 @@ export interface WorkPeriod {
   readonly running: boolean;
 }
 export interface WorkTile {
-  readonly task: KanbanTask;
+  readonly task: WorkHoursTask;
   readonly duration: number;
   readonly periods: readonly WorkPeriod[];
   readonly completedOnDay: boolean;
@@ -77,8 +76,8 @@ export const periodClock = (instant: number, dayEnd: number): string =>
   instant === dayEnd ? '24:00' : clock.format(instant);
 
 export function employeeWork(
-  tasks: readonly KanbanTask[],
-  history: readonly TaskHistoryEvent[],
+  tasks: readonly WorkHoursTask[],
+  history: readonly WorkHoursEvent[],
   users: readonly TeamUser[],
   query: { readonly day: string },
   now: number,
@@ -86,7 +85,7 @@ export function employeeWork(
   const window = reportDayWindow(query.day);
   if (!window || window.start >= now) return [];
   const end = Math.min(window.end, now);
-  const eventsByTask = new Map<string, TaskHistoryEvent[]>();
+  const eventsByTask = new Map<string, WorkHoursEvent[]>();
   for (const event of history) {
     if (!Number.isFinite(Date.parse(event.occurredAt)) || Date.parse(event.occurredAt) > now)
       continue;

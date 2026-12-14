@@ -1,3 +1,4 @@
+import type { WorkHoursData } from './contracts/work-hours-data';
 import type { CitizenAddressCorrection } from './contracts/citizen-address-review';
 import { citizenAddressEntries, editableCitizenAddress } from './citizen-address-review';
 import { formatPostalAddress, normalizePostalAddress } from './postal-address';
@@ -407,6 +408,22 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
   loadKanbanBoard(): KanbanBoard {
     const { tasks, labels, customColumns, order } = this.loadKanbanWorkspace();
     return { tasks, labels, customColumns, order };
+  }
+
+  loadWorkHoursData(): WorkHoursData {
+    const extras = this.requestExtras();
+    return {
+      tasks: [
+        ...this.independentTasks(),
+        ...this.requests().flatMap(({ record }) => extras[record.id]?.tasks ?? []),
+      ].map(({ id, title }) => ({ id, title })),
+      history: this.taskHistory().map(({ taskId, occurredAt, status, assigneeIds }) => ({
+        taskId,
+        occurredAt,
+        status,
+        assigneeIds,
+      })),
+    };
   }
 
   loadKanbanWorkspace(): KanbanWorkspace {

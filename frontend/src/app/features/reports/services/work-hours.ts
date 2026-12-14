@@ -11,17 +11,10 @@ export class WorkHours {
   readonly users = inject(TeamCollaborationService).users;
   readonly store = inject(WorkHoursStore);
   readonly query = this.store.query;
-  private readonly workspaceRead = new RemoteReadStore(
-    () => this.repository.loadKanbanWorkspace(),
-    {
-      tasks: [],
-      customColumns: [],
-      requests: [],
-      labels: [],
-      history: [],
-      order: { status: [], custom: [] },
-    },
-  );
+  private readonly workspaceRead = new RemoteReadStore(() => this.repository.loadWorkHoursData(), {
+    tasks: [],
+    history: [],
+  });
   readonly loading = this.workspaceRead.loading.asReadonly();
   readonly error = this.workspaceRead.error.asReadonly();
   private readonly workspace = this.workspaceRead.state;

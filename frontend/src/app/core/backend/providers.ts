@@ -31,6 +31,7 @@ const cachedReads: ReadonlySet<BackendOperation> = new Set([
   'listTextReferences',
   'loadKanbanBoard',
   'loadKanbanWorkspace',
+  'loadWorkHoursData',
   'listTaskRequestChoices',
   'loadTaskCollaboration',
   'listDepartments',
