@@ -17,6 +17,7 @@ export class UserManagementService {
   private readonly repository = inject(USER_MANAGEMENT_REPOSITORY);
   private readonly session = inject(SessionContext);
   private readonly connection = inject(DataConnection);
+  private readonly active = signal(false);
   private readonly refresh = signal(0);
   readonly store = new UserManagementStore();
 
@@ -34,6 +35,7 @@ export class UserManagementService {
         untracked(() => this.store.clear());
         return;
       }
+      if (!this.active()) return;
       untracked(() => this.store.startLoading());
       void this.repository.loadUserManagement(query).then(
         (result) => {
@@ -51,6 +53,15 @@ export class UserManagementService {
       );
     });
   }
+  activate(): void {
+    this.store.startLoading();
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
+  }
+
   reload(): void {
     this.refresh.update((value) => value + 1);
   }

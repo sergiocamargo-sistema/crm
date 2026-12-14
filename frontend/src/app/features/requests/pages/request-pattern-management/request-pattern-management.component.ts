@@ -66,6 +66,8 @@ export class RequestPatternManagementComponent {
   private trigger: HTMLElement | null = null;
 
   constructor() {
+    this.service.activate();
+    this.destroyRef.onDestroy(() => this.service.deactivate());
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
   }
 

@@ -12,6 +12,7 @@ export class TaskLabelManagementService {
   private readonly session = inject(SessionContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly cache = inject(QueryPageCache);
+  private readonly active = signal(false);
   private readonly refresh = signal(0);
   private readonly usageTarget = signal<{ id: string } | null>(null);
   readonly store = new TaskLabelManagementStore();
@@ -19,7 +20,7 @@ export class TaskLabelManagementService {
   constructor() {
     effect((onCleanup) => {
       this.connection.revision();
-      if (!this.session.profile()) return;
+      if (!this.session.profile() || !this.active()) return;
       const query = this.store.search().text;
       this.refresh();
       let active = true;
@@ -40,7 +41,7 @@ export class TaskLabelManagementService {
       const revision = this.connection.revision();
       const profile = this.session.profile();
       const target = this.usageTarget();
-      if (!profile || !target) {
+      if (!profile || !target || !this.active()) {
         this.store.requestUsage.set(null);
         return;
       }
@@ -67,6 +68,16 @@ export class TaskLabelManagementService {
           },
         );
     });
+  }
+
+  activate(): void {
+    this.store.startLoading();
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
+    this.usageTarget.set(null);
   }
 
   reload(): void {

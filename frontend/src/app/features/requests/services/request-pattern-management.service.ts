@@ -10,13 +10,14 @@ export class RequestPatternManagementService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
+  private readonly active = signal(false);
   private readonly refresh = signal(0);
   readonly store = new RequestPatternManagementStore();
 
   constructor() {
     effect((onCleanup) => {
       this.connection.revision();
-      if (!this.session.profile()) return;
+      if (!this.session.profile() || !this.active()) return;
       const query = this.store.search().text;
       this.refresh();
       let active = true;
@@ -34,6 +35,15 @@ export class RequestPatternManagementService {
         },
       );
     });
+  }
+
+  activate(): void {
+    this.store.startLoading();
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
   }
 
   reload(): void {

@@ -264,5 +264,9 @@
     </section>
   }
   <p class="share-status" role="status">{{ shareStatus() }}</p>
+  @defer (on viewport) {
   <app-record-history [subject]="{ kind: 'citizen', id: id() }" />
+  } @placeholder {
+    <section><h2>Histórico de edições</h2></section>
+  }
 </div>

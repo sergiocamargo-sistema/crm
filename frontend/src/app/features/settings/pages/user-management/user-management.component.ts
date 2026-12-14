@@ -166,6 +166,8 @@ export class UserManagementComponent {
   private readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
 
   constructor() {
+    this.service.activate();
+    this.destroyRef.onDestroy(() => this.service.deactivate());
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
     effect(() => {
       if (!this.allowed()) {

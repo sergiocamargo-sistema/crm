@@ -301,5 +301,9 @@
     <p class="form-error" role="alert">{{ failure() }}</p>
   }
   <p class="share-status" role="status">{{ status() }}</p>
+  @defer (on viewport) {
   <app-record-history [subject]="{ kind: 'request', id: id() }" />
+  } @placeholder {
+    <section><h2>Histórico de edições</h2></section>
+  }
 </div>

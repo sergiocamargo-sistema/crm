@@ -10,12 +10,13 @@ export class AutomationService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
   private readonly repository = inject(AUTOMATION_REPOSITORY);
+  private readonly active = signal(false);
   private readonly refresh = signal(0);
   readonly store = new AutomationStore();
   constructor() {
     effect((onCleanup) => {
       this.connection.revision();
-      if (!this.session.profile()) return;
+      if (!this.session.profile() || !this.active()) return;
       const query = this.store.search().text;
       this.refresh();
       let active = true;
@@ -40,6 +41,15 @@ export class AutomationService {
       );
     });
   }
+  activate(): void {
+    this.store.loading.set(true);
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
+  }
+
   reload(): void {
     this.refresh.update((value) => value + 1);
   }

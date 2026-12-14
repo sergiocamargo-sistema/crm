@@ -111,6 +111,8 @@ export class AutomationsComponent {
     viewChild.required<ElementRef<HTMLHeadingElement>>('editorHeading');
   private deleteTrigger: HTMLElement | null = null;
   constructor() {
+    this.service.activate();
+    this.destroyRef.onDestroy(() => this.service.deactivate());
     const subscription = this.route.queryParamMap.subscribe((params) => {
       const tab = params.get('aba');
       const runId = params.get('execucao') ?? '';

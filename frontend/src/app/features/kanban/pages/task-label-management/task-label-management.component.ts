@@ -81,6 +81,8 @@ export class TaskLabelManagementComponent {
   private readonly colorInput = viewChild<ElementRef<HTMLInputElement>>('editorColor');
 
   constructor() {
+    this.service.activate();
+    this.destroyRef.onDestroy(() => this.service.deactivate());
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
     this.destroyRef.onDestroy(() => this.clearRequestCount());
   }

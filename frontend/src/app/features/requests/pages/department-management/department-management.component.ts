@@ -3,6 +3,7 @@ import { AuthorizedRouteDirective } from '../../../../shared/directives/authoriz
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   computed,
   ElementRef,
   inject,
@@ -55,6 +56,8 @@ export class DepartmentManagementComponent {
   });
 
   constructor() {
+    this.service.activate();
+    inject(DestroyRef).onDestroy(() => this.service.deactivate());
     afterNextRender(() => this.heading().nativeElement.focus({ preventScroll: true }));
   }
 
