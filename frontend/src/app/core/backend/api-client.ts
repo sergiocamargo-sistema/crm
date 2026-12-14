@@ -25,7 +25,8 @@ export class ApiClient {
     operation: K,
     ...args: Parameters<BackendApi[K]>
   ): Promise<Awaited<ReturnType<BackendApi[K]>>> {
-    return this.activity.track(async () => {
+    const finish = this.activity.start();
+    try {
       const requestId = crypto.randomUUID();
       const body = JSON.stringify({ operation, args: persistentReferences(args), requestId });
       const mutation = !/^(load|list|prepare|search|sync)/u.test(operation);
@@ -46,7 +47,9 @@ export class ApiClient {
       const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
       if (mutation) this.connection.refresh();
       return payload.result;
-    });
+    } finally {
+      finish();
+    }
   }
   async upload(file: File): Promise<string> {
     return this.activity.track(async () => {
