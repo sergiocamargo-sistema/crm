@@ -78,7 +78,7 @@
             <ng-template #person>
               <span class="avatar" aria-hidden="true">
                 @if (avatarSource(citizen); as src) {
-                  <img [ngSrc]="src" width="36" height="36" alt="" (error)="avatarFailed(src)" />
+                  <img [ngSrc]="src" width="48" height="48" alt="" (error)="avatarFailed(src)" />
                 } @else {
                   {{ citizen.initials }}
                 }
