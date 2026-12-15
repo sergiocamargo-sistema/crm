@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../../../core/backend/read-request-context';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { SessionContext } from '../../../core/backend/session-context';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
@@ -9,6 +10,7 @@ import type { AutomationRuleDraft, TaskSetDraft, TaskTemplateDraft } from '../mo
 export class AutomationService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
+  private readonly readContext = inject(ReadRequestContext);
   private readonly repository = inject(AUTOMATION_REPOSITORY);
   private readonly active = signal(false);
   private readonly refresh = signal(0);
@@ -16,7 +18,7 @@ export class AutomationService {
   constructor() {
     let previousScope = '';
     effect((onCleanup) => {
-      const revision = this.connection.revision();
+      const revision = this.connection.version(['automations', 'tasks', 'requests', 'catalogs']);
       const profile = this.session.profile();
       if (!profile || !this.active()) {
         previousScope = '';
@@ -24,10 +26,12 @@ export class AutomationService {
       }
       const query = this.store.search().text;
       const refresh = this.refresh();
+      const controller = new AbortController();
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        controller.abort();
         clearTimeout(timer);
       });
       untracked(() => {
@@ -38,18 +42,20 @@ export class AutomationService {
       const delay = scope === previousScope ? 250 : 0;
       previousScope = scope;
       timer = setTimeout(() => {
-        void this.repository.loadAutomationWorkspace(query).then(
-          (result) => {
-            if (!active || query !== this.store.search().text) return;
-            this.store.response.set(result);
-            this.store.loading.set(false);
-          },
-          () => {
-            if (!active) return;
-            this.store.loading.set(false);
-            this.store.loadError.set('Não foi possível carregar as automações.');
-          },
-        );
+        void this.readContext
+          .run(controller.signal, () => this.repository.loadAutomationWorkspace(query))
+          .then(
+            (result) => {
+              if (!active || query !== this.store.search().text) return;
+              this.store.response.set(result);
+              this.store.loading.set(false);
+            },
+            () => {
+              if (!active) return;
+              this.store.loading.set(false);
+              this.store.loadError.set('Não foi possível carregar as automações.');
+            },
+          );
       }, delay);
     });
   }

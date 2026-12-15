@@ -185,13 +185,12 @@ export class PagedQueries {
     const key = this.queryKey(context, 'requests', query);
     if (
       !query.text.trim() &&
-      !query.status &&
-      !query.labelIds?.length &&
+      (query.labelIds?.length ?? 0) <= 1 &&
       !query.includedDepartmentIds.length &&
       !query.excludedDepartmentIds.length &&
       !Object.values(query.address ?? {}).some((value) => value.trim())
     ) {
-      const result = await this.unfilteredRequests(context, query, page, key);
+      const result = await this.requestPageFromIndex(context, query, page, key);
       if (result) return result;
     }
     const data = await this.cached(key, async () => {
@@ -221,7 +220,7 @@ export class PagedQueries {
     };
   }
 
-  private async unfilteredRequests(
+  private async requestPageFromIndex(
     context: RequestContext,
     query: RequestListQuery,
     page: PageRequest,
@@ -231,16 +230,22 @@ export class PagedQueries {
     return this.database.readSnapshot(async (reader) => {
       const version = await readVersion(reader);
       const records = new WorkspaceRecords(reader);
-      const selected =
-        (await this.indexedRequestPage(reader, records, query, page, version, key)) ??
-        (await this.legacyRequestPage(reader, query, page, version, key));
+      let indexed: Awaited<ReturnType<PagedQueries['indexedRequestPage']>> = null;
+      try {
+        indexed = await this.indexedRequestPage(reader, records, query, page, version, key);
+      } catch (error: unknown) {
+        const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+        if (code !== 9 && code !== 'failed-precondition') throw error;
+      }
+      if (!indexed && (query.status || query.labelIds?.length)) return null;
+      const selected = indexed ?? (await this.legacyRequestPage(reader, query, page, version, key));
       await requestListPageScope(selected.items.map(({ id }) => id))(records);
       const engine = createCrmEngine(decodeState(records.records).crm, workspaceTeam(context, []));
       const { items } = engine.loadRequestList(query);
       return {
         ...selected,
         items: items.map(requestRow),
-        total: selected.matchedTotal,
+        total: indexed?.total ?? selected.matchedTotal,
       };
     });
   }
@@ -252,11 +257,25 @@ export class PagedQueries {
     page: PageRequest,
     version: WorkspaceVersion,
     key: string,
-  ): Promise<CursorPage<{ readonly id: string }> | null> {
+  ): Promise<(CursorPage<{ readonly id: string }> & { readonly total: number }) | null> {
     if (!reader.count) return null;
     const after = this.cursorAfter(page, version, key);
     const ordering: DatabaseCountQuery = {
-      filters: requestGroupFilter,
+      filters: [
+        ...requestGroupFilter,
+        ...(query.status
+          ? [{ field: 'value.record.status', operator: 'equals' as const, value: query.status }]
+          : []),
+        ...(query.labelIds?.length === 1
+          ? [
+              {
+                field: 'value.record.labelIds',
+                operator: 'array-contains' as const,
+                value: query.labelIds[0],
+              },
+            ]
+          : []),
+      ],
       order: {
         field: requestCreatedAtMsField,
         direction: query.order === 'recent' ? 'descending' : 'ascending',
@@ -269,9 +288,9 @@ export class PagedQueries {
         ? undefined
         : requestCreatedAtMs(await reader.get<StateRecord>('crmRecords', cursorId));
     if (cursorId !== undefined && afterDate === undefined) return null;
-    const [stored, indexed, sentinel, rows] = await Promise.all([
+    const [stored, indexed, sentinel, rows, matching] = await Promise.all([
       reader.count('crmRecords', { filters: requestGroupFilter }),
-      reader.count('crmRecords', ordering),
+      reader.count('crmRecords', { ...ordering, filters: requestGroupFilter }),
       reader.get<Pick<StateRecord, 'empty'>>('crmRecords', emptyRequestRecordId),
       reader.find<StateRecord>('crmRecords', {
         ...ordering,
@@ -281,6 +300,7 @@ export class PagedQueries {
         select: requestListPageFields,
         limit: page.limit + 1,
       }),
+      query.status || query.labelIds?.length ? reader.count('crmRecords', ordering) : null,
     ]);
     // A contagem ordenada exclui documentos ainda sem o campo derivado.
     // As duas contagens precisam vir do mesmo snapshot, inclusive durante a migração.
@@ -290,7 +310,7 @@ export class PagedQueries {
     for (const { id, value } of selected) records.include(id, value, requestListPageFields);
     const items = selected.map(({ value }) => ({ id: value.key }));
     const continuation = rows.length > page.limit ? (items.at(-1)?.id ?? null) : null;
-    return this.pageResult(items, total, continuation, version, key);
+    return { ...this.pageResult(items, matching ?? total, continuation, version, key), total };
   }
 
   private async legacyRequestPage(

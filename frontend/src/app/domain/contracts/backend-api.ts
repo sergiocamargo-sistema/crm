@@ -1,3 +1,4 @@
+import type { NotificationSummary, NotificationPage } from './notification-center';
 import type { CitizenAddressReviewItem } from './citizen-address-review';
 import type { RecordHistoryOperations } from './record-history';
 import type { CitizenDetailOperations } from './citizen-operations';
@@ -77,6 +78,8 @@ export interface BackendApi
   loadReferralBranch(id: string | null): ReferralTreeBranch | null;
   loadNotifications(): readonly TaskMentionNotification[];
   loadNotificationCenter(): readonly CrmNotification[];
+  loadNotificationSummary(): Promise<NotificationSummary>;
+  loadNotificationPage(page: PageRequest): Promise<NotificationPage>;
   markNotificationCenterRead(notificationId: string | null): void;
   markNotificationRead(id: string): void;
   markAllNotificationsRead(): void;

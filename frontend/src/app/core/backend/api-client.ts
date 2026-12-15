@@ -1,3 +1,4 @@
+import { ReadRequestContext, readAbortReason } from './read-request-context';
 import { mutationTopics } from '../../domain/contracts/operation-impact';
 import { SessionContext } from './session-context';
 import { inject, Service } from '@angular/core';
@@ -20,6 +21,7 @@ export class ApiError extends Error {
 @Service()
 export class ApiClient {
   private readonly session = inject(SessionContext);
+  private readonly readContext = inject(ReadRequestContext);
   private readonly auth = inject(AUTH_REPOSITORY);
   private readonly connection = inject(DataConnection);
   private readonly appCheck = inject(AppCheckTokenProvider);
@@ -34,21 +36,29 @@ export class ApiClient {
       const requestId = crypto.randomUUID();
       const body = JSON.stringify({ operation, args: persistentReferences(args), requestId });
       const mutation = !/^(load|list|prepare|search|sync)/u.test(operation);
+      const signal = mutation ? undefined : this.readContext.signal;
       // Repetições de rede usam a mesma chave; o servidor devolve o resultado já confirmado.
-      let response: Response | undefined;
+      let payload: ApiResult<Awaited<ReturnType<BackendApi[K]>>> | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          response = await this.request(
+          payload = await this.request<ApiResult<Awaited<ReturnType<BackendApi[K]>>>>(
             '/v1/actions',
             { method: 'POST', headers: { 'Content-Type': 'application/json' }, body },
             attempt > 0,
+            signal,
           );
           break;
         } catch (error) {
-          if (error instanceof ApiError || attempt === 1) throw error;
+          if (
+            signal?.aborted ||
+            error instanceof ApiError ||
+            error instanceof SyntaxError ||
+            attempt === 1
+          )
+            throw error;
         }
       }
-      const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
+      if (!payload) throw new Error('Resposta indisponível.');
       const topics = mutationTopics(operation);
       if (mutation && topics.length) {
         const epoch = this.session.workspaceVersion()?.epoch;
@@ -74,7 +84,7 @@ export class ApiClient {
   }
   async upload(file: File): Promise<string> {
     return this.activity.track(async () => {
-      const response = await this.request('/v1/files', {
+      const response = await this.request<{ reference: string }>('/v1/files', {
         method: 'POST',
         headers: {
           'Content-Type': file.type || 'application/octet-stream',
@@ -82,36 +92,63 @@ export class ApiClient {
         },
         body: file,
       });
-      return ((await response.json()) as { reference: string }).reference;
+      return response.reference;
     });
   }
-  private async request(path: string, init: RequestInit, forceRefresh = false): Promise<Response> {
-    const [token, appToken] = await Promise.all([
-      this.auth.getToken(forceRefresh),
-      this.appCheck.token(),
-    ]);
-    const response = await fetch(`${backendConfig.url}${path}`, {
-      ...init,
-      headers: {
-        ...(init.headers as Record<string, string> | undefined),
-        Authorization: `Bearer ${token}`,
-        'X-Firebase-AppCheck': appToken,
-      },
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (!response.ok) {
-      const error = (await response.json().catch(() => null)) as {
-        code?: string;
-        title?: string;
-      } | null;
-      if (response.status === 401) await this.auth.expireSession(token);
-      throw new ApiError(
-        response.status,
-        error?.code ?? 'REQUEST_FAILED',
-        error?.title ?? 'Não foi possível concluir a operação. Tente novamente.',
-      );
+  private async request<T>(
+    path: string,
+    init: RequestInit,
+    forceRefresh = false,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    if (signal?.aborted) throw readAbortReason(signal);
+    const controller = new AbortController();
+    const cancel = () => controller.abort(signal ? readAbortReason(signal) : undefined);
+    signal?.addEventListener('abort', cancel, { once: true });
+    const timer = setTimeout(
+      () => controller.abort(new DOMException('Tempo esgotado.', 'TimeoutError')),
+      60_000,
+    );
+    try {
+      const authorization = Promise.all([this.auth.getToken(forceRefresh), this.appCheck.token()]);
+      const [token, appToken] = await new Promise<[string, string]>((resolve, reject) => {
+        const aborted = () => {
+          controller.signal.removeEventListener('abort', aborted);
+          reject(readAbortReason(controller.signal));
+        };
+        controller.signal.addEventListener('abort', aborted, { once: true });
+        authorization
+          .then(resolve, reject)
+          .finally(() => controller.signal.removeEventListener('abort', aborted));
+        if (controller.signal.aborted) aborted();
+      });
+      if (controller.signal.aborted) throw readAbortReason(controller.signal);
+      const response = await fetch(`${backendConfig.url}${path}`, {
+        ...init,
+        headers: {
+          ...(init.headers as Record<string, string> | undefined),
+          Authorization: `Bearer ${token}`,
+          'X-Firebase-AppCheck': appToken,
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const error = (await response.json().catch(() => null)) as {
+          code?: string;
+          title?: string;
+        } | null;
+        if (response.status === 401) await this.auth.expireSession(token);
+        throw new ApiError(
+          response.status,
+          error?.code ?? 'REQUEST_FAILED',
+          error?.title ?? 'Não foi possível concluir a operação. Tente novamente.',
+        );
+      }
+      return (await response.json()) as T;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
     }
-    return response;
   }
 }
 

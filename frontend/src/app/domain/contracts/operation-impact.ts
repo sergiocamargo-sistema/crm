@@ -50,6 +50,16 @@ export function mutationTopics(operation: BackendOperation): readonly DataTopic[
 
 export function readTopics(operation: string): readonly DataTopic[] {
   switch (operation) {
+    case 'loadBackupManagement':
+      return ['backups'];
+    case 'loadUserAccessTargets':
+    case 'loadUserAccessHistory':
+    case 'loadUserManagement':
+      return ['team'];
+    case 'loadNotificationSummary':
+    case 'loadNotificationPage':
+    case 'loadNotificationCenter':
+      return ['notifications', 'team', 'backups'];
     case 'loadWorkHoursData':
       return ['tasks'];
     case 'loadDetail':

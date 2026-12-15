@@ -113,5 +113,14 @@
         }
       }
     </ul>
+    <app-page-loader
+      [loading]="notifications.loading()"
+      [loadingMore]="notifications.loadingMore()"
+      [hasMore]="notifications.hasMore()"
+      [loadedCount]="items().length"
+      [error]="notifications.moreError()"
+      (loadMore)="notifications.loadMore()"
+      (retry)="notifications.loadMore()"
+    />
   </div>
 </dialog>

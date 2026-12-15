@@ -126,12 +126,16 @@ async function memberForIdentity(
 
 export class AccessService {
   private teamCache: { expires: number; users: readonly TeamUser[] } | undefined;
+  private teamPending: Promise<readonly TeamUser[]> | undefined;
+  private teamGeneration = 0;
   constructor(
     private readonly identity: IdentityProvider,
     private readonly database: DocumentDatabase,
   ) {}
   invalidateTeamCache(): void {
     this.teamCache = undefined;
+    this.teamGeneration++;
+    this.teamPending = undefined;
   }
 
   async authorize(token: string, traceId?: string, includeTeam = true): Promise<RequestContext> {
@@ -150,16 +154,8 @@ export class AccessService {
     const actor = accessUser(identity.id, member!);
     let users: readonly TeamUser[] = [actor];
     if (includeTeam) {
-      if (!this.teamCache || this.teamCache.expires < Date.now()) {
-        const members = await this.database.find<MemberAccess>('teamAccess');
-        this.teamCache = {
-          expires: Date.now() + 30_000,
-          users: members
-            .filter(({ value }) => value.active && ['admin', 'member'].includes(value.role))
-            .map(({ id, value }) => accessUser(id, value)),
-        };
-      }
-      users = [...this.teamCache.users.filter((user) => user.id !== actor.id), actor].sort((a, b) =>
+      const directory = await this.teamDirectory();
+      users = [...directory.filter((user) => user.id !== actor.id), actor].sort((a, b) =>
         a.name.localeCompare(b.name, 'pt-BR'),
       );
     }
@@ -172,6 +168,28 @@ export class AccessService {
       traceId,
       access: { canManageUsers: canManageUsers(member!), permissions: grantedPermissions(member!) },
     };
+  }
+
+  private teamDirectory(): Promise<readonly TeamUser[]> {
+    if (this.teamCache && this.teamCache.expires >= Date.now())
+      return Promise.resolve(this.teamCache.users);
+    if (this.teamPending) return this.teamPending;
+    const generation = this.teamGeneration;
+    const pending = this.database
+      .find<MemberAccess>('teamAccess')
+      .then((members) => {
+        if (generation !== this.teamGeneration) return this.teamDirectory();
+        const users = members
+          .filter(({ value }) => value.active && ['admin', 'member'].includes(value.role))
+          .map(({ id, value }) => accessUser(id, value));
+        this.teamCache = { expires: Date.now() + 30_000, users };
+        return users;
+      })
+      .finally(() => {
+        if (this.teamPending === pending) this.teamPending = undefined;
+      });
+    this.teamPending = pending;
+    return pending;
   }
 
   private async claimReassignedAccess(
@@ -239,7 +257,7 @@ export class AccessService {
           { count: 1 },
         ),
       );
-      this.teamCache = undefined;
+      this.invalidateTeamCache();
       return { id: current.id, value: member };
     });
   }
@@ -299,7 +317,7 @@ export class AccessService {
           { count: 1 },
         ),
       );
-      this.teamCache = undefined;
+      this.invalidateTeamCache();
       return member;
     });
   }

@@ -1,26 +1,97 @@
+import { textReferenceTarget } from '../../domain/text-reference-target';
+import { QueryPageCache } from '../../core/backend/query-page-cache';
+import { SessionContext } from '../../core/backend/session-context';
+import { DataConnection } from '../../core/backend/data-connection';
 import { computed, DOCUMENT, inject, Service, type Signal } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../../features/citizens/repositories/citizen-detail-repository';
 import { TeamCollaborationService } from '../../core/services/team-collaboration.service';
 import { RemoteReadStore } from '../../core/stores/read-store';
 import type { RichTextPart, TextReference } from '../../core/models/collaboration';
 
+interface QueuedReference {
+  readonly href: string;
+  readonly scope: string;
+  readonly resolve: (value: TextReference | null) => void;
+  readonly reject: (error: unknown) => void;
+}
+
 @Service()
 export class TextReferencesService {
+  private readonly cache = inject(QueryPageCache);
+  private readonly session = inject(SessionContext);
+  private readonly connection = inject(DataConnection);
+  private readonly queue: QueuedReference[] = [];
+  private flushing = false;
+
+  private scope(): string {
+    const profile = this.session.profile();
+    return JSON.stringify([profile?.actor.id, profile?.access, this.connection.version()]);
+  }
+
+  private resolveLinks(hrefs: readonly string[]): Promise<readonly TextReference[]> {
+    return Promise.all(
+      hrefs.map((href) =>
+        this.cache.read(
+          ['resolveTextReferences', href],
+          () =>
+            new Promise<TextReference | null>((resolve, reject) => {
+              this.queue.push({ href, scope: this.scope(), resolve, reject });
+              this.schedule();
+            }),
+        ),
+      ),
+    ).then((items) => items.filter((item): item is TextReference => item !== null));
+  }
+
+  private schedule(): void {
+    if (this.flushing) return;
+    this.flushing = true;
+    queueMicrotask(() => {
+      void this.flush();
+    });
+  }
+
+  private async flush(): Promise<void> {
+    const scope = this.scope();
+    const entries = this.queue.splice(0, 50);
+    const current = entries.filter((entry) => entry.scope === scope);
+    for (const entry of entries) if (entry.scope !== scope) entry.resolve(null);
+    try {
+      if (current.length) {
+        const references = await this.repository.resolveTextReferences(
+          current.map((entry) => entry.href),
+        );
+        const byHref = new Map(references.map((reference) => [reference.href, reference]));
+        for (const entry of current)
+          entry.resolve(entry.scope === this.scope() ? (byHref.get(entry.href) ?? null) : null);
+      }
+    } catch (error: unknown) {
+      for (const entry of current) entry.reject(error);
+    } finally {
+      this.flushing = false;
+      if (this.queue.length) this.schedule();
+    }
+  }
+
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly document = inject(DOCUMENT);
   private readonly team = inject(TeamCollaborationService);
   /** Criar no contexto do consumidor vincula a consulta à vida daquele componente. */
   observeParts(text: Signal<string>): Signal<readonly RichTextPart[]> {
-    const needsReferences = computed(() =>
-      this.parts(text()).some(
-        (part) => part.kind === 'link' && part.internal && this.isRecordLink(part.href),
+    const hrefs = computed(() => [
+      ...new Set(
+        this.parts(text()).flatMap((part) => {
+          if (part.kind !== 'link' || !part.internal) return [];
+          const target = textReferenceTarget(part.href);
+          return target ? [target.href] : [];
+        }),
       ),
-    );
+    ]);
     const records = new RemoteReadStore<readonly TextReference[]>(
-      () => this.repository.listTextReferences(),
+      () => this.resolveLinks(hrefs()),
       [],
-      undefined,
-      needsReferences,
+      hrefs,
+      () => hrefs().length > 0,
     );
     return computed(() => this.parts(text(), records.state()));
   }
@@ -51,15 +122,6 @@ export class TextReferencesService {
     }
     if (offset < text.length) parts.push({ kind: 'text', text: text.slice(offset) });
     return parts;
-  }
-  private isRecordLink(href: string): boolean {
-    const url = new URL(href, this.document.location.origin);
-    return (
-      /^\/(?:municipes|solicitacoes|interacoes|conversas|agendamentos)\/[^/]+$/u.test(
-        url.pathname,
-      ) ||
-      (url.pathname === '/kanban' && !!url.searchParams.get('tarefa')?.trim())
-    );
   }
 
   private linkPart(text: string, records: readonly TextReference[]): RichTextPart {

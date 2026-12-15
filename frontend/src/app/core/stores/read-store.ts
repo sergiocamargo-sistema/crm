@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../backend/read-request-context';
 import type { DataTopic } from '../../domain/contracts/operation-impact';
 import { effect, inject, signal, type Signal } from '@angular/core';
 import { DataConnection } from '../backend/data-connection';
@@ -13,7 +14,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
   readonly loading = signal(true);
   readonly error = signal('');
   constructor(
-    load: () => Promise<T> | T,
+    load: (signal: AbortSignal) => Promise<T> | T,
     initial: T,
     key?: () => unknown,
     enabled?: () => boolean,
@@ -22,6 +23,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
     const state = signal(initial);
     super(state.asReadonly());
     const connection = inject(DataConnection);
+    const context = inject(ReadRequestContext);
     const session = inject(SessionContext);
     let previousKey: string | undefined;
     let previousOwner: string | undefined;
@@ -40,6 +42,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
       if (owner !== previousOwner || currentKey !== previousKey) state.set(initial);
       previousOwner = owner;
       previousKey = currentKey;
+      const controller = new AbortController();
       let active = true;
       this.loading.set(true);
       this.error.set('');
@@ -53,12 +56,13 @@ export class RemoteReadStore<T> extends ReadStore<T> {
       };
       onCleanup(() => {
         active = false;
+        controller.abort();
         settle();
       });
       // Executar load dentro do effect registra os parâmetros signals lidos pelo service.
       let result: Promise<T>;
       try {
-        result = Promise.resolve(load());
+        result = context.run(controller.signal, () => Promise.resolve(load(controller.signal)));
       } catch (error) {
         result = Promise.reject(error);
       }

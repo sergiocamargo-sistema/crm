@@ -90,3 +90,8 @@ export interface UserManagementResult {
   readonly roles: readonly AccessRoleOption[];
   readonly history: readonly UserAccessHistory[];
 }
+
+export interface UserAccessLookup {
+  readonly id: string;
+  readonly email?: string;
+}

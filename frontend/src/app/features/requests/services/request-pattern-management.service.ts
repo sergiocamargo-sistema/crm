@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../../../core/backend/read-request-context';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { SessionContext } from '../../../core/backend/session-context';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
@@ -9,6 +10,7 @@ import { RequestPatternManagementStore } from '../stores/request-pattern-managem
 export class RequestPatternManagementService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
+  private readonly readContext = inject(ReadRequestContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly active = signal(false);
   private readonly refresh = signal(0);
@@ -17,7 +19,7 @@ export class RequestPatternManagementService {
   constructor() {
     let previousScope = '';
     effect((onCleanup) => {
-      const revision = this.connection.revision();
+      const revision = this.connection.version(['requests', 'catalogs']);
       const profile = this.session.profile();
       if (!profile || !this.active()) {
         previousScope = '';
@@ -25,10 +27,12 @@ export class RequestPatternManagementService {
       }
       const query = this.store.search().text;
       const refresh = this.refresh();
+      const controller = new AbortController();
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        controller.abort();
         clearTimeout(timer);
       });
       untracked(() => this.store.startLoading());
@@ -36,15 +40,17 @@ export class RequestPatternManagementService {
       const delay = scope === previousScope ? 250 : 0;
       previousScope = scope;
       timer = setTimeout(() => {
-        void this.repository.loadRequestPatternManagement(query).then(
-          (result) => {
-            if (active && query === this.store.search().text)
-              this.store.receiveResult(result, query);
-          },
-          () => {
-            if (active && query === this.store.search().text) this.store.fail(query);
-          },
-        );
+        void this.readContext
+          .run(controller.signal, () => this.repository.loadRequestPatternManagement(query))
+          .then(
+            (result) => {
+              if (active && query === this.store.search().text)
+                this.store.receiveResult(result, query);
+            },
+            () => {
+              if (active && query === this.store.search().text) this.store.fail(query);
+            },
+          );
       }, delay);
     });
   }

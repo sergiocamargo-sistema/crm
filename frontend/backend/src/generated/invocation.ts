@@ -17,15 +17,16 @@ import type { RequestListQuery, RequestListResult, RequestListPage } from '../..
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
-import type { UserManagementResult, UserAccessRecord, UserAccessDraft, UserAccessBatchPatch, UserAccessBatchResult, UserAccessBatchTarget } from '../../../src/app/domain/contracts/user-access';
+import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
+import type { UserAccessHistory, UserAccessLookup, UserManagementResult, UserAccessRecord, UserAccessDraft, UserAccessBatchPatch, UserAccessBatchResult, UserAccessBatchTarget } from '../../../src/app/domain/contracts/user-access';
 import type { BackupCredentials, BackupChunkRequest, LocalBackupOperations } from '../../../src/app/domain/contracts/local-backup';
+import type { NotificationSummary, NotificationPage } from '../../../src/app/domain/contracts/notification-center';
 import type { RecordHistoryOperations } from '../../../src/app/domain/contracts/record-history';
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
 import type { AutomationOperations } from '../../../src/app/domain/contracts/automation-operations';
 import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
-import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 export type ConcreteInvocation =
   | { readonly operation: 'loadCitizenRegistration'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'createCitizen'; readonly requestId: string; readonly args: [command: CitizenRegistrationCommand] }
@@ -46,6 +47,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'addTaskComment'; readonly requestId: string; readonly args: [id: string, text: string, parentId: string | null] }
   | { readonly operation: 'addTaskAttachments'; readonly requestId: string; readonly args: [id: string, attachments: readonly RequestAttachment[]] }
   | { readonly operation: 'listTextReferences'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'resolveTextReferences'; readonly requestId: string; readonly args: [hrefs: readonly string[]] }
   | { readonly operation: 'moveKanbanTask'; readonly requestId: string; readonly args: [id: string, status: TaskStatus] }
   | { readonly operation: 'positionKanbanTask'; readonly requestId: string; readonly args: [id: string, target: KanbanMoveTarget, beforeId: string | null] }
   | { readonly operation: 'assignKanbanTaskColumn'; readonly requestId: string; readonly args: [id: string, columnId: string | null] }
@@ -94,7 +96,9 @@ export type ConcreteInvocation =
   | { readonly operation: 'saveAutomationRule'; readonly requestId: string; readonly args: [id: string | null, version: number | null, draft: AutomationRuleDraft] }
   | { readonly operation: 'deleteAutomationRule'; readonly requestId: string; readonly args: [id: string, version: number] }
   | { readonly operation: 'retryAutomationRun'; readonly requestId: string; readonly args: [id: string] }
-  | { readonly operation: 'loadUserManagement'; readonly requestId: string; readonly args: [query: string] }
+  | { readonly operation: 'loadUserManagement'; readonly requestId: string; readonly args: [query: string, includeHistory?: boolean] }
+  | { readonly operation: 'loadUserAccessTargets'; readonly requestId: string; readonly args: [targets: readonly UserAccessLookup[]] }
+  | { readonly operation: 'loadUserAccessHistory'; readonly requestId: string; readonly args: [page: PageRequest] }
   | { readonly operation: 'saveUserAccess'; readonly requestId: string; readonly args: [id: string | null, version: number | null, draft: UserAccessDraft] }
   | { readonly operation: 'saveUserAccessBatch'; readonly requestId: string; readonly args: [targets: readonly UserAccessBatchTarget[], patch: UserAccessBatchPatch] }
   | { readonly operation: 'loadBackupManagement'; readonly requestId: string; readonly args: [] }
@@ -129,6 +133,8 @@ export type ConcreteInvocation =
   | { readonly operation: 'loadReferralBranch'; readonly requestId: string; readonly args: [id: string | null] }
   | { readonly operation: 'loadNotifications'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadNotificationCenter'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadNotificationSummary'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadNotificationPage'; readonly requestId: string; readonly args: [page: PageRequest] }
   | { readonly operation: 'markNotificationCenterRead'; readonly requestId: string; readonly args: [notificationId: string | null] }
   | { readonly operation: 'markNotificationRead'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'markAllNotificationsRead'; readonly requestId: string; readonly args: [] }

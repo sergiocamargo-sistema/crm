@@ -38,6 +38,8 @@ const cachedReads: ReadonlySet<BackendOperation> = new Set([
   'listRequestPatterns',
 ]);
 
+const sharedPendingReads: ReadonlySet<BackendOperation> = new Set(['loadBackupManagement']);
+
 function apiRepository(): AsyncRepository<BackendApi> {
   const client = inject(ApiClient);
   const cache = inject(QueryPageCache);
@@ -50,8 +52,12 @@ function apiRepository(): AsyncRepository<BackendApi> {
       typeof key === 'string' && key !== 'then'
         ? (...args: readonly unknown[]) => {
             const operation = key as BackendOperation;
-            return cachedReads.has(operation)
-              ? cache.read([operation, args], () => call(operation, ...args))
+            return cachedReads.has(operation) || sharedPendingReads.has(operation)
+              ? cache.read(
+                  [operation, args],
+                  () => call(operation, ...args),
+                  sharedPendingReads.has(operation) ? 0 : 30_000,
+                )
               : call(operation, ...args);
           }
         : undefined,
@@ -80,9 +86,31 @@ export const BACKEND_PROVIDERS: Provider[] = [
     provide: NOTIFICATIONS_REPOSITORY,
     useFactory: () => {
       const api = inject(ApiClient);
+      const cache = inject(QueryPageCache);
+      let generation = 0;
       return {
-        load: () => api.call('loadNotificationCenter'),
-        markRead: (id: string | null) => api.call('markNotificationCenterRead', id),
+        loadSummary: () =>
+          cache.read(
+            ['loadNotificationSummary', generation],
+            () => api.call('loadNotificationSummary'),
+            0,
+          ),
+        loadPage: (page: import('../../domain/contracts/pagination').PageRequest) =>
+          cache.read(
+            ['loadNotificationPage', generation, page],
+            () => api.call('loadNotificationPage', page),
+            0,
+          ),
+        load: () =>
+          cache.read(
+            ['loadNotificationCenter', generation],
+            () => api.call('loadNotificationCenter'),
+            0,
+          ),
+        markRead: async (id: string | null) => {
+          await api.call('markNotificationCenterRead', id);
+          generation++;
+        },
       };
     },
   },

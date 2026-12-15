@@ -1,5 +1,6 @@
+import { firebaseCliAuth } from './infrastructure/firebase-cli-credential';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
-import { FieldPath, getFirestore, type BulkWriter, type Firestore } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore, type BulkWriter, Firestore } from 'firebase-admin/firestore';
 import { performanceProjections, PERFORMANCE_FIELDS } from './application/performance-projections';
 
 interface BackfillCounts {
@@ -96,8 +97,11 @@ async function main(args: readonly string[]): Promise<void> {
   const { project, apply } = options(args);
   const app = initializeApp({ projectId: project });
   let writer: BulkWriter | undefined;
+  let standalone: Firestore | undefined;
   try {
-    const database = getFirestore(app);
+    const auth = firebaseCliAuth();
+    const settings = { projectId: project, auth };
+    const database = auth ? (standalone = new Firestore(settings)) : getFirestore(app);
     if (apply) {
       writer = database.bulkWriter({
         throttling: { initialOpsPerSecond: 80, maxOpsPerSecond: 80 },
@@ -120,11 +124,18 @@ async function main(args: readonly string[]): Promise<void> {
     }
   } finally {
     await writer?.close();
+    await standalone?.terminate();
     await deleteApp(app);
   }
 }
 
-void main(process.argv.slice(2)).catch(() => {
+void main(process.argv.slice(2)).catch((error: unknown) => {
+  console.error(
+    JSON.stringify({
+      name: error instanceof Error ? error.name : 'unknown',
+      code: error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined,
+    }),
+  );
   console.error(
     JSON.stringify({ error: 'Não foi possível atualizar o índices de desempenho.', usage }),
   );

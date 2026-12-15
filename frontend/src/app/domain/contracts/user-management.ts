@@ -1,4 +1,7 @@
+import type { CursorPage, PageRequest } from './pagination';
 import type {
+  UserAccessHistory,
+  UserAccessLookup,
   UserManagementResult,
   UserAccessRecord,
   UserAccessDraft,
@@ -8,6 +11,7 @@ import type {
 } from './user-access';
 export { ACCESS_PERMISSIONS, MAX_USER_ACCESS_BATCH } from './user-access';
 export type {
+  UserAccessLookup,
   AccessPermission,
   AccessRole,
   UserAccessDraft,
@@ -20,8 +24,11 @@ export type {
   UserAccessHistory,
   UserManagementResult,
 } from './user-access';
+
 export interface UserManagementOperations {
-  loadUserManagement(query: string): UserManagementResult;
+  loadUserManagement(query: string, includeHistory?: boolean): UserManagementResult;
+  loadUserAccessTargets(targets: readonly UserAccessLookup[]): readonly UserAccessRecord[];
+  loadUserAccessHistory(page: PageRequest): CursorPage<UserAccessHistory>;
   saveUserAccess(
     id: string | null,
     version: number | null,

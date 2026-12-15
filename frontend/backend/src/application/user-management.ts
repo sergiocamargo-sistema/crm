@@ -1,3 +1,5 @@
+import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
+import type { UserAccessLookup } from '../../../src/app/domain/contracts/user-management';
 import { MODULE_ACCESS_OPTIONS } from '../../../src/app/domain/module-access';
 import { createHash, randomUUID } from 'node:crypto';
 import { MAX_USER_ACCESS_BATCH } from '../../../src/app/domain/contracts/user-management';
@@ -238,7 +240,11 @@ function batchPolicy(user: UserAccessRecord, patch: UserAccessBatchPatch): Acces
 export class UserManagement {
   constructor(private readonly database: DocumentDatabase) {}
 
-  async load(context: RequestContext, query: string): Promise<UserManagementResult> {
+  async load(
+    context: RequestContext,
+    query: string,
+    includeHistory = true,
+  ): Promise<UserManagementResult> {
     requireManager(
       context,
       await this.database.get<MemberAccess>('teamAccess', context.identity.id),
@@ -246,10 +252,12 @@ export class UserManagement {
     const [members, invitations, history] = await Promise.all([
       this.database.find<ManagedAccess>('teamAccess'),
       this.database.find<ManagedAccess>('crmAccessInvitations'),
-      this.database.find<UserAccessHistory>('crmAccessHistory', {
-        order: { field: 'occurredAt', direction: 'descending' },
-        limit: 100,
-      }),
+      includeHistory
+        ? this.database.find<UserAccessHistory>('crmAccessHistory', {
+            order: { field: 'occurredAt', direction: 'descending' },
+            limit: 100,
+          })
+        : Promise.resolve([]),
     ]);
     const all = [
       ...members.map((item) => record(item, false)),
@@ -276,6 +284,132 @@ export class UserManagement {
         )
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id)),
       history: history.map(({ value }) => value),
+    };
+  }
+
+  async targets(
+    context: RequestContext,
+    targets: readonly UserAccessLookup[],
+  ): Promise<readonly UserAccessRecord[]> {
+    requireManager(
+      context,
+      await this.database.get<MemberAccess>('teamAccess', context.identity.id),
+    );
+    if (targets.length > MAX_USER_ACCESS_BATCH)
+      throw new ApplicationError(400, 'INVALID_INPUT', 'Informe até 100 acessos.');
+    const results = await Promise.all(
+      targets.map(async (target) => {
+        if (!/^[\w-]{1,160}$/u.test(target.id))
+          throw new ApplicationError(400, 'INVALID_INPUT', 'Acesso inválido.');
+        const [member, invitation] = await Promise.all([
+          this.database.get<ManagedAccess>('teamAccess', target.id),
+          this.database.get<ManagedAccess>('crmAccessInvitations', target.id),
+        ]);
+        if (member) return [record({ id: target.id, value: member }, false)];
+        if (invitation) return [record({ id: target.id, value: invitation }, true)];
+        if (!target.email) return [];
+        const email = normalizedEmail(target.email);
+        const [members, invitations] = await Promise.all([
+          this.database.find<ManagedAccess>('teamAccess', {
+            filters: [{ field: 'email', operator: 'equals', value: email }],
+            limit: 2,
+          }),
+          this.database.find<ManagedAccess>('crmAccessInvitations', {
+            filters: [{ field: 'email', operator: 'equals', value: email }],
+            limit: 2,
+          }),
+        ]);
+        return [
+          ...members.map((item) => record(item, false)),
+          ...invitations.map((item) => record(item, true)),
+        ];
+      }),
+    );
+    requireManager(
+      context,
+      await this.database.get<MemberAccess>('teamAccess', context.identity.id),
+    );
+    return [...new Map(results.flat().map((user) => [user.id, user])).values()];
+  }
+
+  async history(
+    context: RequestContext,
+    page: PageRequest,
+  ): Promise<CursorPage<UserAccessHistory>> {
+    requireManager(
+      context,
+      await this.database.get<MemberAccess>('teamAccess', context.identity.id),
+    );
+    if (
+      !Number.isInteger(page.limit) ||
+      page.limit < 1 ||
+      page.limit > 100 ||
+      (page.cursor?.length ?? 0) > 2048
+    )
+      throw new ApplicationError(400, 'INVALID_PAGE_SIZE', 'Use uma página de até 100 alterações.');
+    const version = await this.database.get<{ revision: number }>('crmAccessMeta', 'head');
+    const revision = version?.revision ?? 0;
+    let after: { id: string; occurredAt: string } | undefined;
+    if (page.cursor) {
+      let cursor: unknown;
+      try {
+        cursor = JSON.parse(Buffer.from(page.cursor, 'base64url').toString());
+      } catch {
+        throw new ApplicationError(400, 'INVALID_CURSOR', 'Continuação inválida.');
+      }
+      if (
+        !cursor ||
+        typeof cursor !== 'object' ||
+        Reflect.get(cursor, 'actor') !== context.actor.id ||
+        typeof Reflect.get(cursor, 'id') !== 'string' ||
+        typeof Reflect.get(cursor, 'occurredAt') !== 'string' ||
+        !/^[\w-]{1,160}$/u.test(Reflect.get(cursor, 'id') as string) ||
+        !Number.isFinite(Date.parse(Reflect.get(cursor, 'occurredAt') as string))
+      )
+        throw new ApplicationError(400, 'INVALID_CURSOR', 'Continuação inválida.');
+      if (Reflect.get(cursor, 'revision') !== revision)
+        throw new ApplicationError(409, 'PAGE_EXPIRED', 'O histórico mudou. Atualize a lista.');
+      after = {
+        id: Reflect.get(cursor, 'id') as string,
+        occurredAt: Reflect.get(cursor, 'occurredAt') as string,
+      };
+    }
+    const [rows, total] = await Promise.all([
+      this.database.find<UserAccessHistory>('crmAccessHistory', {
+        order: { field: 'occurredAt', direction: 'descending' },
+        startAfterId: after?.id,
+        startAfterValue: after?.occurredAt,
+        limit: page.limit + 1,
+      }),
+      this.database.count
+        ? this.database.count('crmAccessHistory')
+        : this.database.find('crmAccessHistory', { select: [] }).then((items) => items.length),
+    ]);
+    requireManager(
+      context,
+      await this.database.get<MemberAccess>('teamAccess', context.identity.id),
+    );
+    const confirmed = await this.database.get<{ revision: number }>('crmAccessMeta', 'head');
+    if ((confirmed?.revision ?? 0) !== revision)
+      throw new ApplicationError(409, 'PAGE_EXPIRED', 'O histórico mudou. Atualize a lista.');
+    const selected = rows.slice(0, page.limit);
+    const last = selected.at(-1);
+    return {
+      epoch: 'access-history',
+      revision,
+      items: selected.map(({ value }) => value),
+      matchedTotal: total,
+      nextCursor:
+        rows.length > page.limit && last
+          ? Buffer.from(
+              JSON.stringify({
+                actor: context.actor.id,
+                revision,
+                id: last.id,
+                occurredAt: last.value.occurredAt,
+              }),
+            ).toString('base64url')
+          : null,
     };
   }
 

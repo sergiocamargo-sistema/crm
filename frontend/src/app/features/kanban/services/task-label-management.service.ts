@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../../../core/backend/read-request-context';
 import { DataConnection } from '../../../core/backend/data-connection';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import { SessionContext } from '../../../core/backend/session-context';
@@ -10,6 +11,7 @@ import { TaskLabelManagementStore } from '../stores/task-label-management.store'
 export class TaskLabelManagementService {
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
+  private readonly readContext = inject(ReadRequestContext);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
   private readonly cache = inject(QueryPageCache);
   private readonly active = signal(false);
@@ -20,7 +22,7 @@ export class TaskLabelManagementService {
   constructor() {
     let previousScope = '';
     effect((onCleanup) => {
-      const revision = this.connection.revision();
+      const revision = this.connection.version(['tasks', 'requests', 'catalogs', 'automations']);
       const profile = this.session.profile();
       if (!profile || !this.active()) {
         previousScope = '';
@@ -28,10 +30,12 @@ export class TaskLabelManagementService {
       }
       const query = this.store.search().text;
       const refresh = this.refresh();
+      const controller = new AbortController();
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       onCleanup(() => {
         active = false;
+        controller.abort();
         clearTimeout(timer);
       });
       untracked(() => this.store.startLoading());
@@ -39,19 +43,21 @@ export class TaskLabelManagementService {
       const delay = scope === previousScope ? 250 : 0;
       previousScope = scope;
       timer = setTimeout(() => {
-        void this.repository.loadTaskLabelManagement(query).then(
-          (result) => {
-            if (active && query === this.store.search().text)
-              this.store.receiveResult(result, query);
-          },
-          () => {
-            if (active && query === this.store.search().text) this.store.fail(query);
-          },
-        );
+        void this.readContext
+          .run(controller.signal, () => this.repository.loadTaskLabelManagement(query))
+          .then(
+            (result) => {
+              if (active && query === this.store.search().text)
+                this.store.receiveResult(result, query);
+            },
+            () => {
+              if (active && query === this.store.search().text) this.store.fail(query);
+            },
+          );
       }, delay);
     });
     effect((onCleanup) => {
-      const revision = this.connection.revision();
+      const revision = this.connection.version(['tasks', 'requests', 'catalogs', 'automations']);
       const profile = this.session.profile();
       const target = this.usageTarget();
       if (!profile || !target || !this.active()) {
@@ -67,7 +73,7 @@ export class TaskLabelManagementService {
         active &&
         this.usageTarget() === target &&
         this.session.profile() === profile &&
-        this.connection.revision() === revision;
+        this.connection.version(['tasks', 'requests', 'catalogs', 'automations']) === revision;
       void this.cache
         .read(['loadTaskLabelRequestCount', target.id], () =>
           this.repository.loadTaskLabelRequestCount(target.id),

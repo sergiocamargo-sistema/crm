@@ -23,6 +23,7 @@ import {
   type HistoryPatch,
 } from './record-history-capture';
 import { historyChanges } from './record-history-values';
+import type { WorkspaceScope } from './workspace-records';
 import { requirePermission, requireOperationPermission, grantedPermissions } from './security';
 import { workspaceTeam } from './workspace-team';
 import type { FilesService } from './files';
@@ -260,8 +261,9 @@ export class RecordHistory {
     };
     const receipt = await this.workspaces.receipt(scoped, requestId, fingerprint, validate);
     if (receipt) return;
+    const observationScope = this.observationRevertScope(event, patches);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const snapshot = await this.workspaces.load();
+      const snapshot = await this.workspaces.load(observationScope);
       if (snapshot.epoch !== event.epoch)
         throw new ApplicationError(
           409,
@@ -312,7 +314,11 @@ export class RecordHistory {
           );
       }
       this.validateReferences(snapshot.records, records);
-      const state = await this.validateState(context, snapshot.state, decodeState(records), event);
+      const restored = decodeState(records);
+      // O recorte é permitido somente quando a prova abaixo exclui alterações cadastrais e vínculos.
+      const state = observationScope
+        ? restored
+        : await this.validateState(context, snapshot.state, restored, event);
       const files = await this.files.authorizeReferences(
         context,
         patches.map((patch) => patch.before?.value),
@@ -334,6 +340,48 @@ export class RecordHistory {
         if (!(error instanceof RevisionConflict) || attempt === 3) throw error;
       }
     }
+  }
+
+  private observationRevertScope(
+    event: StoredHistoryEvent,
+    patches: readonly HistoryPatch[],
+  ): WorkspaceScope | undefined {
+    if (event.operation !== 'saveObservations' || event.subjects.length !== 1) return;
+    const subject = event.subjects[0];
+    if (subject.kind !== 'citizen') return;
+    const mutable = patches.filter(
+      (patch) => !immutableGroup((patch.after ?? patch.before)!.group),
+    );
+    if (mutable.length !== 1) return;
+    const patch = mutable[0];
+    const after = patch.after;
+    const before = patch.before;
+    if (
+      !after ||
+      after.group !== 'crm.profileEdits' ||
+      after.key !== subject.id ||
+      (before && (before.group !== after.group || before.key !== after.key)) ||
+      !plain(after.value) ||
+      (before && !plain(before.value))
+    )
+      return;
+    const oldValue = before?.value as Record<string, unknown> | undefined;
+    const newValue = after.value;
+    const keys = new Set([...Object.keys(oldValue ?? {}), ...Object.keys(newValue)]);
+    if (
+      [...keys].some(
+        (key) => key !== 'observations' && !isDeepStrictEqual(oldValue?.[key], newValue[key]),
+      )
+    )
+      return;
+    for (const value of [oldValue?.['observations'], newValue['observations']])
+      if (value !== undefined && (typeof value !== 'string' || value.length > 5000)) return;
+    return async (records) => {
+      await Promise.all([
+        records.one('crm.citizens', subject.id),
+        records.one('crm.profileEdits', subject.id),
+      ]);
+    };
   }
 
   private validateReferences(

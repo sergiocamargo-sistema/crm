@@ -1,3 +1,4 @@
+import type { KanbanBoard } from '../../../src/app/features/kanban/models/kanban';
 import { measurePhase } from './performance';
 import { RecordHistory } from './record-history';
 import { createHash, randomUUID } from 'node:crypto';
@@ -64,6 +65,8 @@ export class Dispatcher {
   async execute(context: RequestContext, invocation: ApiInvocation): Promise<ApiResult<unknown>> {
     const { operation, args, requestId } = invocation;
     requireOperationPermission(context.member, operation);
+    if (operation === 'resolveTextReferences' && args[0].length > 50)
+      throw new ApplicationError(400, 'BATCH_TOO_LARGE', 'Resolva até 50 links por lote.');
     if (operation === 'loadActivityDetail')
       requirePermission(
         context.member,
@@ -168,8 +171,12 @@ export class Dispatcher {
       }
       return { result: result ?? null, revision: 0 };
     }
+    if (operation === 'loadUserAccessTargets')
+      return { result: await this.userManagement.targets(context, args[0]), revision: 0 };
+    if (operation === 'loadUserAccessHistory')
+      return { result: await this.userManagement.history(context, args[0]), revision: 0 };
     if (operation === 'loadUserManagement')
-      return { result: await this.userManagement.load(context, args[0]), revision: 0 };
+      return { result: await this.userManagement.load(context, ...args), revision: 0 };
     if (operation === 'saveUserAccess')
       return { result: await this.userManagement.save(context, ...args, requestId), revision: 0 };
     if (operation === 'saveUserAccessBatch')
@@ -196,6 +203,10 @@ export class Dispatcher {
       const result = await this.search.sync(...args);
       return { result, revision: result.revision };
     }
+    if (operation === 'loadNotificationSummary')
+      return { result: await this.notifications.summary(context), revision: 0 };
+    if (operation === 'loadNotificationPage')
+      return { result: await this.notifications.page(context, args[0]), revision: 0 };
     if (operation === 'loadNotificationCenter' || operation === 'loadNotifications')
       return { result: await this.notifications.load(context, operation), revision: 0 };
     if (
@@ -254,17 +265,19 @@ export class Dispatcher {
           const error = labelFormatError(args[0]);
           if (error) throw new Error(error);
           result = labels.saveFormat(...args);
-        } else if (operation === 'listTextReferences') {
+        } else if (operation === 'listTextReferences' || operation === 'resolveTextReferences') {
           const granted = grantedPermissions(context.member);
-          result = engine
-            .listTextReferences()
-            .filter((reference) =>
-              canAccessRoute(
-                reference.href.split(/[?#]/u)[0],
-                granted,
-                canManageUsers(context.member),
-              ),
-            );
+          result = (
+            operation === 'listTextReferences'
+              ? engine.listTextReferences()
+              : engine.resolveTextReferences(args[0])
+          ).filter((reference) =>
+            canAccessRoute(
+              reference.href.split(/[?#]/u)[0],
+              granted,
+              canManageUsers(context.member),
+            ),
+          );
         } else if (operation === 'loadReferralBranch')
           result = referralBranch(state.crm.citizens, state.crm.profileEdits, args[0]);
         else {
@@ -302,6 +315,13 @@ export class Dispatcher {
           'INVALID_OPERATION',
           error instanceof Error ? error.message : 'Não foi possível concluir a operação.',
         );
+      }
+      if (operation === 'loadKanbanBoard' && scope?.cardStats) {
+        const board = result as KanbanBoard;
+        result = {
+          ...board,
+          tasks: board.tasks.map((task) => ({ ...task, ...scope.cardStats!.get(task.id) })),
+        };
       }
       if (isQuery(operation)) {
         return {

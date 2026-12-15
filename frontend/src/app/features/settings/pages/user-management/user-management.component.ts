@@ -1,3 +1,5 @@
+import { OnVisibleDirective } from '../../../../shared/directives/on-visible.directive';
+import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
@@ -68,6 +70,8 @@ const batchPermissionLabels: Readonly<Record<BatchDraft['mode'], string>> = {
 @Component({
   selector: 'app-user-management',
   imports: [
+    OnVisibleDirective,
+    PageLoaderComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     DatePipe,
@@ -82,7 +86,8 @@ const batchPermissionLabels: Readonly<Record<BatchDraft['mode'], string>> = {
   styleUrl: './user-management.component.scss',
 })
 export class UserManagementComponent {
-  private readonly service = inject(UserManagementService);
+  protected readonly service = inject(UserManagementService);
+  protected readonly history = this.service.history;
   private readonly session = inject(SessionContext);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly state = this.service.store;

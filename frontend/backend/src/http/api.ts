@@ -311,6 +311,8 @@ const queriesWithoutTeam = new Set([
   'listDepartments',
   'listRequestPatterns',
   'loadNotificationCenter',
+  'loadNotificationSummary',
+  'loadNotificationPage',
   'loadNotifications',
   'loadLabelConfiguration',
 ]);

@@ -1,7 +1,10 @@
+import type { KanbanCardStats } from './kanban-card-stats';
 import type { DatabaseQuery, DatabaseReader } from '../ports/document-database';
 import { recordId, type StateRecord } from './state-records';
 
-export type WorkspaceScope = (records: WorkspaceRecords) => Promise<void>;
+export type WorkspaceScope = ((records: WorkspaceRecords) => Promise<void>) & {
+  readonly cardStats?: Map<string, KanbanCardStats>;
+};
 type Filters = NonNullable<DatabaseQuery['filters']>;
 type FindOptions = Pick<DatabaseQuery, 'order' | 'limit' | 'select'>;
 const pageSize = 200;

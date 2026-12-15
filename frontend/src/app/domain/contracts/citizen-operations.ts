@@ -80,6 +80,7 @@ export interface CitizenDetailOperations {
   addTaskComment(id: string, text: string, parentId: string | null): void;
   addTaskAttachments(id: string, attachments: readonly RequestAttachment[]): void;
   listTextReferences(): readonly TextReference[];
+  resolveTextReferences(hrefs: readonly string[]): readonly TextReference[];
   moveKanbanTask(id: string, status: TaskStatus): void;
   positionKanbanTask(id: string, target: KanbanMoveTarget, beforeId: string | null): void;
   assignKanbanTaskColumn(id: string, columnId: string | null): void;

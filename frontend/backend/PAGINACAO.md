@@ -43,3 +43,8 @@ Selecionar todos ou imprimir todos percorre explicitamente `loadCitizenListIds` 
 Somente compilações necessárias à publicação são autorizadas nesta tarefa. O sucesso do build/deploy não equivale a validação funcional. Testes, navegação, login e verificações de páginas continuam a cargo do usuário, conforme sua preferência registrada.
 
 Publicação concluída em 07/12/2026: a API `crm:crmApi` foi compilada pelo predeploy e atualizada em `southamerica-east1`. O frontend do commit `fa0d0d9` foi compilado e publicado no Hosting de homologação pela [execução 47846389222](https://github.com/sergiocamargo-sistema/crm/actions/runs/47846389222), concluída com sucesso. Não houve execução de testes, navegador, consultas autenticadas de validação ou requisições de verificação a páginas. A `main` e o GitHub Pages permaneceram preservados.
+
+
+## Ampliação dos filtros indexados — 14/12/2026
+
+A paginação por índice de criação também atende situação e até uma etiqueta, isoladas ou combinadas, quando não há texto, endereço ou filtros de departamento. Os filtros são aplicados no banco antes do limite; matchedTotal corresponde aos resultados filtrados e total mantém a quantidade geral. O cursor conserva consulta, época, revisão e desempate por ID. A cobertura do índice de datas é conferida no mesmo snapshot. Índice composto ainda em construção ou cobertura incompleta usa o caminho de consulta anterior, preservando os resultados. Múltiplas etiquetas, departamentos/endereço e busca textual permanecem nesse caminho anterior.

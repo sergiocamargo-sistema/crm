@@ -1,3 +1,7 @@
+import { reportDayWindow } from '../../../src/app/features/reports/models/work-hours';
+import type { WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
+import { kanbanCardStats, type KanbanCardStats } from './kanban-card-stats';
+import { textReferenceTarget } from '../../../src/app/domain/text-reference-target';
 import { TASK_VERSION, HAS_TASKS } from './performance-projections';
 import type { ApiInvocation } from '../../../src/app/domain/contracts/backend-api';
 import type {
@@ -153,13 +157,25 @@ async function loadCitizenDetailRead(records: WorkspaceRecords, id: string): Pro
   ]);
 }
 
-async function loadRequestActivity(records: WorkspaceRecords, id: string): Promise<boolean> {
+async function loadRequestActivity(
+  records: WorkspaceRecords,
+  id: string,
+  compact = false,
+): Promise<boolean> {
   const entry = await records.one<RequestEntry>(requests, id);
   if (!entry) return false;
   await Promise.all([
     records.one(requestExtras, id),
     records.group(departments),
-    entry.citizenId ? loadCitizenDetail(records, entry.citizenId) : null,
+    entry.citizenId
+      ? compact
+        ? records.many(
+            citizens,
+            [entry.citizenId],
+            ['id', 'name', 'initials', 'neighborhood', 'phone', 'interactions'],
+          )
+        : loadCitizenDetail(records, entry.citizenId)
+      : null,
     records.group(`${requestContacts}.${id}`),
     findChildren(records, contacts, equals('value.requestId', id)),
   ]);
@@ -258,7 +274,8 @@ async function loadContactRequest(
   if (!contact?.requestId) return;
   await Promise.all([
     records.one(requests, contact.requestId),
-    records.one(requestExtras, contact.requestId),
+    records.many(requestExtras, [contact.requestId], ['departmentId']),
+    records.group(departments),
   ]);
 }
 
@@ -268,7 +285,7 @@ async function loadActivity(
   id: string,
 ): Promise<void> {
   if (kind === 'request') {
-    await loadRequestActivity(records, id);
+    await loadRequestActivity(records, id, true);
     return;
   }
   if (kind !== 'appointment') {
@@ -279,27 +296,41 @@ async function loadActivity(
     const matchingContact = personContacts[0];
     if (matchingContact) {
       await Promise.all([
-        loadCitizenDetail(records, matchingContact.group.slice(contacts.length + 1)),
+        records.many(
+          citizens,
+          [matchingContact.group.slice(contacts.length + 1)],
+          ['id', 'name', 'initials', 'neighborhood', 'phone'],
+        ),
         loadContactRequest(records, matchingContact.value as CitizenInteraction),
       ]);
       return;
     }
     const standalone = standaloneContacts[0];
     if (standalone) {
-      await loadRequestActivity(records, standalone.group.slice(requestContacts.length + 1));
+      await loadRequestActivity(records, standalone.group.slice(requestContacts.length + 1), true);
       return;
     }
   }
   // Agendamentos e contatos antigos podem existir dentro do documento do munícipe.
-  const people = await records.group<CitizenDetail>(citizens);
+  const people = (
+    await records.find([equals('group', citizens)], {
+      select: [
+        ...stateFields,
+        'value.id',
+        kind === 'appointment' ? 'value.appointments' : 'value.interactions',
+      ],
+    })
+  )
+    .filter((record) => !record.empty)
+    .map((record) => record.value as CitizenDetail);
   const owner = people.find((person) =>
-    (kind === 'appointment' ? person.appointments : person.interactions).some(
+    (kind === 'appointment' ? (person.appointments ?? []) : (person.interactions ?? [])).some(
       (item) => item.id === id,
     ),
   );
   if (owner)
     await Promise.all([
-      loadCitizenDetail(records, owner.id),
+      records.many(citizens, [owner.id], ['id', 'name', 'initials', 'neighborhood', 'phone']),
       kind === 'appointment'
         ? null
         : loadContactRequest(
@@ -310,9 +341,47 @@ async function loadActivity(
 }
 
 async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
+  const personFields = [
+    'id',
+    'name',
+    'initials',
+    'neighborhood',
+    'phone',
+    'cra',
+    'birthDate',
+    'cabinetRating',
+    'observations',
+    'photos',
+    'phones',
+    'socialLinks',
+    'categories',
+    // Apenas o legado mantém os contatos dentro do cadastro.
+    'interactions',
+  ];
   await Promise.all([
-    records.groups(citizens, profileEdits, requests, requestExtras, departments, categoryCatalog),
-    findChildren(records, contacts),
+    records.find([equals('group', citizens)], {
+      select: [...stateFields, ...personFields.map((field) => `value.${field}`)],
+    }),
+    records.find([equals('group', profileEdits)], {
+      select: [...stateFields, 'value.categories', 'value.observations', 'value.cabinetRating'],
+    }),
+    records.find([equals('group', requests)], {
+      select: [...stateFields, 'value.citizenId', 'value.record.id', 'value.record.status'],
+    }),
+    records.find([equals('group', requestExtras)], {
+      select: [...stateFields, 'value.departmentId'],
+    }),
+    records.groups(departments, categoryCatalog),
+    records.find(
+      [
+        { field: 'group', operator: 'greater-than', value: `${contacts}.` },
+        { field: 'group', operator: 'at-most', value: `${contacts}/` },
+      ],
+      {
+        order: { field: 'group', direction: 'ascending' },
+        select: [...stateFields, 'value.type', 'value.occurredAt'],
+      },
+    ),
   ]);
 }
 
@@ -481,14 +550,42 @@ async function taskMetadata(records: WorkspaceRecords) {
   return records.find(filters, { select: [...stateFields, 'value.departmentId', 'value.tasks'] });
 }
 
-async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promise<void> {
+async function readCardStats(
+  records: WorkspaceRecords,
+  taskId: string,
+  requestId: string | null,
+  stats?: Map<string, KanbanCardStats>,
+  inline?: Partial<RequestExtras>,
+): Promise<boolean> {
+  if (!stats) return false;
+  try {
+    const value = await kanbanCardStats(records.reader, taskId, requestId, inline);
+    if (!value) return false;
+    stats.set(taskId, value);
+    return true;
+  } catch (error: unknown) {
+    const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+    if (code !== 9 && code !== 'failed-precondition') throw error;
+    return false;
+  }
+}
+
+async function loadKanbanRead(
+  records: WorkspaceRecords,
+  legacy: boolean,
+  stats?: Map<string, KanbanCardStats>,
+): Promise<void> {
   const [requestRecords, metadata, tasks] = await Promise.all([
     legacy
       ? records.find([equals('group', requests)], {
           select: [...stateFields, ...kanbanRequestFields.map((field) => `value.${field}`)],
         })
       : null,
-    taskMetadata(records),
+    legacy
+      ? records.find([equals('group', requestExtras)], {
+          select: [...stateFields, 'value.departmentId', 'value.tasks'],
+        })
+      : taskMetadata(records),
     records.group<Task>(independentTasks),
     records.groups(
       departments,
@@ -514,9 +611,10 @@ async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promi
       entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
       ['id', 'name'],
     ),
-    forEach(tasks, (task) =>
-      records.groups(`crm.taskComments.${task.id}`, `crm.taskAttachments.${task.id}`),
-    ),
+    forEach(tasks, async (task) => {
+      if (await readCardStats(records, task.id, null, stats)) return;
+      await records.groups(`crm.taskComments.${task.id}`, `crm.taskAttachments.${task.id}`);
+    }),
     forEach(
       entries.filter(({ record }) => ownersWithTasks.has(record.id)),
       async ({ record }) => {
@@ -531,6 +629,7 @@ async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promi
         const requestTasks =
           extras.tasks ?? (await records.group<Task>(requestGroup(record.id, 'tasks')));
         await forEach(requestTasks, async (task) => {
+          if (await readCardStats(records, task.id, record.id, stats, extras)) return;
           await Promise.all([
             extras.comments === undefined
               ? records.group(requestGroup(record.id, 'comments'), [
@@ -547,6 +646,68 @@ async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promi
       },
     ),
   ]);
+}
+
+/** Último estado anterior por tarefa e transições do dia, sem percorrer todo o histórico. */
+async function loadWorkHoursHistory(
+  records: WorkspaceRecords,
+  query?: WorkHoursQuery,
+): Promise<void> {
+  const select = [
+    ...stateFields,
+    'value.taskId',
+    'value.occurredAt',
+    'value.status',
+    'value.assigneeIds',
+  ];
+  const full = () => records.find([equals('group', taskHistory)], { select });
+  if (!query) {
+    await full();
+    return;
+  }
+  const window = reportDayWindow(query.day);
+  if (!window) throw new Error('Informe um dia válido para o relatório.');
+  const before = new Date(window.start - 1).toISOString();
+  const until = new Date(window.end - 1).toISOString();
+  try {
+    await records.find(
+      [
+        equals('group', taskHistory),
+        { field: 'value.occurredAt', operator: 'greater-than', value: before },
+        { field: 'value.occurredAt', operator: 'at-most', value: until },
+      ],
+      { order: { field: 'value.occurredAt', direction: 'ascending' }, select },
+    );
+    const ids = new Set<string>();
+    for (const record of records.records.values()) {
+      if (record.empty) continue;
+      if (
+        record.group === independentTasks ||
+        /^crm\.requestExtras\.[^.]+\.tasks$/u.test(record.group)
+      )
+        ids.add((record.value as Task).id);
+      if (record.group === requestExtras)
+        for (const task of (record.value as Partial<RequestExtras>).tasks ?? []) ids.add(task.id);
+    }
+    await forEach(ids, async (id) => {
+      const rows = await records.reader.find<import('./state-records').StateRecord>('crmRecords', {
+        filters: [
+          equals('group', taskHistory),
+          equals('value.taskId', id),
+          { field: 'value.occurredAt', operator: 'at-most', value: before },
+        ],
+        order: { field: 'value.occurredAt', direction: 'descending' },
+        secondaryOrder: { field: 'position', direction: 'descending' },
+        limit: 1,
+        select,
+      });
+      for (const row of rows) records.include(row.id, row.value, select);
+    });
+  } catch (error: unknown) {
+    const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+    if (code !== 9 && code !== 'failed-precondition') throw error;
+    await full();
+  }
 }
 
 async function loadBoardRequest(records: WorkspaceRecords, requestId: string): Promise<void> {
@@ -801,21 +962,46 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'loadReferralBranch':
       return async (records) => {
-        await Promise.all([
-          records.find([equals('group', citizens)], {
-            select: [
-              ...stateFields,
-              'value.id',
-              'value.name',
-              'value.initials',
-              'value.referrerId',
-              'value.cabinetRating',
-            ],
+        const fields = ['id', 'name', 'initials', 'referrerId', 'cabinetRating'];
+        const select = [...stateFields, ...fields.map((field) => `value.${field}`)];
+        if (args[0] === null) {
+          // A raiz mantém compatibilidade com registros antigos sem referrerId.
+          const people = await records.find([equals('group', citizens)], { select });
+          await records.many(
+            profileEdits,
+            people.map((person) => person.key),
+            ['cabinetRating'],
+          );
+          return;
+        }
+        const visited = new Set<string>();
+        let current: string | null = args[0];
+        while (current && !visited.has(current)) {
+          visited.add(current);
+          const people: readonly CitizenDetail[] = await records.many<CitizenDetail>(
+            citizens,
+            [current],
+            fields,
+          );
+          current = people[0]?.referrerId ?? null;
+        }
+        const childRecords = await records.find(
+          [equals('group', citizens), equals('value.referrerId', args[0])],
+          { select },
+        );
+        const children = childRecords
+          .filter((record) => !record.empty)
+          .map((record) => record.value as CitizenDetail);
+        // O próximo nível informa a quantidade de filhos de cada entrada visível.
+        await forEach(children, (child) =>
+          records.find([equals('group', citizens), equals('value.referrerId', child.id)], {
+            select,
           }),
-          records.find([equals('group', profileEdits)], {
-            select: [...stateFields, 'value.cabinetRating'],
-          }),
-        ]);
+        );
+        const ids = [...records.records.values()]
+          .filter((record) => record.group === citizens && !record.empty)
+          .map((record) => record.key);
+        await records.many(profileEdits, ids, ['cabinetRating']);
       };
     case 'saveLabelTemplate':
       return (records) => records.groups('labels.templates', 'labels.templateHistory');
@@ -846,8 +1032,16 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
           records.one('config', 'taskLabelDefaultColor'),
         ]);
       };
-    case 'loadKanbanBoard':
-      return (records) => loadKanbanRead(records, false);
+    case 'loadKanbanBoard': {
+      const cardStats = new Map<string, KanbanCardStats>();
+      return Object.assign(
+        async (records: WorkspaceRecords) => {
+          cardStats.clear();
+          await loadKanbanRead(records, false, cardStats);
+        },
+        { cardStats },
+      );
+    }
     case 'listTaskRequestChoices':
       return loadTaskRequestChoices;
     case 'loadWorkHoursData':
@@ -861,15 +1055,6 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
           }),
           records.find([equals('group', independentTasks)], {
             select: [...stateFields, 'value.id', 'value.title'],
-          }),
-          records.find([equals('group', taskHistory)], {
-            select: [
-              ...stateFields,
-              'value.taskId',
-              'value.occurredAt',
-              'value.status',
-              'value.assigneeIds',
-            ],
           }),
         ]);
         const requestIds = new Set(
@@ -887,6 +1072,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
               select: [...stateFields, 'value.id', 'value.title'],
             }),
         );
+        await loadWorkHoursHistory(records, args[0]);
       };
     case 'loadKanbanWorkspace':
       return (records) => loadKanbanRead(records, true);
@@ -895,6 +1081,36 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'addTaskComment':
     case 'addTaskAttachments':
       return (records) => loadTaskCollaboration(records, args[0], false);
+    case 'resolveTextReferences':
+      return async (records) => {
+        const targets = args[0].slice(0, 50).flatMap((href) => {
+          const target = textReferenceTarget(href);
+          return target ? [target] : [];
+        });
+        await forEach(targets, async (target) => {
+          if (target.kind === 'citizen') await records.many(citizens, [target.id], ['id', 'name']);
+          else if (target.kind === 'request')
+            await records.many(requests, [target.id], ['record.id', 'record.title']);
+          else if (target.kind === 'task') {
+            if (!(await loadTask(records, target.id)))
+              await records.find([equals('group', requestExtras)], {
+                select: [...stateFields, 'value.tasks'],
+              });
+          } else {
+            const matches =
+              target.kind === 'appointment'
+                ? []
+                : await Promise.all([
+                    findChildren(records, contacts, equals('key', target.id)),
+                    findChildren(records, requestContacts, equals('key', target.id)),
+                  ]);
+            if (!matches.flat().length)
+              await records.find([equals('group', citizens)], {
+                select: [...stateFields, 'value.id', 'value.interactions', 'value.appointments'],
+              });
+          }
+        });
+      };
     case 'listTextReferences':
       return async (records) => {
         await records.group(citizens);

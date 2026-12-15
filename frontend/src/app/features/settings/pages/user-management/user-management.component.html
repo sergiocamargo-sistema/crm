@@ -135,11 +135,16 @@
         </ul>
       }
     </section>
-    <section class="directory layout-stack" aria-labelledby="access-history-title">
+    <section
+      appOnVisible
+      (becameVisible)="service.loadHistory()"
+      class="directory layout-stack"
+      aria-labelledby="access-history-title"
+    >
       <h2 id="access-history-title">Histórico de alterações</h2>
       <p class="muted">Últimas alterações de usuários e permissões.</p>
       <ol class="history">
-        @for (event of state.history(); track event.id) {
+        @for (event of history.items(); track event.id) {
           <li class="history-event layout-stack">
             <div>
               <strong>{{ event.after.name }}</strong>
@@ -178,9 +183,20 @@
             </details>
           </li>
         } @empty {
-          <li class="muted">Nenhuma alteração registrada.</li>
+          @if (history.response() && !history.error()) {
+            <li class="muted">Nenhuma alteração registrada.</li>
+          }
         }
       </ol>
+      <app-page-loader
+        [loading]="history.loading()"
+        [loadingMore]="history.loadingMore()"
+        [hasMore]="history.hasMore()"
+        [error]="history.error() || history.moreError()"
+        [loadedCount]="history.items().length"
+        (loadMore)="history.loadMore()"
+        (retry)="history.retry()"
+      />
     </section>
   }
 </div>

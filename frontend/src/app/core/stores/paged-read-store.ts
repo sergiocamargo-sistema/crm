@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../backend/read-request-context';
 import type { DataTopic } from '../../domain/contracts/operation-impact';
 import { DestroyRef, effect, inject, signal, computed, untracked } from '@angular/core';
 import type { CursorPage, PageRequest } from '../../domain/contracts/pagination';
@@ -23,6 +24,8 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
   readonly moreError = signal('');
   readonly hasMore = computed(() => !!this.response()?.nextCursor);
   readonly matchedTotal = computed(() => this.response()?.matchedTotal ?? 0);
+  private readonly context = inject(ReadRequestContext);
+  private request: AbortController | null = null;
   private readonly connection = inject(DataConnection);
   private readonly session = inject(SessionContext);
   private readonly refresh = signal(0);
@@ -43,6 +46,7 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
   ) {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.request?.abort();
       this.generation++;
     });
     effect((onCleanup) => {
@@ -67,7 +71,11 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
         },
         typeof delay === 'function' ? delay() : (delay ?? 0),
       );
-      onCleanup(() => clearTimeout(timer));
+      onCleanup(() => {
+        clearTimeout(timer);
+        this.request?.abort();
+        this.request = null;
+      });
     });
   }
 
@@ -84,8 +92,12 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
   }
   private async fetch(cursor: string | null, generation: number, key: string): Promise<void> {
     if (!this.active(generation, key)) return;
+    const controller = new AbortController();
+    this.request = controller;
     try {
-      const result = await this.load({ cursor, limit: this.options.limit ?? 40 });
+      const result = await this.context.run(controller.signal, () =>
+        this.load({ cursor, limit: this.options.limit ?? 40 }),
+      );
       if (!this.active(generation, key)) return;
       const before = this.response();
       if (
@@ -111,6 +123,7 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
         error instanceof Error ? error.message : 'Não foi possível carregar os dados.';
       (cursor ? this.moreError : this.error).set(message);
     } finally {
+      if (this.request === controller) this.request = null;
       if (this.active(generation, key)) {
         this.pendingFirst.set(false);
         this.loadingMore.set(false);

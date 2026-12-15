@@ -1,3 +1,4 @@
+import { PageLoaderComponent } from '../page-loader/page-loader.component';
 import { DismissOnNavigationDirective } from '../../directives/dismiss-on-navigation.directive';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
@@ -16,6 +17,7 @@ import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.comp
     RouterLink,
     IconComponent,
     LoadingSpinnerComponent,
+    PageLoaderComponent,
   ],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
@@ -41,6 +43,7 @@ export class NotificationsComponent {
 
   protected open(trigger: HTMLElement): void {
     this.trigger = trigger;
+    this.notifications.setOpen(true);
     this.notifications.refresh();
     this.panel().nativeElement.showModal();
   }
@@ -50,11 +53,13 @@ export class NotificationsComponent {
   }
 
   protected dismissForNavigation(): void {
+    this.notifications.setOpen(false);
     this.trigger = null;
     this.panel().nativeElement.close();
   }
 
   protected closed(): void {
+    this.notifications.setOpen(false);
     if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true });
     this.trigger = null;
   }

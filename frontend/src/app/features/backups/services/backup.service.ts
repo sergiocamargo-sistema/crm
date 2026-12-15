@@ -1,3 +1,4 @@
+import { ReadRequestContext } from '../../../core/backend/read-request-context';
 import { DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
 import { ApiError } from '../../../core/backend/api-client';
 import { SessionContext } from '../../../core/backend/session-context';
@@ -19,6 +20,7 @@ import { BackupStore } from '../stores/backup.store';
 
 @Service()
 export class BackupService {
+  private readonly readContext = inject(ReadRequestContext);
   private readonly repository = inject(BACKUP_REPOSITORY);
   private readonly session = inject(SessionContext);
   private readonly connection = inject(DataConnection);
@@ -32,9 +34,9 @@ export class BackupService {
   private activeRun: AbortController | null = null;
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const profile = this.session.profile();
-      this.connection.revision();
+      this.connection.version(['backups']);
       if (!profile?.access?.canManageUsers) {
         this.activeRun?.abort();
         this.actorId = null;
@@ -47,8 +49,10 @@ export class BackupService {
         this.actorId = profile.actor.id;
       }
       if (!this.active()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
       untracked(() => {
-        void this.load();
+        void this.readContext.run(controller.signal, () => this.load());
       });
     });
     const warn = (event: BeforeUnloadEvent): void => {
@@ -82,7 +86,7 @@ export class BackupService {
   }
 
   async load(): Promise<void> {
-    if (!this.allowed()) return;
+    if (!this.allowed() || !this.active()) return;
     const sequence = ++this.loadSequence;
     this.store.loading.set(true);
     try {
@@ -90,7 +94,7 @@ export class BackupService {
         this.repository.loadBackupManagement(),
         this.supported ? loadLocalBackupIdentity() : Promise.resolve(null),
       ]);
-      if (sequence !== this.loadSequence || !this.allowed()) return;
+      if (sequence !== this.loadSequence || !this.allowed() || !this.active()) return;
       this.identity = identity;
       this.store.deviceId.set(identity?.id ?? null);
       this.store.management.set(management);

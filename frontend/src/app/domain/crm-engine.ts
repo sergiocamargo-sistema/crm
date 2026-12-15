@@ -1,3 +1,5 @@
+import type { CitizenSummary } from '../core/models/citizen-summary';
+import { textReferenceTarget } from './text-reference-target';
 import { workHoursHistory } from './work-hours-query';
 import type { WorkHoursData, WorkHoursQuery } from './contracts/work-hours-data';
 import type { CitizenAddressCorrection } from './contracts/citizen-address-review';
@@ -613,6 +615,39 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     this.taskAttachments.update((items) => ({ ...items, [id]: [...(items[id] ?? []), ...values] }));
   }
 
+  resolveTextReferences(hrefs: readonly string[]): readonly TextReference[] {
+    if (hrefs.length > 50) throw new Error('Resolva até 50 links por lote.');
+    return [...new Set(hrefs)].flatMap((href): TextReference[] => {
+      const target = textReferenceTarget(href);
+      if (!target) return [];
+      let title: string | undefined;
+      if (target.kind === 'citizen')
+        title = this.citizens().find((person) => person.id === target.id)?.name;
+      else if (target.kind === 'request')
+        title = this.requests().find(({ record }) => record.id === target.id)?.record.title;
+      else if (target.kind === 'task')
+        title = [
+          ...this.independentTasks(),
+          ...Object.values(this.requestExtras()).flatMap((extras) => extras.tasks ?? []),
+        ].find((task) => task.id === target.id)?.title;
+      else if (target.kind === 'appointment')
+        title = this.citizens()
+          .flatMap((person) => person.appointments ?? [])
+          .find((item) => item.id === target.id)?.title;
+      else
+        title = [
+          ...Object.values(this.contacts()).flat(),
+          ...Object.values(this.requestContacts()).flat(),
+          ...this.citizens().flatMap((person) => person.interactions ?? []),
+        ].find(
+          (item) =>
+            item.id === target.id &&
+            (target.kind === 'conversation' ? !!item.conversation : !item.conversation),
+        )?.title;
+      return title === undefined ? [] : [{ ...target, title }];
+    });
+  }
+
   listTextReferences(): readonly TextReference[] {
     const workspace = this.loadKanbanWorkspace();
     return [
@@ -1033,7 +1068,8 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     if (kind === 'request') {
       const entry = this.requests().find(({ record }) => record.id === id);
       if (!entry) return null;
-      const citizen = entry.citizenId ? this.loadDetail(entry.citizenId) : null;
+      const person = this.citizens().find((item) => item.id === entry.citizenId);
+      const citizen = person ? activityCitizenSummary(person) : null;
       return {
         kind,
         citizen,
@@ -1041,7 +1077,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         interactions: [
           ...new Map(
             [
-              ...(citizen?.interactions ?? []),
+              ...(this.contacts()[entry.citizenId ?? ''] ?? person?.interactions ?? []),
               ...Object.values(this.contacts()).flat(),
               ...(this.requestContacts()[id] ?? []),
             ]
@@ -1052,19 +1088,18 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       };
     }
     for (const summary of this.citizens()) {
-      const citizen = this.loadDetail(summary.id)!;
+      const citizen = activityCitizenSummary(summary);
+      const interactions = this.contacts()[summary.id] ?? summary.interactions ?? [];
       if (kind === 'appointment') {
-        const record = citizen.appointments.find((item) => item.id === id);
+        const record = (summary.appointments ?? []).find((item) => item.id === id);
         if (record) return { kind, citizen, record };
       } else {
-        const record = citizen.interactions.find((item) => item.id === id);
+        const record = interactions.find((item) => item.id === id);
         if (!record) continue;
         const linkedRequest = this.requests().find(
           (item) => item.record.id === record.requestId,
         )?.record;
-        const request = linkedRequest
-          ? this.requestWithDepartment(linkedRequest)
-          : (citizen.requests.find((item) => item.id === record.requestId) ?? null);
+        const request = linkedRequest ? this.requestWithDepartment(linkedRequest) : null;
         if (kind === 'interaction') return { kind, citizen, record, request };
         if (record.conversation)
           return {
@@ -1992,4 +2027,10 @@ export function createCrmEngine(
     initial,
     state,
   );
+}
+
+/** O contrato de atividade expõe identificação, sem transportar a ficha inteira. */
+function activityCitizenSummary(person: CitizenDetail): CitizenSummary {
+  const { id, name, initials, neighborhood, phone } = person;
+  return { id, name, initials, neighborhood, phone };
 }
