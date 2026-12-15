@@ -1,4 +1,4 @@
-import type { KanbanBoard } from '../../../src/app/features/kanban/models/kanban';
+import type { KanbanBoard, KanbanMoveResult } from '../../../src/app/features/kanban/models/kanban';
 import { measurePhase } from './performance';
 import { RecordHistory } from './record-history';
 import { createHash, randomUUID } from 'node:crypto';
@@ -348,6 +348,14 @@ export class Dispatcher {
           error instanceof Error ? error.message : 'Não foi possível concluir a operação.',
         );
       }
+      if (operation === 'positionKanbanTask') {
+        const known = args[3];
+        result = {
+          ...(result as KanbanMoveResult),
+          requiresReload:
+            !known || known.epoch !== snapshot.epoch || known.revision !== snapshot.revision,
+        };
+      }
       if (operation === 'loadKanbanBoard' && scope?.cardStats) {
         const board = result as KanbanBoard;
         result = {
@@ -356,6 +364,11 @@ export class Dispatcher {
         };
       }
       if (isQuery(operation)) {
+        if (operation === 'loadKanbanBoard')
+          result = {
+            ...(result as KanbanBoard),
+            version: { epoch: snapshot.epoch, revision: snapshot.revision },
+          };
         return {
           result: await measurePhase('files', () => this.files.hydrate(result ?? null)),
           revision: snapshot.revision,
@@ -374,6 +387,15 @@ export class Dispatcher {
           notifications,
           fileLinks.filter(({ id }) => linkedIds.has(id)),
           validateTransaction,
+          operation === 'positionKanbanTask'
+            ? (value, version) => ({
+                ...(value as KanbanMoveResult),
+                version,
+                requiresReload:
+                  (value as KanbanMoveResult).requiresReload ||
+                  version.revision !== snapshot.revision + 1,
+              })
+            : undefined,
         );
         return { ...committed, result: await this.files.hydrate(committed.result) };
       } catch (error) {

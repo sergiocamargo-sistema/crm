@@ -10,7 +10,7 @@ import type { TaskStatus } from '../../../src/app/core/models/task';
 import type { CitizenAddressCorrection, CitizenAddressReviewItem } from '../../../src/app/domain/contracts/citizen-address-review';
 import type { CabinetRating } from '../../../src/app/core/models/cabinet-rating';
 import type { TaskLabel, TaskLabelDraft, TaskLabelManagementResult } from '../../../src/app/core/models/task-label';
-import type { KanbanBoard, KanbanWorkspace, TaskRequestChoice, TaskDraft, TaskCollaboration, KanbanMoveTarget } from '../../../src/app/features/kanban/models/kanban';
+import type { KanbanBoard, KanbanWorkspace, TaskRequestChoice, TaskDraft, TaskCollaboration, KanbanMoveTarget, KanbanMoveResult, KanbanBoardVersion } from '../../../src/app/features/kanban/models/kanban';
 import type { TextReference, CrmNotification, TaskMentionNotification, TeamUser } from '../../../src/app/core/models/collaboration';
 import type { ActivityKind, ActivityRecord } from '../../../src/app/features/activities/models/activity-detail';
 import type { TimelineEntry } from '../../../src/app/features/activities/models/timeline-entry';
@@ -55,7 +55,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'listTextReferences'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'resolveTextReferences'; readonly requestId: string; readonly args: [hrefs: readonly string[]] }
   | { readonly operation: 'moveKanbanTask'; readonly requestId: string; readonly args: [id: string, status: TaskStatus] }
-  | { readonly operation: 'positionKanbanTask'; readonly requestId: string; readonly args: [id: string, target: KanbanMoveTarget, beforeId: string | null] }
+  | { readonly operation: 'positionKanbanTask'; readonly requestId: string; readonly args: [id: string, target: KanbanMoveTarget, beforeId: string | null, knownVersion?: KanbanBoardVersion] }
   | { readonly operation: 'assignKanbanTaskColumn'; readonly requestId: string; readonly args: [id: string, columnId: string | null] }
   | { readonly operation: 'createKanbanColumn'; readonly requestId: string; readonly args: [name: string] }
   | { readonly operation: 'loadCitizenList'; readonly requestId: string; readonly args: [query: CitizenListQuery] }

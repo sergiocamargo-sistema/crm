@@ -35,3 +35,17 @@ Departamentos são carregados ao abrir os filtros; somente um filtro de departam
 O carregamento deixa de fazer consultas filhas para cada solicitação sem tarefa. A descoberta ainda lê metadata leve do acervo; o catálogo do editor e o histórico do relatório ainda crescem com seus conjuntos. Latência de rede, verificação de identidade e partida da instância também influenciam o tempo total. A alteração não comprova, sozinha, um teto de um segundo em todos os acessos.
 
 A validação funcional e temporal permanece com o usuário. Somente as compilações necessárias à publicação foram autorizadas; não executar testes, benchmark, navegador ou consultas autenticadas de demonstração por iniciativa própria.
+
+## Arraste incremental — 15/12/2026
+
+O movimento já usava `positionKanbanTask`, mas a invalidação global após o POST refazia `loadKanbanBoard`. Como o quadro dependia da leitura para atualizar a posição e ocultava seu conteúdo durante o carregamento, um arraste esperava uma nova leitura completa.
+
+O serviço agora mantém prévias imediatas na store e serializa as gravações, sem bloquear novos gestos. A resposta contém somente tarefas alteradas/criadas, resumo do vínculo, as duas ordens e a versão confirmada. A confirmação substitui a prévia; uma falha remove a prévia e reconcilia o quadro. Histórico, tarefas sucessoras de automação, auditoria e idempotência continuam no mesmo fluxo de domínio e commit.
+
+A leitura ativa do quadro acompanha o tópico `kanban`; a consulta ao cache fica fora do rastreamento de dependências do effect. O POST invalida os consumidores de tarefas/solicitações e o cache, mas a store do quadro recebe o delta sem consultar novamente o quadro. Retomar a tela usa a chave de cache invalidada. Mudança de sessão descarta prévias do ator anterior.
+
+O frontend envia a versão do quadro. O servidor sinaliza reconciliação se houver revisão externa desde essa versão, inclusive entre snapshot e commit; nesse caso uma leitura completa é necessária para incorporar alterações de outros usuários. Falhas, compatibilidade com API antiga e uma leitura concorrente também podem exigir reconciliação. No movimento normal sobre o quadro atual, há um POST e aplicação do delta, sem recarga do quadro.
+
+O recorte de gravação descobre apenas solicitações que têm tarefas, usando a projeção já existente. Ainda lê as tarefas para validar a ordem global; carrega o alvo integralmente para preservar dados, histórico e automações. Não é uma escrita direta de campo que dispense as regras de negócio.
+
+Somente compilação de publicação; validação de arraste real e latência permanecem com o usuário.

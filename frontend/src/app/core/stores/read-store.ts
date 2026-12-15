@@ -1,6 +1,6 @@
 import { ReadRequestContext } from '../backend/read-request-context';
 import type { DataTopic } from '../../domain/contracts/operation-impact';
-import { effect, inject, signal, type Signal } from '@angular/core';
+import { effect, inject, signal, type Signal, type WritableSignal } from '@angular/core';
 import { DataConnection } from '../backend/data-connection';
 import { SessionContext } from '../backend/session-context';
 import { ApiError } from '../backend/api-client';
@@ -11,6 +11,10 @@ export class ReadStore<T> {
 
 /** Mantém a última consulta, descarta respostas antigas e limpa o resultado ao trocar parâmetros. */
 export class RemoteReadStore<T> extends ReadStore<T> {
+  private readonly value: WritableSignal<T>;
+  update(update: (value: T) => T): void {
+    this.value.update(update);
+  }
   readonly loading = signal(true);
   readonly error = signal('');
   constructor(
@@ -22,6 +26,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
   ) {
     const state = signal(initial);
     super(state.asReadonly());
+    this.value = state;
     const connection = inject(DataConnection);
     const context = inject(ReadRequestContext);
     const session = inject(SessionContext);

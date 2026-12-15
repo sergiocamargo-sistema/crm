@@ -189,6 +189,7 @@ export class WorkspaceRepository {
     notifications: readonly MentionNotification[],
     fileLinks: readonly { id: string; metadata: import('./files').StoredFile }[],
     validateTransaction?: (transaction: DatabaseTransaction) => Promise<void>,
+    finalizeResult?: (result: unknown, version: WorkspaceVersion) => unknown,
   ): Promise<{ result: unknown; revision: number }> {
     const next = encodeState(state, previous.records);
     const changed = changedRecords(previous, next);
@@ -308,13 +309,20 @@ export class WorkspaceRepository {
         ],
         expiresAt,
       });
+      const confirmedResult = finalizeResult ? finalizeResult(result, { epoch, revision }) : result;
+      if (Buffer.byteLength(JSON.stringify(confirmedResult ?? null)) > 700_000)
+        throw new ApplicationError(
+          413,
+          'RESULT_TOO_LARGE',
+          'O resultado desta operação excede o tamanho permitido.',
+        );
       transaction.put('crmReceipts', this.receiptId(context, requestId), {
         fingerprint,
-        result: result ?? null,
+        result: confirmedResult ?? null,
         revision,
         expiresAt,
       });
-      return { result: result ?? null, epoch, revision, applied: true };
+      return { result: confirmedResult ?? null, epoch, revision, applied: true };
     });
     if (committed.applied && !previous.scope)
       this.cache = { state, records: next, epoch: committed.epoch, revision: committed.revision };

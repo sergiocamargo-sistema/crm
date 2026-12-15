@@ -365,17 +365,21 @@ export class KanbanBoardComponent {
   private async dropAtPoint(point: DragPoint): Promise<void> {
     const id = this.dragging();
     if (!id) return;
+    let ended = false;
     try {
-      if (this.dragView !== this.boardState.viewSettings().mode) return;
+      if (this.dragView !== this.boardState.viewSettings().mode) {
+        this.endDrag();
+        return;
+      }
       const position = this.dropPosition(point);
-      if (!position) return;
       this.endDrag();
+      ended = true;
+      if (!position) return;
       await this.board.positionTask(id, position.column.target, position.beforeId);
       this.message.set(`Posição atualizada em ${position.column.label}.`);
     } catch (error: unknown) {
+      if (!ended) this.endDrag();
       this.failure.set(error instanceof Error ? error.message : 'Não foi possível mover a tarefa.');
-    } finally {
-      this.endDrag();
     }
   }
   protected endDrag(): void {

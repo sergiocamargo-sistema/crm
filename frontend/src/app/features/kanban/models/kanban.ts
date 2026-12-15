@@ -27,7 +27,22 @@ export interface TaskCollaboration {
   readonly attachments: readonly RequestAttachment[];
 }
 
+export interface KanbanBoardVersion {
+  readonly epoch: string;
+  readonly revision: number;
+}
+export interface KanbanMoveResult {
+  readonly changedTasks: readonly {
+    readonly task: Task;
+    readonly request: TaskRequestChoice | null;
+  }[];
+  readonly order: Readonly<Record<KanbanView, readonly string[]>>;
+  readonly version?: KanbanBoardVersion;
+  readonly requiresReload?: boolean;
+}
+
 export interface KanbanBoard {
+  readonly version?: KanbanBoardVersion;
   readonly labels: readonly TaskLabel[];
   readonly tasks: readonly KanbanTask[];
   readonly customColumns: readonly CustomKanbanColumn[];

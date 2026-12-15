@@ -4,6 +4,7 @@ export const DATA_TOPICS = [
   'citizens',
   'requests',
   'tasks',
+  'kanban',
   'catalogs',
   'automations',
   'team',
@@ -16,6 +17,8 @@ export type DataTopic = (typeof DATA_TOPICS)[number];
 /** Operações ainda sem classificação específica conservam invalidação ampla. */
 export function mutationTopics(operation: BackendOperation): readonly DataTopic[] {
   switch (operation) {
+    case 'positionKanbanTask':
+      return ['tasks', 'requests', 'automations', 'notifications'];
     case 'markNotificationCenterRead':
     case 'markNotificationRead':
     case 'markAllNotificationsRead':
@@ -33,7 +36,7 @@ export function mutationTopics(operation: BackendOperation): readonly DataTopic[
     case 'saveLabelFormat':
       return ['labels'];
     case 'saveTaskLabel':
-      return ['catalogs', 'tasks', 'requests', 'automations'];
+      return ['catalogs', 'tasks', 'kanban', 'requests', 'automations'];
     case 'saveRequestPattern':
       return ['catalogs', 'requests', 'automations'];
     case 'saveAutomationTemplate':
@@ -90,6 +93,7 @@ export function readTopics(operation: string): readonly DataTopic[] {
     case 'loadRequestSection':
       return ['requests', 'citizens', 'tasks', 'automations', 'catalogs'];
     case 'loadKanbanBoard':
+      return ['kanban', 'tasks', 'requests', 'citizens', 'catalogs'];
     case 'loadTaskCollaboration':
       return ['tasks', 'requests', 'citizens', 'catalogs'];
     case 'loadAutomationWorkspace':

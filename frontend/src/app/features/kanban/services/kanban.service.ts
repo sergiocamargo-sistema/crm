@@ -1,7 +1,18 @@
+import { SessionContext } from '../../../core/backend/session-context';
+import { DataConnection } from '../../../core/backend/data-connection';
+import { applyKanbanMove, positionKanbanOrder } from '../models/kanban-order';
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import type { TaskRequestChoice } from '../models/kanban';
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
-import { computed, DestroyRef, inject, Service, signal, type Signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Service,
+  signal,
+  untracked,
+  type Signal,
+} from '@angular/core';
 import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../../../core/models/task';
 import { attachmentType, MAX_ATTACHMENT_SIZE } from '../../requests/models/attachment-files';
@@ -14,6 +25,13 @@ import { KanbanStore, initialQuery } from '../stores/kanban.store';
 
 @Service()
 export class KanbanService {
+  private readonly session = inject(SessionContext);
+  private readonly connection = inject(DataConnection);
+  private readonly owner = computed(() => {
+    const profile = this.session.profile();
+    return profile ? JSON.stringify([profile.actor.id, profile.access]) : null;
+  });
+  private movementTail: Promise<void> = Promise.resolve();
   private readonly fileUrls = new Set<string>();
   private readonly files = inject(FILES_REPOSITORY);
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
@@ -23,7 +41,7 @@ export class KanbanService {
   }
   private readonly active = signal(false);
   private readonly workspaceRead = new RemoteReadStore(
-    () => this.repository.loadKanbanBoard(),
+    () => untracked(() => this.repository.loadKanbanBoard()),
     {
       tasks: [],
       customColumns: [],
@@ -32,6 +50,7 @@ export class KanbanService {
     },
     undefined,
     () => this.active(),
+    ['kanban'],
   );
   private readonly departmentsRequested = signal(false);
   private readonly departmentsRetry = signal(0);
@@ -76,6 +95,7 @@ export class KanbanService {
     this.workspaceRead.state,
     this.departmentsRead.state,
     this.team.users,
+    this.owner,
   );
   readonly query = this.store.query;
   readonly viewSettings = this.store.viewSettings;
@@ -206,7 +226,61 @@ export class KanbanService {
     }
   }
   async positionTask(id: string, target: KanbanMoveTarget, beforeId: string | null): Promise<void> {
-    await this.repository.positionKanbanTask(id, target, beforeId);
+    const owner = this.owner();
+    if (!owner) throw new Error('Entre novamente para mover a tarefa.');
+    if (beforeId === id) return;
+    const board = this.workspace();
+    if (target.kind === 'status' && !TASK_STATUSES.some((status) => status.value === target.status))
+      throw new Error('Status inválido.');
+    if (
+      target.kind === 'custom' &&
+      target.columnId !== null &&
+      !board.customColumns.some((column) => column.id === target.columnId)
+    )
+      throw new Error('Coluna não encontrada.');
+    positionKanbanOrder(board.tasks, board.order[target.kind], id, target, beforeId);
+    const move = {
+      key: crypto.randomUUID(),
+      owner,
+      taskId: id,
+      target,
+      beforeId,
+      occurredAt: new Date().toISOString(),
+    };
+    this.store.beginMove(move);
+    const movement = this.movementTail.then(async () => {
+      try {
+        if (this.owner() !== owner)
+          throw new Error('A sessão mudou. Refaça o movimento da tarefa.');
+        const result = await this.repository.positionKanbanTask(
+          id,
+          target,
+          beforeId,
+          this.workspaceRead.state().version,
+        );
+        if (this.owner() !== owner) return;
+        if (!result?.version || !Array.isArray(result.changedTasks)) {
+          // Compatibilidade com uma API anterior durante a publicação.
+          this.connection.refresh();
+          return;
+        }
+        if (this.active()) this.workspaceRead.update((board) => applyKanbanMove(board, result));
+        if (result.requiresReload) this.connection.refresh(result.version);
+        else {
+          this.connection.confirmVersion(result.version);
+          // Uma leitura iniciada antes do commit não pode substituir o delta confirmado.
+          if (this.active() && this.workspaceRead.loading())
+            this.connection.refresh(undefined, ['kanban']);
+        }
+      } catch (error) {
+        if (this.owner() === owner) this.connection.refresh(undefined, ['kanban']);
+        throw error;
+      } finally {
+        this.store.finishMove(move.key);
+      }
+    });
+    this.movementTail = movement.catch(() => undefined);
+    await movement;
   }
   async createColumn(name: string): Promise<void> {
     await this.repository.createKanbanColumn(name);

@@ -144,6 +144,7 @@
               <li
                 [class.task--dragging]="dragging() === task.id"
                 [attr.data-task-id]="task.id"
+                [attr.aria-busy]="boardState.movingIds().has(task.id)"
                 [class.drop-before]="dragTarget() === column.id && dropBeforeId() === task.id"
               >
                 <app-task-card

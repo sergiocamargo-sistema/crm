@@ -55,9 +55,11 @@ import type {
   TaskRequestChoice,
   TaskCollaboration,
   KanbanMoveTarget,
+  KanbanMoveResult,
+  KanbanTask,
   KanbanView,
 } from '../features/kanban/models/kanban';
-import { matchesKanbanColumn, orderKanbanTasks } from '../features/kanban/models/kanban-order';
+import { positionKanbanOrder } from '../features/kanban/models/kanban-order';
 import { taskHistoryEvent, type TaskHistoryEvent } from '../core/models/task-history';
 import type { ActivityKind, ActivityRecord } from '../features/activities/models/activity-detail';
 import type { TimelineEntry } from '../features/activities/models/timeline-entry';
@@ -737,7 +739,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     });
   }
 
-  positionKanbanTask(id: string, target: KanbanMoveTarget, beforeId: string | null): void {
+  positionKanbanTask(
+    id: string,
+    target: KanbanMoveTarget,
+    beforeId: string | null,
+  ): KanbanMoveResult {
     const workspace = this.loadKanbanWorkspace();
     const task = workspace.tasks.find((item) => item.id === id);
     if (!task) throw new Error('Tarefa não encontrada.');
@@ -749,24 +755,25 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       !workspace.customColumns.some((column) => column.id === target.columnId)
     )
       throw new Error('Coluna não encontrada.');
-    if (beforeId === id) return;
-    const anchor = beforeId === null ? null : workspace.tasks.find((item) => item.id === beforeId);
-    if (beforeId !== null && (!anchor || !matchesKanbanColumn(anchor, target)))
-      throw new Error('A posição escolhida não pertence à coluna de destino.');
-    const view = target.kind;
-    const ordered = orderKanbanTasks(workspace.tasks, workspace.order[view]).filter(
-      (item) => item.id !== id,
+    const taskValue = ({ request, commentCount, attachmentCount, cover, ...task }: KanbanTask) =>
+      task;
+    if (beforeId === id) return { changedTasks: [], order: workspace.order };
+    const previous = new Map(
+      workspace.tasks.map((task) => [task.id, JSON.stringify(taskValue(task))]),
     );
-    const ids = ordered.map((item) => item.id);
-    const destination = ordered.filter((item) => matchesKanbanColumn(item, target));
-    const lastId = destination.at(-1)?.id;
-    const index =
-      beforeId !== null ? ids.indexOf(beforeId) : lastId ? ids.indexOf(lastId) + 1 : ids.length;
-    ids.splice(index, 0, id);
+    const view = target.kind;
+    const ids = positionKanbanOrder(workspace.tasks, workspace.order[view], id, target, beforeId);
     // Validar todo o comando antes de alterar dados ou a ordem do quadro.
     if (target.kind === 'status') this.moveKanbanTask(id, target.status);
     else this.assignKanbanTaskColumn(id, target.columnId);
     this.kanbanOrder.update((order) => ({ ...order, [view]: ids }));
+    const updated = this.loadKanbanWorkspace();
+    return {
+      changedTasks: updated.tasks
+        .filter((task) => previous.get(task.id) !== JSON.stringify(taskValue(task)))
+        .map((task) => ({ task: taskValue(task), request: task.request })),
+      order: updated.order,
+    };
   }
 
   createKanbanColumn(name: string): void {

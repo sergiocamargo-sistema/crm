@@ -14,6 +14,9 @@ export class DataConnection {
     return topics.map((topic) => this.topicVersions[topic]()).join(':');
   }
   private confirmed: WorkspaceVersion | null = null;
+  confirmVersion(version: WorkspaceVersion): void {
+    this.confirmed = version;
+  }
   resetVersion(): void {
     this.confirmed = null;
   }

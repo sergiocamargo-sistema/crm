@@ -33,6 +33,8 @@ import type {
   TaskDraft,
   TaskCollaboration,
   KanbanMoveTarget,
+  KanbanMoveResult,
+  KanbanBoardVersion,
 } from '../../features/kanban/models/kanban';
 import type { TextReference } from '../../core/models/collaboration';
 import type {
@@ -88,7 +90,12 @@ export interface CitizenDetailOperations {
   listTextReferences(): readonly TextReference[];
   resolveTextReferences(hrefs: readonly string[]): readonly TextReference[];
   moveKanbanTask(id: string, status: TaskStatus): void;
-  positionKanbanTask(id: string, target: KanbanMoveTarget, beforeId: string | null): void;
+  positionKanbanTask(
+    id: string,
+    target: KanbanMoveTarget,
+    beforeId: string | null,
+    knownVersion?: KanbanBoardVersion,
+  ): KanbanMoveResult;
   assignKanbanTaskColumn(id: string, columnId: string | null): void;
   createKanbanColumn(name: string): void;
   loadCitizenList(query: CitizenListQuery): Promise<CitizenListResult>;

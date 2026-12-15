@@ -3,13 +3,14 @@ import { TASK_STATUSES } from '../../../core/models/task';
 import type { TeamUser } from '../../../core/models/collaboration';
 import { departmentOptions, departmentScopeIds } from '../../requests/models/department-options';
 import type { Department } from '../../requests/models/request-detail';
-import { orderKanbanTasks } from '../models/kanban-order';
+import { orderKanbanTasks, previewKanbanPosition } from '../models/kanban-order';
 import type {
   KanbanBoard,
   KanbanDisplayColumn,
   KanbanQuery,
   KanbanTask,
   KanbanView,
+  KanbanMoveTarget,
 } from '../models/kanban';
 
 export const initialQuery = (): KanbanQuery => ({
@@ -25,14 +26,49 @@ const normalize = (value: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('pt-BR');
 
+export interface KanbanMovePreview {
+  readonly key: string;
+  readonly owner: string;
+  readonly taskId: string;
+  readonly target: KanbanMoveTarget;
+  readonly beforeId: string | null;
+  readonly occurredAt: string;
+}
+
 export class KanbanStore {
+  private readonly moves = signal<readonly KanbanMovePreview[]>([]);
+  readonly movingIds = computed(
+    () =>
+      new Set(
+        this.moves()
+          .filter((move) => move.owner === this.owner())
+          .map((move) => move.taskId),
+      ),
+  );
+  readonly workspace = computed(() =>
+    this.moves()
+      .filter((move) => move.owner === this.owner())
+      .reduce(
+        (board, move) =>
+          previewKanbanPosition(board, move.taskId, move.target, move.beforeId, move.occurredAt),
+        this.source(),
+      ),
+  );
+  beginMove(move: KanbanMovePreview): void {
+    this.moves.update((moves) => [...moves, move]);
+  }
+  finishMove(key: string): void {
+    this.moves.update((moves) => moves.filter((move) => move.key !== key));
+  }
+
   readonly now = signal(Date.now());
   readonly query = signal<KanbanQuery>(initialQuery());
   readonly viewSettings = signal<{ mode: KanbanView }>({ mode: 'status' });
   constructor(
-    readonly workspace: Signal<KanbanBoard>,
+    private readonly source: Signal<KanbanBoard>,
     readonly departments: Signal<readonly Department[]>,
     readonly assignees: readonly TeamUser[],
+    private readonly owner: Signal<string | null> = signal(null),
   ) {}
 
   readonly activeFilterCount = computed(() => {

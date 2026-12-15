@@ -750,9 +750,13 @@
                     "null"
                   ],
                   "title": "beforeId"
+                },
+                {
+                  "$ref": "#/definitions/KanbanBoardVersion",
+                  "title": "knownVersion"
                 }
               ],
-              "maxItems": 3
+              "maxItems": 4
             }
           },
           "required": [
@@ -4146,6 +4150,22 @@
           "additionalProperties": false
         }
       ]
+    },
+    "KanbanBoardVersion": {
+      "type": "object",
+      "properties": {
+        "epoch": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "epoch",
+        "revision"
+      ],
+      "additionalProperties": false
     },
     "CitizenListQuery": {
       "type": "object",

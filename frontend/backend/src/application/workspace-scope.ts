@@ -1253,20 +1253,40 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'positionKanbanTask':
       return async (records) => {
-        await records.groups(
-          requests,
-          requestExtras,
-          independentTasks,
-          departments,
-          taskLabels,
-          kanbanColumns,
-          'crm.kanbanOrder.status',
-          'crm.kanbanOrder.custom',
+        const [metadata] = await Promise.all([
+          taskMetadata(records),
+          records.groups(
+            independentTasks,
+            departments,
+            taskLabels,
+            kanbanColumns,
+            'crm.kanbanOrder.status',
+            'crm.kanbanOrder.custom',
+          ),
+        ]);
+        const ids = metadata
+          .filter(
+            (record) =>
+              !record.empty && (record.value as Partial<RequestExtras>).tasks?.length !== 0,
+          )
+          .map((record) => record.key);
+        for (let from = 0; from < ids.length; from += 200) {
+          const batch = ids.slice(from, from + 200);
+          await Promise.all([
+            records.many(requestExtras, batch),
+            records.many<RequestEntry>(requests, batch, kanbanRequestFields),
+          ]);
+        }
+        await forEach(ids, (id) => loadRequestParts(records, id, 'tasks'));
+        const entries = [...records.records.values()]
+          .filter((record) => record.group === requests && !record.empty)
+          .map((record) => record.value as RequestEntry);
+        await manyBatches(
+          records,
+          citizens,
+          entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+          ['id', 'name'],
         );
-        const stored = [...records.records.values()].filter(
-          (record) => record.group === requestExtras && !record.empty,
-        );
-        await forEach(stored, (record) => loadRequestParts(records, record.key, 'tasks'));
         await loadTaskEdit(records, args[0]);
       };
     case 'loadCitizenRegistration':
