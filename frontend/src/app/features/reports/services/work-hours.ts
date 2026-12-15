@@ -16,6 +16,7 @@ export class WorkHours {
     { tasks: [], history: [] },
     this.query,
     () => !!reportDayWindow(this.query().day),
+    ['tasks'],
   );
   readonly loading = this.workspaceRead.loading.asReadonly();
   readonly error = this.workspaceRead.error.asReadonly();

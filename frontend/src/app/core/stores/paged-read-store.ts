@@ -1,3 +1,4 @@
+import type { DataTopic } from '../../domain/contracts/operation-impact';
 import { DestroyRef, effect, inject, signal, computed, untracked } from '@angular/core';
 import type { CursorPage, PageRequest } from '../../domain/contracts/pagination';
 import { DataConnection } from '../backend/data-connection';
@@ -34,6 +35,7 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
     private readonly load: (page: PageRequest) => Promise<P>,
     private readonly options: {
       key: () => unknown;
+      topics?: readonly DataTopic[];
       enabled?: () => boolean;
       limit?: number;
       debounceMs?: number | (() => number);
@@ -59,9 +61,12 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
       });
       if (!enabled) return;
       const delay = this.options.debounceMs;
-      const timer = setTimeout(() => {
-        void this.fetch(null, generation, key);
-      }, typeof delay === 'function' ? delay() : (delay ?? 0));
+      const timer = setTimeout(
+        () => {
+          void this.fetch(null, generation, key);
+        },
+        typeof delay === 'function' ? delay() : (delay ?? 0),
+      );
       onCleanup(() => clearTimeout(timer));
     });
   }
@@ -70,7 +75,7 @@ export class PagedReadStore<T, P extends CursorPage<T> = CursorPage<T>> {
     return JSON.stringify([
       this.session.profile()?.actor.id,
       this.session.profile()?.access,
-      this.connection.revision(),
+      this.connection.version(this.options.topics),
       this.options.key(),
     ]);
   }

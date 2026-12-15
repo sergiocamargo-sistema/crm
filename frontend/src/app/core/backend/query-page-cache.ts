@@ -1,3 +1,4 @@
+import { readTopics } from '../../domain/contracts/operation-impact';
 import { effect, inject, Service } from '@angular/core';
 import { SessionContext } from './session-context';
 import { DataConnection } from './data-connection';
@@ -24,7 +25,7 @@ export class QueryPageCache {
 
   private changeScope(): string {
     const profile = this.session.profile();
-    const scope = JSON.stringify([profile?.actor.id, profile?.access, this.connection.revision()]);
+    const scope = JSON.stringify([profile?.actor.id, profile?.access]);
     if (scope !== this.scope) {
       this.scope = scope;
       this.generation++;
@@ -39,7 +40,8 @@ export class QueryPageCache {
     const generation = this.generation;
     if (!this.session.profile())
       return Promise.reject(new Error('Entre novamente para continuar.'));
-    const id = JSON.stringify(key);
+    const operation = Array.isArray(key) && typeof key[0] === 'string' ? key[0] : '';
+    const id = JSON.stringify([key, this.connection.version(readTopics(operation))]);
     const previous = this.entries.get(id);
     if (previous && previous.expires > Date.now()) {
       this.entries.delete(id);

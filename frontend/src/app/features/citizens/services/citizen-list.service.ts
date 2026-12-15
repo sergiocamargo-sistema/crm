@@ -48,7 +48,12 @@ export class CitizenListService {
             idBatches(this.store.selectedIds()),
           ),
       ),
-    { key: () => [this.query(), this.calendarDay()], enabled: this.active, debounceMs: 200 },
+    {
+      key: () => [this.query(), this.calendarDay()],
+      enabled: this.active,
+      topics: ['citizens', 'requests', 'catalogs'],
+      debounceMs: 200,
+    },
   );
   readonly store: CitizenListStore = new CitizenListStore(this.pages, this.query);
   readonly model = this.store.model;

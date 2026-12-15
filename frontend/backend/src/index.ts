@@ -23,6 +23,7 @@ const handle = createApi({
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/u,
   ],
   logError: (traceId) => console.error('crm_request_failed', { traceId }),
+  logPerformance: (entry) => console.info('crm_performance', entry),
   logAudit: (entry) => console.info('crm_security_event', entry),
 });
 export const crmMaintenance = maintenance(database, storage);

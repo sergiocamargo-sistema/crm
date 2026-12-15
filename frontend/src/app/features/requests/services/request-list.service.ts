@@ -32,6 +32,7 @@ export class RequestListService {
     {
       key: () => this.query(),
       enabled: this.active,
+      topics: ['requests', 'citizens', 'catalogs'],
       debounceMs: () => (this.query().text.trim() ? 200 : 0),
     },
   );

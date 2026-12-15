@@ -134,7 +134,7 @@ export class AccessService {
     this.teamCache = undefined;
   }
 
-  async authorize(token: string, traceId?: string): Promise<RequestContext> {
+  async authorize(token: string, traceId?: string, includeTeam = true): Promise<RequestContext> {
     let identity: VerifiedIdentity;
     try {
       identity = await this.identity.verify(token);
@@ -148,18 +148,21 @@ export class AccessService {
     if (linked) identity = identityForAccess(identity, linked.id);
     validateAccess(identity, member);
     const actor = accessUser(identity.id, member!);
-    if (!this.teamCache || this.teamCache.expires < Date.now()) {
-      const members = await this.database.find<MemberAccess>('teamAccess');
-      this.teamCache = {
-        expires: Date.now() + 30_000,
-        users: members
-          .filter(({ value }) => value.active && ['admin', 'member'].includes(value.role))
-          .map(({ id, value }) => accessUser(id, value)),
-      };
+    let users: readonly TeamUser[] = [actor];
+    if (includeTeam) {
+      if (!this.teamCache || this.teamCache.expires < Date.now()) {
+        const members = await this.database.find<MemberAccess>('teamAccess');
+        this.teamCache = {
+          expires: Date.now() + 30_000,
+          users: members
+            .filter(({ value }) => value.active && ['admin', 'member'].includes(value.role))
+            .map(({ id, value }) => accessUser(id, value)),
+        };
+      }
+      users = [...this.teamCache.users.filter((user) => user.id !== actor.id), actor].sort((a, b) =>
+        a.name.localeCompare(b.name, 'pt-BR'),
+      );
     }
-    const users = [...this.teamCache.users.filter((user) => user.id !== actor.id), actor].sort(
-      (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
-    );
     return {
       identity,
       role: member!.role,

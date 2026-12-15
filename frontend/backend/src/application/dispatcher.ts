@@ -1,3 +1,4 @@
+import { measurePhase } from './performance';
 import { RecordHistory } from './record-history';
 import { createHash, randomUUID } from 'node:crypto';
 import type {
@@ -229,7 +230,7 @@ export class Dispatcher {
     const fileLinks = isQuery(operation) ? [] : await this.files.authorizeReferences(context, args);
     const scope = operationScope(invocation);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const snapshot = await this.workspaces.load(scope);
+      const snapshot = await measurePhase('workspace', () => this.workspaces.load(scope));
       const state = structuredClone(snapshot.state);
       const notifications: MentionNotification[] = [];
       const team = workspaceTeam(context, notifications);
@@ -303,7 +304,10 @@ export class Dispatcher {
         );
       }
       if (isQuery(operation)) {
-        return { result: await this.files.hydrate(result ?? null), revision: snapshot.revision };
+        return {
+          result: await measurePhase('files', () => this.files.hydrate(result ?? null)),
+          revision: snapshot.revision,
+        };
       }
       try {
         const nextState = { crm: engine.snapshot(), labels: labels.snapshot() };

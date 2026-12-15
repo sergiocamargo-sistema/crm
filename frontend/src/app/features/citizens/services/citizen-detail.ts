@@ -32,7 +32,10 @@ export class CitizenDetailService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
 
   observeCitizen(id: Signal<string>) {
-    return new RemoteReadStore(() => this.loadDetail(id()), null, id);
+    return new RemoteReadStore(() => this.loadDetail(id()), null, id, undefined, [
+      'citizens',
+      'requests',
+    ]);
   }
   observeTimeline(id: Signal<string>, enabled?: Signal<boolean>) {
     return new RemoteReadStore(() => this.loadTimeline(id()), [], id, enabled);

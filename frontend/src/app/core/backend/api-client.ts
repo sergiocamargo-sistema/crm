@@ -1,3 +1,4 @@
+import { mutationTopics } from '../../domain/contracts/operation-impact';
 import { SessionContext } from './session-context';
 import { inject, Service } from '@angular/core';
 import { AUTH_REPOSITORY } from '../repositories/auth.repository';
@@ -27,6 +28,7 @@ export class ApiClient {
     operation: K,
     ...args: Parameters<BackendApi[K]>
   ): Promise<Awaited<ReturnType<BackendApi[K]>>> {
+    const started = performance.now();
     const finish = this.activity.start();
     try {
       const requestId = crypto.randomUUID();
@@ -47,21 +49,26 @@ export class ApiClient {
         }
       }
       const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
-      if (
-        mutation &&
-        ![
-          'markNotificationCenterRead',
-          'markNotificationRead',
-          'markAllNotificationsRead',
-        ].includes(operation)
-      ) {
+      const topics = mutationTopics(operation);
+      if (mutation && topics.length) {
         const epoch = this.session.workspaceVersion()?.epoch;
         this.connection.refresh(
           epoch && payload.revision > 0 ? { epoch, revision: payload.revision } : undefined,
+          topics,
         );
       }
+
       return payload.result;
     } finally {
+      try {
+        if (sessionStorage.getItem('crm.performance') === 'on')
+          console.debug('crm_performance', {
+            operation,
+            durationMs: Math.round(performance.now() - started),
+          });
+      } catch {
+        /* Armazenamento opcional. */
+      }
       finish();
     }
   }

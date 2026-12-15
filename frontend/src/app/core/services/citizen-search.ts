@@ -30,6 +30,7 @@ export class CitizenSearchService {
           (this.access.has('citizens.access') ||
             this.access.has('requests.access') ||
             this.access.has('tasks.access')),
+        topics: ['citizens'],
         limit: 20,
         debounceMs: 250,
       },

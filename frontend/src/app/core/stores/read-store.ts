@@ -1,3 +1,4 @@
+import type { DataTopic } from '../../domain/contracts/operation-impact';
 import { effect, inject, signal, type Signal } from '@angular/core';
 import { DataConnection } from '../backend/data-connection';
 import { SessionContext } from '../backend/session-context';
@@ -16,6 +17,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
     initial: T,
     key?: () => unknown,
     enabled?: () => boolean,
+    topics?: readonly DataTopic[],
   ) {
     const state = signal(initial);
     super(state.asReadonly());
@@ -24,7 +26,7 @@ export class RemoteReadStore<T> extends ReadStore<T> {
     let previousKey: string | undefined;
     let previousOwner: string | undefined;
     effect((onCleanup) => {
-      connection.revision();
+      connection.version(topics);
       const profile = session.profile();
       const owner = profile ? JSON.stringify([profile.actor.id, profile.access]) : undefined;
       if (!owner || !(enabled?.() ?? true)) {

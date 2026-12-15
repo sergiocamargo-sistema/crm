@@ -70,7 +70,12 @@ export class RequestDetailService {
     }
   }
   observeRequest(id: Signal<string>) {
-    return new RemoteReadStore(() => this.loadDetail(id()), null, id);
+    return new RemoteReadStore(() => this.loadDetail(id()), null, id, undefined, [
+      'requests',
+      'citizens',
+      'tasks',
+      'catalogs',
+    ]);
   }
 
   observeAutomationPlans(
