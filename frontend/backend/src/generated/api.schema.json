@@ -4743,7 +4743,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Ausente em clientes anteriores preserva as etiquetas; [] limpa o vínculo."
+          "description": "Ausente em clientes anteriores preserva as categorias; [] limpa o vínculo."
         },
         "address": {
           "anyOf": [
