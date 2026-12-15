@@ -19,6 +19,7 @@ export interface StoredFile {
   readonly createdAt: string;
   readonly attached: boolean;
   readonly deleting?: boolean;
+  readonly draftExpiresAt?: string;
   readonly sha256?: string;
 }
 

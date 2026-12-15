@@ -1,3 +1,4 @@
+import type { RegistrationDraftOperations } from './registration-draft';
 import type { TaskRequestChoice } from '../../features/kanban/models/kanban';
 import type { CitizenActivityItem, CitizenActivitySection } from './citizen-profile';
 import type { NotificationSummary, NotificationPage } from './notification-center';
@@ -49,6 +50,7 @@ export interface SearchCachePage {
 
 export interface BackendApi
   extends
+    RegistrationDraftOperations,
     CitizenDetailOperations,
     AutomationOperations,
     UserManagementOperations,

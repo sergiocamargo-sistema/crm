@@ -7,6 +7,7 @@ const imports = new Map();
 const methods = [];
 for (const [filename, interfaceName] of [
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
+  ['../src/app/domain/contracts/registration-draft.ts', 'RegistrationDraftOperations'],
   ['../src/app/domain/contracts/automation-operations.ts', 'AutomationOperations'],
   ['../src/app/domain/contracts/user-management.ts', 'UserManagementOperations'],
   ['../src/app/domain/contracts/local-backup.ts', 'LocalBackupOperations'],
@@ -20,7 +21,7 @@ for (const [filename, interfaceName] of [
   );
   source.forEachChild((node) => {
     // Operation contracts may declare their input types beside the interface itself.
-    if (ts.isInterfaceDeclaration(node) && ['BackupCredentials', 'BackupChunkRequest'].includes(node.name.text)) {
+    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && ['BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData'].includes(node.name.text)) {
       let relative = path.relative(path.dirname(output), path.resolve(filename)).replaceAll('\\', '/').replace(/\.ts$/u, '');
       if (!relative.startsWith('.')) relative = `./${relative}`;
       if (!imports.has(relative)) imports.set(relative, new Set());

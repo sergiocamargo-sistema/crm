@@ -34,7 +34,12 @@
       <h1 #pageTitle tabindex="-1">{{ id() ? 'Editar solicitação' : 'Nova solicitação' }}</h1>
     </header>
 
-    <form class="editor layout-stack" novalidate (submit)="save($event)">
+    <form
+      class="editor layout-stack"
+      [inert]="!id() && !autosave.ready()"
+      novalidate
+      (submit)="save($event)"
+    >
       <section class="record-panel layout-stack" aria-labelledby="request-citizen-heading">
         <h2 id="request-citizen-heading">
           Munícipe solicitante <span class="optional">Opcional</span>
@@ -202,10 +207,23 @@
         }
       </section>
 
+      @if (!id()) {
+        <app-autosave-status
+          [session]="autosave"
+          [busy]="fields().submitting()"
+          (discarded)="draftDiscarded()"
+        />
+      }
       <div class="editor-actions">
-        <a appAuthorizedRoute class="button" [routerLink]="backLink()">Cancelar</a>
-        <button type="submit" class="button button--primary" [disabled]="fields().submitting()">
-          {{ id() ? 'Salvar alterações' : 'Cadastrar solicitação' }}
+        <a appAuthorizedRoute class="button" [routerLink]="backLink()">{{
+          id() ? 'Cancelar' : 'Sair e manter rascunho'
+        }}</a>
+        <button
+          type="submit"
+          class="button button--primary"
+          [disabled]="fields().submitting() || (!id() && !autosave.ready())"
+        >
+          {{ id() ? 'Salvar alterações' : 'Concluir cadastro' }}
         </button>
       </div>
     </form>

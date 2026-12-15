@@ -147,6 +147,9 @@ export function operationPermission(operation: BackendOperation): Permission | n
 
 // A lista fechada abaixo é verificada pelo TypeScript ao adicionar uma operação à API.
 const operationPermissions = {
+  loadRegistrationDraft: 'records.write',
+  saveRegistrationDraft: 'records.write',
+  removeRegistrationDraft: 'records.write',
   loadRecordHistory: 'records.read',
   loadRecordHistoryChanges: 'records.read',
   revertRecordHistory: 'records.revert',
@@ -262,6 +265,9 @@ const operationPermissions = {
 
 /** Qualquer módulo listado pode usar a consulta compartilhada; ações continuam exigindo sua permissão própria. */
 const operationModules = {
+  loadRegistrationDraft: ['citizens.access', 'requests.access'],
+  saveRegistrationDraft: ['citizens.access', 'requests.access'],
+  removeRegistrationDraft: ['citizens.access', 'requests.access'],
   loadRecordHistory: ['citizens.access', 'requests.access'],
   loadRecordHistoryChanges: ['citizens.access', 'requests.access'],
   revertRecordHistory: ['citizens.access', 'requests.access'],

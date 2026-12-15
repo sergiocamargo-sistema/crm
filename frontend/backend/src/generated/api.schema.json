@@ -1961,6 +1961,106 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadRegistrationDraft"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/RegistrationDraftKey",
+                "title": "key"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "saveRegistrationDraft"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "$ref": "#/definitions/RegistrationDraftKey",
+                  "title": "key"
+                },
+                {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "title": "version"
+                },
+                {
+                  "$ref": "#/definitions/RegistrationDraftData",
+                  "title": "data"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "removeRegistrationDraft"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "$ref": "#/definitions/RegistrationDraftKey",
+                  "title": "key"
+                },
+                {
+                  "type": "number",
+                  "title": "version"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadAutomationWorkspace"
             },
             "requestId": {
@@ -3392,6 +3492,9 @@
     "CitizenRegistrationCommand": {
       "type": "object",
       "properties": {
+        "registrationDraft": {
+          "$ref": "#/definitions/RegistrationDraftConfirmation"
+        },
         "requestId": {
           "type": "string"
         },
@@ -3425,6 +3528,42 @@
         "requestId",
         "draft",
         "photos"
+      ],
+      "additionalProperties": false
+    },
+    "RegistrationDraftConfirmation": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/definitions/RegistrationDraftKey"
+        },
+        "version": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "RegistrationDraftKey": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "citizen",
+            "request"
+          ]
+        },
+        "slot": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "slot"
       ],
       "additionalProperties": false
     },
@@ -4278,6 +4417,9 @@
     "RequestEditorDraft": {
       "type": "object",
       "properties": {
+        "registrationDraft": {
+          "$ref": "#/definitions/RegistrationDraftConfirmation"
+        },
         "labelIds": {
           "type": "array",
           "items": {
@@ -4597,6 +4739,101 @@
         "facebook",
         "other"
       ]
+    },
+    "RegistrationDraftData": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "citizen"
+            },
+            "form": {
+              "$ref": "#/definitions/CitizenRegistrationDraft"
+            },
+            "photos": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/CitizenPhoto"
+              }
+            },
+            "referrer": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/CitizenSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "form",
+            "photos",
+            "referrer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "request"
+            },
+            "form": {
+              "$ref": "#/definitions/RequestEditorDraft"
+            },
+            "citizen": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/CitizenSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "form",
+            "citizen"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "CitizenSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "initials": {
+          "type": "string"
+        },
+        "neighborhood": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "initials",
+        "neighborhood",
+        "phone"
+      ],
+      "additionalProperties": false
     },
     "TaskTemplateDraft": {
       "type": "object",

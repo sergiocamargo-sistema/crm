@@ -17,6 +17,9 @@ export type DataTopic = (typeof DATA_TOPICS)[number];
 /** Operações ainda sem classificação específica conservam invalidação ampla. */
 export function mutationTopics(operation: BackendOperation): readonly DataTopic[] {
   switch (operation) {
+    case 'saveRegistrationDraft':
+    case 'removeRegistrationDraft':
+      return [];
     case 'positionKanbanTask':
       return ['tasks', 'requests', 'automations', 'notifications'];
     case 'markNotificationCenterRead':

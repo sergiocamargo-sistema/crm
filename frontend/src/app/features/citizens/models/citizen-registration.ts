@@ -1,3 +1,4 @@
+import type { RegistrationDraftConfirmation } from '../../../domain/contracts/registration-draft';
 import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
 import type { CabinetRating } from '../../../core/models/cabinet-rating';
@@ -49,6 +50,7 @@ export type CitizenRegistrationResult =
     };
 
 export interface CitizenRegistrationCommand {
+  readonly registrationDraft?: RegistrationDraftConfirmation;
   readonly requestId: string;
   readonly draft: CitizenRegistrationDraft;
   readonly photos: readonly CitizenPhoto[];

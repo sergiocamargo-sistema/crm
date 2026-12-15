@@ -190,6 +190,7 @@ export class WorkspaceRepository {
     fileLinks: readonly { id: string; metadata: import('./files').StoredFile }[],
     validateTransaction?: (transaction: DatabaseTransaction) => Promise<void>,
     finalizeResult?: (result: unknown, version: WorkspaceVersion) => unknown,
+    beforeWrite?: (transaction: DatabaseTransaction) => Promise<void>,
   ): Promise<{ result: unknown; revision: number }> {
     const next = encodeState(state, previous.records);
     const changed = changedRecords(previous, next);
@@ -261,6 +262,7 @@ export class WorkspaceRepository {
         await previous.scope(current);
         if (!isDeepStrictEqual(previous.records, current.records)) throw new RevisionConflict();
       }
+      await beforeWrite?.(transaction);
       const revision = head.revision + 1;
       const epoch = head.epoch === uninitialized.epoch ? randomUUID() : head.epoch;
       const historyWrites = await appendRecordHistory(

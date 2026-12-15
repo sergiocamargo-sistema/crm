@@ -2,9 +2,9 @@
 import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
-import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest } from '../../../src/app/features/citizens/models/citizen-detail';
+import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest, CitizenPhoto } from '../../../src/app/features/citizens/models/citizen-detail';
 import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
-import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand } from '../../../src/app/features/citizens/models/citizen-registration';
+import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand, CitizenRegistrationDraft } from '../../../src/app/features/citizens/models/citizen-registration';
 import type { LabelRecipient, LabelConfiguration, LabelFormat, LabelTemplate } from '../../../src/app/features/labels/models/label-print';
 import type { TaskStatus } from '../../../src/app/core/models/task';
 import type { CitizenAddressCorrection, CitizenAddressReviewItem } from '../../../src/app/domain/contracts/citizen-address-review';
@@ -18,6 +18,8 @@ import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, 
 import type { RequestListQuery, RequestListResult, RequestListPage } from '../../../src/app/features/requests/models/request-list';
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
+import type { CitizenSummary, CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
+import type { RegistrationDraftKey, RegistrationDraftData, RegistrationDraftOperations } from '../../../src/app/domain/contracts/registration-draft';
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
 import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import type { UserAccessHistory, UserAccessLookup, UserManagementResult, UserAccessRecord, UserAccessDraft, UserAccessBatchPatch, UserAccessBatchResult, UserAccessBatchTarget } from '../../../src/app/domain/contracts/user-access';
@@ -27,7 +29,6 @@ import type { RecordHistoryOperations } from '../../../src/app/domain/contracts/
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
 import type { AutomationOperations } from '../../../src/app/domain/contracts/automation-operations';
 import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';
-import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
   | { readonly operation: 'loadRequestOverview'; readonly requestId: string; readonly args: [id: string] }
@@ -94,6 +95,9 @@ export type ConcreteInvocation =
   | { readonly operation: 'createCitizenCategory'; readonly requestId: string; readonly args: [name: string] }
   | { readonly operation: 'addCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
   | { readonly operation: 'removeCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
+  | { readonly operation: 'loadRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey] }
+  | { readonly operation: 'saveRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey, version: number | null, data: RegistrationDraftData] }
+  | { readonly operation: 'removeRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey, version: number] }
   | { readonly operation: 'loadAutomationWorkspace'; readonly requestId: string; readonly args: [query: string] }
   | { readonly operation: 'saveAutomationTemplate'; readonly requestId: string; readonly args: [id: string | null, version: number | null, draft: TaskTemplateDraft] }
   | { readonly operation: 'deleteAutomationTemplate'; readonly requestId: string; readonly args: [id: string, version: number] }

@@ -1,3 +1,4 @@
+import type { RegistrationDraftConfirmation } from '../../../domain/contracts/registration-draft';
 import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenDetail, CitizenRequest } from '../../citizens/models/citizen-detail';
 import type { TimelineEntry } from '../../activities/models/timeline-entry';
@@ -14,6 +15,7 @@ export type DepartmentDraft = Pick<Department, 'name' | 'parentId'>;
 export const REQUEST_PRIORITIES = ['Baixa', 'Normal', 'Alta'] as const;
 
 export interface RequestEditorDraft {
+  readonly registrationDraft?: RegistrationDraftConfirmation;
   /** Ausente em clientes anteriores preserva as etiquetas; [] limpa o vínculo. */
   readonly labelIds?: readonly string[];
   /** Ausente em clientes antigos: preservar; null: remover explicitamente. */

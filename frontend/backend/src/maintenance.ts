@@ -23,6 +23,7 @@ export function maintenance(database: DocumentDatabase, files: FileStorage) {
       for (const collection of [
         'crmJournal',
         'crmReceipts',
+        'crmRegistrationDrafts',
         'crmRateLimits',
         'crmSecurityAudit',
         'crmAccessHistory',
@@ -34,7 +35,14 @@ export function maintenance(database: DocumentDatabase, files: FileStorage) {
           });
           if (!expired.length) break;
           await database.atomic(async (transaction) => {
-            expired.forEach(({ id }) => transaction.remove(collection, id));
+            for (const { id } of expired) {
+              const current =
+                collection === 'crmRegistrationDrafts'
+                  ? await transaction.get<{ expiresAt: string }>(collection, id)
+                  : null;
+              if (collection !== 'crmRegistrationDrafts' || (current && current.expiresAt <= now))
+                transaction.remove(collection, id);
+            }
           });
         }
       }
@@ -53,7 +61,8 @@ export function maintenance(database: DocumentDatabase, files: FileStorage) {
       for (const candidate of candidates) {
         const path = await database.atomic(async (transaction) => {
           const file = await transaction.get<StoredFile>('crmFiles', candidate.id);
-          if (!file || file.attached) return null;
+          if (!file || file.attached || (file.draftExpiresAt && file.draftExpiresAt > now))
+            return null;
           transaction.put('crmFiles', candidate.id, { ...file, deleting: true });
           return file.path;
         });

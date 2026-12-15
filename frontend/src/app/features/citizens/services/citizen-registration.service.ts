@@ -1,3 +1,5 @@
+import type { CitizenPhoto } from '../models/citizen-detail';
+import type { RegistrationDraftConfirmation } from '../../../domain/contracts/registration-draft';
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
 import { DestroyRef, inject, Service } from '@angular/core';
 import { CITIZEN_DETAIL_REPOSITORY } from '../repositories/citizen-detail-repository';
@@ -121,6 +123,7 @@ export class CitizenRegistrationService {
     id: string | undefined,
     draft: CitizenRegistrationDraft,
     reason?: string,
+    registrationDraft?: RegistrationDraftConfirmation,
   ): Promise<string | null> {
     const original = this.store.editingData();
     if (
@@ -136,18 +139,10 @@ export class CitizenRegistrationService {
       const review = this.store.review();
       const command = {
         requestId: this.requestId,
+        ...(registrationDraft ? { registrationDraft } : {}),
         ...(review && reason !== undefined ? { review: { token: review.token, reason } } : {}),
       };
-      const photos = [];
-      for (const photo of this.store.photos()) {
-        const file = this.photoFiles.get(photo.src);
-        let reference = this.uploadedPhotos.get(photo.src) ?? photo.fileReference;
-        if (file && !reference) {
-          reference = await this.files.upload(file);
-          this.uploadedPhotos.set(photo.src, reference);
-        }
-        photos.push(reference ? { src: reference, label: photo.label } : photo);
-      }
+      const photos = await this.preparePhotos(this.store.photos());
       const result =
         id && original
           ? await this.repository.updateCitizen(id, {
@@ -184,6 +179,20 @@ export class CitizenRegistrationService {
     } finally {
       this.store.saving.set(false);
     }
+  }
+
+  async preparePhotos(source: readonly CitizenPhoto[]): Promise<readonly CitizenPhoto[]> {
+    const photos: CitizenPhoto[] = [];
+    for (const photo of source) {
+      const file = this.photoFiles.get(photo.src);
+      let reference = this.uploadedPhotos.get(photo.src) ?? photo.fileReference;
+      if (file && !reference) {
+        reference = await this.files.upload(file);
+        this.uploadedPhotos.set(photo.src, reference);
+      }
+      photos.push(reference ? { src: reference, label: photo.label } : photo);
+    }
+    return photos;
   }
 
   private releaseDraftPhotos(): void {

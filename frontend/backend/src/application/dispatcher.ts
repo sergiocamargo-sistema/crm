@@ -1,3 +1,4 @@
+import { RegistrationDrafts } from './registration-drafts';
 import type { KanbanBoard, KanbanMoveResult } from '../../../src/app/features/kanban/models/kanban';
 import { measurePhase } from './performance';
 import { RecordHistory } from './record-history';
@@ -84,7 +85,14 @@ export class Dispatcher {
       );
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
-    validateBusinessInput(args);
+    if (operation !== 'saveRegistrationDraft') validateBusinessInput(args);
+    const drafts = new RegistrationDrafts(this.database, this.files);
+    if (operation === 'loadRegistrationDraft')
+      return { result: await this.files.hydrate(await drafts.load(context, args[0])), revision: 0 };
+    if (operation === 'saveRegistrationDraft')
+      return { result: await drafts.save(context, ...args, requestId), revision: 0 };
+    if (operation === 'removeRegistrationDraft')
+      return { result: (await drafts.remove(context, ...args)) ?? null, revision: 0 };
     if (operation === 'loadRecordHistory') {
       const result = await this.history.list(context, ...args);
       return { result, revision: result.revision };
@@ -396,6 +404,16 @@ export class Dispatcher {
                   version.revision !== snapshot.revision + 1,
               })
             : undefined,
+          async (transaction) => {
+            if (
+              operation === 'createCitizen' &&
+              (result as { kind?: string })?.kind === 'created' &&
+              args[0].registrationDraft
+            )
+              await drafts.consume(transaction, context, args[0].registrationDraft, 'citizen');
+            if (operation === 'saveRequest' && args[0] === null && args[1].registrationDraft)
+              await drafts.consume(transaction, context, args[1].registrationDraft, 'request');
+          },
         );
         return { ...committed, result: await this.files.hydrate(committed.result) };
       } catch (error) {

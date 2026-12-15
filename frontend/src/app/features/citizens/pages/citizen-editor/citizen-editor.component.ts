@@ -1,3 +1,5 @@
+import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
+import { AutosaveStatusComponent } from '../../../../shared/components/autosave-status/autosave-status.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { PostalAddressFieldsComponent } from '../../../../shared/components/postal-address-fields/postal-address-fields.component';
@@ -47,6 +49,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    AutosaveStatusComponent,
     LoadingSpinnerComponent,
     MentionEditorComponent,
     PostalAddressFieldsComponent,
@@ -60,12 +63,13 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
     CabinetRatingComponent,
     BrazilianDateFieldComponent,
   ],
-  providers: [CitizenRegistrationService],
+  providers: [CitizenRegistrationService, RegistrationDraftService],
   selector: 'app-citizen-editor',
   styleUrl: './citizen-editor.component.scss',
   templateUrl: './citizen-editor.component.html',
 })
 export class CitizenEditorComponent {
+  protected readonly autosave = inject(RegistrationDraftService);
   protected readonly today = currentCitizenCalendarDate;
   protected readonly service = inject(CitizenRegistrationService);
   protected readonly state = this.service.store;
@@ -97,6 +101,7 @@ export class CitizenEditorComponent {
     viewChild<ElementRef<HTMLButtonElement>>('removeReferrerButton');
   private readonly addPhotosButton = viewChild<ElementRef<HTMLButtonElement>>('addPhotosButton');
   protected readonly categoryControl = viewChild<CitizenCategoriesComponent>('categoryPicker');
+  private discarded = false;
   private leaveResolver: ((discard: boolean) => void) | null = null;
   private leavePromise: Promise<boolean> | null = null;
   private readonly originalDraft = computed(
@@ -164,8 +169,18 @@ export class CitizenEditorComponent {
       untracked(() => {
         this.attempted.set(false);
         this.reason.set({ text: '' });
-        void this.service.load(id);
+        void this.loadEditor(id);
       });
+    });
+    effect(() => {
+      if (this.id() || !this.autosave.ready()) return;
+      const data = {
+        kind: 'citizen' as const,
+        form: this.model(),
+        photos: this.state.photos(),
+        referrer: this.referrer(),
+      };
+      untracked(() => this.autosave.schedule(data));
     });
     effect(() => {
       this.model();
@@ -173,6 +188,28 @@ export class CitizenEditorComponent {
     });
   }
 
+  protected async loadEditor(id: string | undefined): Promise<void> {
+    await this.service.load(id);
+    if (id || this.id() || !this.state.configuration()) return;
+    const restored = await this.autosave.open(
+      { kind: 'citizen', slot: 'new' },
+      {
+        kind: 'citizen',
+        form: this.model(),
+        photos: this.state.photos(),
+        referrer: this.referrer(),
+      },
+      async (data) =>
+        data.kind === 'citizen'
+          ? { ...data, photos: await this.service.preparePhotos(data.photos) }
+          : data,
+    );
+    if (restored?.kind === 'citizen') {
+      this.model.set(structuredClone(restored.form));
+      this.state.photos.set(restored.photos);
+      this.referrer.set(restored.referrer);
+    }
+  }
   protected addPhone(): void {
     this.model.update((draft) => ({
       ...draft,
@@ -301,13 +338,25 @@ export class CitizenEditorComponent {
       return;
     }
     void submit(this.fields, async () => {
+      if (!this.id()) {
+        this.autosave.schedule({
+          kind: 'citizen',
+          form: this.model(),
+          photos: this.state.photos(),
+          referrer: this.referrer(),
+        });
+        if (!(await this.autosave.flush())) return;
+      }
       const id = await this.service.save(
         this.id(),
         this.model(),
         confirm ? this.reason().text : undefined,
+        this.id() ? undefined : this.autosave.confirmation(),
       );
-      if (id) await this.router.navigate(['/municipes', id]);
-      else
+      if (id) {
+        this.autosave.completed();
+        await this.router.navigate(['/municipes', id]);
+      } else
         afterNextRender(
           () => (this.state.review() ? this.reviewPanel() : this.errors())?.nativeElement.focus(),
           { injector: this.injector },
@@ -328,9 +377,24 @@ export class CitizenEditorComponent {
       { injector: this.injector },
     );
   }
+  protected async draftDiscarded(): Promise<void> {
+    this.discarded = true;
+    await this.router.navigate(this.backLink());
+  }
   canLeave(): boolean | Promise<boolean> {
+    if (this.discarded) return true;
     if (this.state.saving() || this.categoryControl()?.busy()) return false;
     if (this.state.savedId() || !this.dirty()) return true;
+    if (!this.id()) {
+      if (this.autosave.loading()) return false;
+      this.autosave.schedule({
+        kind: 'citizen',
+        form: this.model(),
+        photos: this.state.photos(),
+        referrer: this.referrer(),
+      });
+      return this.autosave.flush();
+    }
     if (!this.leavePromise) {
       this.leavePromise = new Promise((resolve) => {
         this.leaveResolver = resolve;

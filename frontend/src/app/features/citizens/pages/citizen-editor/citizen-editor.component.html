@@ -20,7 +20,7 @@
   } @else if (state.loadError(); as error) {
     <section class="record-panel">
       <p role="alert">{{ error }}</p>
-      <button class="button" type="button" (click)="service.load(id())">Tentar novamente</button>
+      <button class="button" type="button" (click)="loadEditor(id())">Tentar novamente</button>
     </section>
   } @else if (state.configuration(); as configuration) {
     <div
@@ -49,7 +49,13 @@
         <p class="form-error" role="alert">{{ error }}</p>
       }
     </div>
-    <form id="citizen-registration" class="layout-stack" novalidate (submit)="save($event)">
+    <form
+      [inert]="!id() && !autosave.ready()"
+      id="citizen-registration"
+      class="layout-stack"
+      novalidate
+      (submit)="save($event)"
+    >
       <section class="record-panel" aria-labelledby="citizen-identity-title">
         <h2 id="citizen-identity-title">Dados pessoais</h2>
         <p class="field-hint">Somente o nome é obrigatório.</p>
@@ -432,17 +438,30 @@
         </button>
       </section>
     }
+    @if (!id()) {
+      <app-autosave-status
+        [session]="autosave"
+        [busy]="state.saving() || fields().submitting()"
+        (discarded)="draftDiscarded()"
+      />
+    }
     <div class="editor-actions">
-      <a appAuthorizedRoute class="button" [routerLink]="backLink()">Cancelar</a>
+      <a appAuthorizedRoute class="button" [routerLink]="backLink()">{{
+        id() ? 'Cancelar' : 'Sair e manter rascunho'
+      }}</a>
       <button
         class="button button--primary"
         type="submit"
         form="citizen-registration"
         [disabled]="
-          state.saving() || !!state.savedId() || categoryControl()?.busy() || (!!id() && !dirty())
+          state.saving() ||
+          !!state.savedId() ||
+          categoryControl()?.busy() ||
+          (!!id() && !dirty()) ||
+          (!id() && !autosave.ready())
         "
       >
-        {{ state.saving() ? 'Salvando...' : 'Salvar munícipe' }}
+        {{ state.saving() ? 'Salvando...' : id() ? 'Salvar munícipe' : 'Concluir cadastro' }}
       </button>
     </div>
   }

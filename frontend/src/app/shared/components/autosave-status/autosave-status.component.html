@@ -1,0 +1,41 @@
+<p role="status" aria-live="polite">{{ session().message() }}</p>
+@if (session().error() && session().ready()) {
+  <button class="text-button" type="button" [disabled]="working()" (click)="retry()">
+    Tentar salvar rascunho novamente
+  </button>
+}
+<button
+  #discardButton
+  class="text-button"
+  type="button"
+  [disabled]="working() || !session().ready()"
+  (click)="dialog().open(discardButton)"
+>
+  Descartar rascunho
+</button>
+<app-management-dialog
+  dialogId="discard-registration-draft"
+  heading="Descartar rascunho?"
+  [busy]="working()"
+>
+  <div class="dialog__body">
+    <p>O preenchimento salvo será excluído. Nenhum cadastro será criado.</p>
+    @if (session().error()) {
+      <p role="alert">{{ session().error() }}</p>
+    }
+  </div>
+  <div class="dialog__footer">
+    <button
+      data-dialog-first
+      class="button"
+      type="button"
+      [disabled]="working()"
+      (click)="dialog().close()"
+    >
+      Manter rascunho
+    </button>
+    <button class="button" type="button" [disabled]="working()" (click)="discard()">
+      Descartar
+    </button>
+  </div>
+</app-management-dialog>

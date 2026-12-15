@@ -1,3 +1,5 @@
+import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
+import { AutosaveStatusComponent } from '../../../../shared/components/autosave-status/autosave-status.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { TaskLabelPickerComponent } from '../../../../shared/components/task-label-picker/task-label-picker.component';
 import type { CitizenSummary } from '../../../../core/models/citizen-summary';
@@ -77,6 +79,7 @@ function editorForm(workspace: RequestEditingData | null, citizenId = ''): Edito
 
 @Component({
   imports: [
+    AutosaveStatusComponent,
     MentionEditorComponent,
     TaskLabelPickerComponent,
     PostalAddressFieldsComponent,
@@ -88,12 +91,14 @@ function editorForm(workspace: RequestEditingData | null, citizenId = ''): Edito
     CitizenBriefComponent,
     CitizenSearchComponent,
   ],
-  providers: [RequestEditorService],
+  providers: [RequestEditorService, RegistrationDraftService],
   selector: 'app-request-editor',
   templateUrl: './request-editor.component.html',
   styleUrl: './request-editor.component.scss',
 })
 export class RequestEditorComponent {
+  protected readonly autosave = inject(RegistrationDraftService);
+  private completed = false;
   readonly id = input<string>();
   readonly municipe = input<string>();
   private readonly router = inject(Router);
@@ -200,7 +205,70 @@ export class RequestEditorComponent {
         afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
       }
     });
+    effect(() => {
+      const id = this.id();
+      const origin = this.municipe();
+      if (!id)
+        untracked(() => {
+          void this.restoreDraft(origin);
+        });
+    });
+    effect(() => {
+      if (this.id() || !this.autosave.ready()) return;
+      const data = {
+        kind: 'request' as const,
+        form: this.draft(),
+        citizen: this.selectedCitizen(),
+      };
+      untracked(() => this.autosave.schedule(data));
+    });
     afterNextRender(() => this.heading()?.nativeElement.focus());
+  }
+
+  private draft(): RequestEditorDraft {
+    const { hasAddress, address, ...model } = this.model();
+    const existingDueAt = this.workspace()?.request.dueAt ?? '';
+    return {
+      ...model,
+      address: hasAddress ? address : null,
+      dueAt: model.dueAt === localDateTime(existingDueAt) ? existingDueAt : model.dueAt,
+      citizenId: model.citizenId || null,
+      patternId: model.patternId || null,
+    };
+  }
+  private async restoreDraft(origin: string | undefined): Promise<void> {
+    const restored = await this.autosave.open(
+      { kind: 'request', slot: origin ? `new-${origin}` : 'new' },
+      { kind: 'request', form: this.draft(), citizen: this.selectedCitizen() },
+    );
+    if (restored?.kind === 'request') {
+      this.model.set({
+        ...restored.form,
+        citizenId: restored.form.citizenId ?? '',
+        patternId: restored.form.patternId ?? '',
+        address: { ...emptyPostalAddress(), ...restored.form.address },
+        hasAddress: !!restored.form.address,
+        labelIds: [...(restored.form.labelIds ?? [])],
+        dueAt: localDateTime(restored.form.dueAt),
+      });
+      this.selectedCitizen.set(restored.citizen);
+    }
+  }
+  protected async draftDiscarded(): Promise<void> {
+    this.completed = true;
+    await this.router.navigate(this.backLink());
+  }
+  async canLeave(): Promise<boolean> {
+    if (this.completed || this.id()) return true;
+    if (this.fields().submitting()) return false;
+    if (this.autosave.loading()) return false;
+    if (!this.autosave.ready()) return true;
+    this.autosave.schedule({
+      kind: 'request',
+      form: this.draft(),
+      citizen: this.selectedCitizen(),
+    });
+    return this.autosave.flush();
   }
 
   protected setAddress(enabled: boolean): void {
@@ -258,15 +326,20 @@ export class RequestEditorComponent {
     if (this.fields().invalid()) return;
     void submit(this.fields, async () => {
       try {
-        const { hasAddress, address, ...model } = this.model();
-        const existingDueAt = this.workspace()?.request.dueAt ?? '';
+        if (!this.id()) {
+          this.autosave.schedule({
+            kind: 'request',
+            form: this.draft(),
+            citizen: this.selectedCitizen(),
+          });
+          if (!(await this.autosave.flush())) return;
+        }
         const id = await this.service.save(this.id() ?? null, {
-          ...model,
-          address: hasAddress ? address : null,
-          dueAt: model.dueAt === localDateTime(existingDueAt) ? existingDueAt : model.dueAt,
-          citizenId: model.citizenId || null,
-          patternId: model.patternId || null,
+          ...this.draft(),
+          ...(!this.id() ? { registrationDraft: this.autosave.confirmation() } : {}),
         });
+        this.completed = true;
+        this.autosave.completed();
         await this.router.navigate(['/solicitacoes', id]);
       } catch (error: unknown) {
         this.failure.set(

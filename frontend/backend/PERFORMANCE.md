@@ -63,3 +63,7 @@ Q01/Q03 publicados em 15/12/2026 após compilação de predeploy da API. Backfil
 ## Arraste do Kanban — 15/12/2026
 
 `positionKanbanTask` retorna um delta confirmado e a versão persistida no recibo. O frontend aplica prévia imediata, serializa movimentos e confirma somente os cartões/ordens retornados. A leitura ativa observa um tópico próprio; o cache continua invalidado para o próximo acesso. Reconciliação completa permanece para erro, leitura concorrente ou lacuna de revisão externa. A gravação usa a descoberta indexada de solicitações com tarefas, sem ler todas as solicitações do acervo. Detalhes e limites em `TAREFAS-DESEMPENHO.md`. Nenhuma medição ou validação funcional foi executada.
+
+## Rascunhos de novos cadastros — 15/12/2026
+
+Munícipes e solicitações compartilham salvamento de rascunho após pausa de 1,5 segundo, intervalo mínimo de 10 segundos entre envios automáticos, deduplicação e fila única. Rascunhos privados não avançam a revisão global nem provocam releituras de quadros/listas. Conclusão e saída drenam o pendente; criação definitiva consome o rascunho atomicamente e preserva os gatilhos existentes. Limites, retenção e autorização em `RASCUNHOS-CADASTRO.md`.

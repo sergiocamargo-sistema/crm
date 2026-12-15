@@ -170,6 +170,7 @@ const workspaceRoutes: Routes = [
   },
   {
     path: 'solicitacoes/nova',
+    canDeactivate: [canLeaveCitizenEditor],
     title: 'Nova solicitação · Gabinete Sérgio Camargo',
     loadComponent: () =>
       import('./features/requests/pages/request-editor/request-editor.component').then(
