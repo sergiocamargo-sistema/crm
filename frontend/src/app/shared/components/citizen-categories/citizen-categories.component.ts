@@ -53,7 +53,7 @@ export class CitizenCategoriesComponent {
   private operation = 0;
   private readonly model = signal({ query: '' });
   protected readonly queryForm = form(this.model, (schema) => {
-    maxLength(schema.query, 80, { message: 'Informe uma categoria de até 80 caracteres.' });
+    maxLength(schema.query, 80, { message: 'Informe uma etiqueta de até 80 caracteres.' });
     disabled(schema, () => this.disabled() || this.busy());
   });
   protected readonly mode = signal<'add' | 'remove' | null>(null);
@@ -137,7 +137,7 @@ export class CitizenCategoriesComponent {
       return;
     }
     this.selectionChanged.emit([...new Set([...this.selected(), category])]);
-    this.status.set('Categoria adicionada ao munícipe.');
+    this.status.set('Etiqueta adicionada ao munícipe.');
     this.dialog().nativeElement.close();
   }
 
@@ -156,7 +156,7 @@ export class CitizenCategoriesComponent {
       return;
     }
     this.selectionChanged.emit(this.selected().filter((name) => name !== category));
-    this.status.set('Categoria removida do munícipe.');
+    this.status.set('Etiqueta removida do munícipe.');
     this.dialog().nativeElement.close();
   }
 

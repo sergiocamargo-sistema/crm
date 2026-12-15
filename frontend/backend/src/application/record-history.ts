@@ -40,6 +40,10 @@ const head = async (reader: DatabaseReader): Promise<WorkspaceVersion> =>
     revision: 0,
   };
 
+/** Apenas o título técnico anterior é adaptado; snapshots e nomes informados são preservados. */
+const historySummary = (value: string): string =>
+  value === 'Categorias editadas' ? 'Etiquetas editadas' : value;
+
 export class RecordHistory {
   constructor(
     private readonly database: DocumentDatabase,
@@ -85,13 +89,13 @@ export class RecordHistory {
     }
     return {
       id: event.id,
-      summary: event.summary,
+      summary: historySummary(event.summary),
       actorId: event.actorId,
       actorName: event.actorName,
       createdAt: event.createdAt,
       revision: event.revision,
       revertsEventId: event.revertsEventId,
-      revertsSummary: event.revertsSummary,
+      revertsSummary: event.revertsSummary ? historySummary(event.revertsSummary) : null,
       revertsActorName: event.revertsActorName,
       revertsCreatedAt: event.revertsCreatedAt,
       canRevert: !restriction,

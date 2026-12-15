@@ -672,7 +672,7 @@ export class CitizenRegistration {
     if (draft.documents.filter((doc) => doc.type === 'cra').length > 1)
       throw new Error('Informe somente um CRA por munícipe.');
     if (draft.categories.some((category) => !categories.includes(category)))
-      throw new Error('Uma das categorias selecionadas não está disponível.');
+      throw new Error('Uma das etiquetas selecionadas não está disponível.');
     if (draft.referrerId && !this.registry.citizens().some(({ id }) => id === draft.referrerId))
       throw new Error('O munícipe indicado não foi encontrado.');
     if (draft.cabinetRating !== null && !isCabinetRating(draft.cabinetRating))

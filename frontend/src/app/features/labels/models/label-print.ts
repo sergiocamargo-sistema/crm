@@ -7,7 +7,7 @@ export const LABEL_FIELDS = [
   { value: 'postalCode', label: 'CEP' },
   { value: 'phone', label: 'Telefone' },
   { value: 'cra', label: 'CRA' },
-  { value: 'categories', label: 'Categorias' },
+  { value: 'categories', label: 'Etiquetas' },
   { value: 'observations', label: 'Observação' },
   { value: 'birthday', label: 'Aniversário' },
   { value: 'text', label: 'Texto fixo' },

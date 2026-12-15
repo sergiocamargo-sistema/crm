@@ -90,7 +90,7 @@
       </div>
     </div>
     <div class="column-headings citizen-grid" aria-hidden="true">
-      <span>Munícipe</span><span>Contato / CRA</span><span>Categorias</span><span>Solicitações</span
+      <span>Munícipe</span><span>Contato / CRA</span><span>Etiquetas</span><span>Solicitações</span
       ><span>Última interação</span><span></span>
     </div>
     <ul id="citizen-list" class="citizen-list" aria-label="Munícipes encontrados">
@@ -156,11 +156,11 @@
               }
               @if (person.categories.length > 2) {
                 <span class="more-categories" [title]="person.categories.slice(2).join(', ')"
-                  >+{{ person.categories.length - 2 }}<span class="sr-only"> categorias</span></span
+                  >+{{ person.categories.length - 2 }}<span class="sr-only"> etiquetas</span></span
                 >
               }
               @if (!person.categories.length) {
-                <span class="no-categories">Sem categorias</span>
+                <span class="no-categories">Sem etiquetas</span>
               }
             </span>
             <span

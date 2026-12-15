@@ -37,8 +37,8 @@ export class FilterSelectionComponent {
   readonly label = input.required<string>();
   readonly hint = input.required<string>();
   readonly choices = input.required<readonly FilterChoice[]>();
-  readonly placeholder = input('Buscar categoria...');
-  readonly itemLabel = input('Categoria');
+  readonly placeholder = input('Buscar etiqueta...');
+  readonly itemLabel = input('Etiqueta');
   readonly icon = input<IconName>('tag');
   readonly selected = input.required<readonly string[]>();
   readonly excluding = input(false);

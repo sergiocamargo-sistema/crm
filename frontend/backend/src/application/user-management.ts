@@ -57,7 +57,8 @@ const catalog: readonly AccessPermissionOption[] = [
   {
     id: 'catalogs.manage',
     name: 'Gerenciar cadastros auxiliares',
-    description: 'Manter departamentos, padrões, categorias, colunas e etiquetas de tarefas.',
+    description:
+      'Manter departamentos, padrões, colunas e etiquetas de munícipes, solicitações e tarefas.',
     adminOnly: false,
   },
   {

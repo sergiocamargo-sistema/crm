@@ -21,7 +21,7 @@ const labels: Readonly<Record<string, string>> = {
   postalCode: 'CEP',
   reference: 'Referência',
   observations: 'Observações',
-  categories: 'Categorias',
+  categories: 'Etiquetas',
   cabinetRating: 'Avaliação do gabinete',
   birthDate: 'Nascimento',
   occupation: 'Profissão',

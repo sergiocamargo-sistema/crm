@@ -2098,7 +2098,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   private upsertCitizenCategory(name: string): string {
     const value = name.trim().replace(/\s+/gu, ' ');
-    if (!value || value.length > 80) throw new Error('Informe uma categoria de até 80 caracteres.');
+    if (!value || value.length > 80) throw new Error('Informe uma etiqueta de até 80 caracteres.');
     const normalize = (value: string): string =>
       value
         .normalize('NFD')
