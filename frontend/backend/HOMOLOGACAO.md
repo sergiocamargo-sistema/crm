@@ -55,3 +55,22 @@ O usuário dispensou verificações do site e assumiu a validação nesta tarefa
 [Execução 46061629599](https://github.com/sergiocamargo-sistema/crm/actions/runs/46061629599) concluída com sucesso, commit `c0f86e1`. Compilação de produção e deploy somente de Hosting concluídos pelo GitHub, com autenticação federada. A API recebeu antes a atualização dos dois origins de homologação; Auth e reCAPTCHA receberam os dois domínios. Não houve testes da aplicação, requisições HTTP a páginas/rotas/login ou navegador; a validação foi deixada com o usuário. Publicações seguintes da branch usam o mesmo workflow. O commit posterior somente de registro operacional usa `[skip ci]` para não repetir o mesmo build por mudança de documentação.
 
 A condição OIDC usa o subject imutável observado no job, conforme a [referência do GitHub](https://docs.github.com/en/actions/reference/security/oidc). Não reintroduzir a comparação com o subject legado sem IDs.
+
+## Correção do retorno do login no Safari — 15/12/2026
+
+Relato: após Entrar com Google, o iPhone exibe no helper Firebase a mensagem de estado inicial ausente. O código usa `signInWithPopup`, e o helper estava em `sergio-6ceff.firebaseapp.com`, diferente dos dois hosts da homologação. Isso é uma causa compatível com particionamento/perda de armazenamento; não houve reprodução em navegador ou validação funcional nesta tarefa.
+
+A correção preparada seleciona `authDomain` igual ao hostname **somente** para os dois hosts exatos da homologação. Pages, localhost e outros hosts conservam a configuração anterior. Projeto, App ID, Google, App Check e autorização da API permanecem os mesmos. O SDK já inicializado é usado para abrir o popup sem aguardar novamente no caminho normal do clique. Uma checagem de sessionStorage grava/remove somente uma chave efêmera própria e informa erro recuperável caso o armazenamento esteja bloqueado; não limpa a sessão Firebase.
+
+Antes de ativar esta configuração, o cliente OAuth Google existente precisa autorizar os callbacks abaixo, preservando os atuais:
+
+- `https://sergio-6ceff-homologacao.web.app/__/auth/handler`
+- `https://sergio-6ceff-homologacao.firebaseapp.com/__/auth/handler`
+
+Console: <https://console.cloud.google.com/auth/clients?project=sergio-6ceff>. Cliente Google habilitado confirmado por consulta administrativa, ID público `364283541545-idhin36229a0pcomaregdb495i4qtt78.apps.googleusercontent.com`. Os dois domínios já constam da lista autorizada no Firebase Auth. A API de configuração de clientes OAuth respondeu 403; os URIs não foram alterados por esta sessão. Em 15/12/2026, após localizar o cliente Web no Console, o usuário confirmou que adicionou os dois callbacks e salvou. Essa confirmação permite publicar a troca de domínio. A sessão não conseguiu reler os callbacks pela API; a fonte do cadastro é a confirmação do usuário.
+
+Referência: <https://firebase.google.com/docs/auth/web/redirect-best-practices>. Compilação não comprova login real no Safari. O usuário realiza a validação funcional. Não houve criação de acessos ou alteração do provedor Google.
+
+A compilação de produção da correção preparada concluiu em 15/12/2026, somente com o aviso CommonJS já existente de pako/pdf-lib. A alteração foi mantida localmente enquanto o cadastro dos callbacks estava pendente. Após a confirmação do usuário, a publicação de Hosting foi iniciada. Não foram executados testes, navegador ou login real; a validação funcional permanece com o usuário.
+
+Hosting de homologação publicado com sucesso em 15/12/2026, após nova compilação de predeploy. Nenhuma publicação de Functions, regras ou índices foi necessária. A validação do retorno Google no iPhone/iPad continua pendente com o usuário; não foi afirmada reprodução ou sucesso de login real.

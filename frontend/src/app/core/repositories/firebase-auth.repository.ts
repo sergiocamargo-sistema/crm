@@ -20,6 +20,7 @@ export class FirebaseAuthRepository implements AuthRepository {
   private readonly appCheck = inject(AppCheckTokenProvider);
   private readonly activity = inject(BackendActivityService);
   private runtime: Promise<FirebaseRuntime> | undefined;
+  private readyRuntime: FirebaseRuntime | undefined;
   private expiringSession: Promise<void> | undefined;
   private invalidateObservedSession: (() => void) | undefined;
   observe(listener: (session: AuthSession) => void): () => void {
@@ -156,8 +157,14 @@ export class FirebaseAuthRepository implements AuthRepository {
     }
   }
   async signInWithGoogle(): Promise<void> {
+    // No fluxo normal o observer já preparou o SDK. Abrir a janela ainda no toque
+    // evita que o Safari perca a ativação transitória enquanto aguarda inicialização.
+    if (this.readyRuntime && !this.expiringSession) return this.openGoogleSignIn(this.readyRuntime);
     await this.expiringSession;
-    const { auth, sdk } = await this.load();
+    return this.openGoogleSignIn(await this.load());
+  }
+  private async openGoogleSignIn({ auth, sdk }: FirebaseRuntime): Promise<void> {
+    requireAuthSessionStorage();
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     await sdk.signInWithPopup(auth, provider);
@@ -194,7 +201,7 @@ export class FirebaseAuthRepository implements AuthRepository {
       const auth = sdk.getAuth(app);
       auth.languageCode = 'pt-BR';
       await sdk.setPersistence(auth, sdk.browserLocalPersistence);
-      return { auth, sdk };
+      return (this.readyRuntime = { auth, sdk });
     })().catch((error: unknown) => {
       this.runtime = undefined;
       throw error;
@@ -221,6 +228,24 @@ export class FirebaseAuthRepository implements AuthRepository {
       role: null,
       error: 'Não foi possível confirmar seu acesso. Verifique a conexão e tente novamente.',
     };
+  }
+}
+
+function requireAuthSessionStorage(): void {
+  const key = `crm.auth.storage-check.${crypto.randomUUID()}`;
+  try {
+    sessionStorage.setItem(key, key);
+    if (sessionStorage.getItem(key) !== key) throw new Error('Armazenamento indisponível.');
+  } catch {
+    throw Object.assign(new Error('O navegador bloqueou o armazenamento necessário ao login.'), {
+      code: 'auth/web-storage-unsupported',
+    });
+  } finally {
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // Nunca limpar outras chaves da sessão ou os dados mantidos pelo Firebase.
+    }
   }
 }
 

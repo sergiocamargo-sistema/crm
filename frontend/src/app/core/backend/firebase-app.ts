@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app';
-import { firebaseConfig } from '../config/firebase.config';
+import { firebaseConfigForHost } from '../config/firebase.config';
 
 let runtime: Promise<FirebaseApp> | undefined;
 export function firebaseApplication(): Promise<FirebaseApp> {
@@ -7,7 +7,10 @@ export function firebaseApplication(): Promise<FirebaseApp> {
     .then(
       (sdk) =>
         sdk.getApps().find((app) => app.name === 'gabinete-crm') ??
-        sdk.initializeApp(firebaseConfig, 'gabinete-crm'),
+        sdk.initializeApp(
+          firebaseConfigForHost(globalThis.location?.hostname ?? ''),
+          'gabinete-crm',
+        ),
     )
     .catch((error: unknown) => {
       runtime = undefined;

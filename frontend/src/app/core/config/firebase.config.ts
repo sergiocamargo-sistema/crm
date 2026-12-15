@@ -9,3 +9,15 @@ export const firebaseConfig = {
   messagingSenderId: '364283541545',
   appId: '1:364283541545:web:1d9b9315cef070a2c48438',
 } satisfies FirebaseOptions;
+
+const sameOriginAuthDomains: ReadonlySet<string> = new Set([
+  'sergio-6ceff-homologacao.web.app',
+  'sergio-6ceff-homologacao.firebaseapp.com',
+]);
+
+/** Somente os hosts de Hosting com callback OAuth explicitamente configurado. */
+export function firebaseConfigForHost(hostname: string): FirebaseOptions {
+  return sameOriginAuthDomains.has(hostname)
+    ? { ...firebaseConfig, authDomain: hostname }
+    : firebaseConfig;
+}

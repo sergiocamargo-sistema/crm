@@ -26,13 +26,15 @@ export class AuthService {
       const code = this.errorCode(error);
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         this.store.setFeedback(
-          code === 'auth/popup-blocked'
-            ? 'Permita a janela de login do Google no navegador e tente novamente.'
-            : code === 'auth/unauthorized-domain'
-              ? 'Este endereço ainda precisa ser autorizado nas configurações de login do gabinete.'
-              : code === 'auth/operation-not-allowed'
-                ? 'O login com Google ainda precisa ser ativado para o gabinete.'
-                : 'Não foi possível entrar com o Google. Tente novamente.',
+          code === 'auth/web-storage-unsupported' || code === 'auth/missing-initial-state'
+            ? 'O navegador não conseguiu manter a sessão de login. Abra o endereço do CRM diretamente no Safari ou Chrome e tente novamente.'
+            : code === 'auth/popup-blocked'
+              ? 'Permita a janela de login do Google no navegador e tente novamente.'
+              : code === 'auth/unauthorized-domain'
+                ? 'Este endereço ainda precisa ser autorizado nas configurações de login do gabinete.'
+                : code === 'auth/operation-not-allowed'
+                  ? 'O login com Google ainda precisa ser ativado para o gabinete.'
+                  : 'Não foi possível entrar com o Google. Tente novamente.',
         );
       }
     } finally {
