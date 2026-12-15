@@ -103,6 +103,60 @@
     </details>
     <details class="sidebar-group">
       <summary>
+        <app-icon name="message" /><span>Quantidade de interações</span
+        ><app-icon name="down" class="group-chevron" />
+      </summary>
+      <div class="group-fields interaction-fields">
+        <label
+          ><span class="form-label">Comparação</span>
+          <select class="form-select" [formField]="filtersForm.interactions.operator">
+            <option value="greater">Maior que</option>
+            <option value="less">Menor que</option>
+            <option value="equal">Igual a</option>
+          </select>
+        </label>
+        <label
+          ><span class="form-label">Número de interações</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            class="form-input"
+            placeholder="Ex.: 5"
+            [formField]="filtersForm.interactions.count"
+            aria-describedby="interaction-filter-error"
+          />
+        </label>
+        <label
+          ><span class="form-label">Período das interações</span>
+          <select class="form-select" [formField]="filtersForm.interactions.period">
+            @for (period of list.store.interactionPeriods(); track period.value) {
+              <option [value]="period.value">{{ period.label }}</option>
+            }
+          </select>
+        </label>
+        @if (list.model().interactions.period === 'custom') {
+          <app-brazilian-date-field
+            controlId="citizen-interactions-from"
+            label="Data inicial"
+            [formField]="filtersForm.interactions.from"
+          />
+          <app-brazilian-date-field
+            controlId="citizen-interactions-until"
+            label="Data final"
+            [formField]="filtersForm.interactions.until"
+          />
+        }
+        <p class="field-hint">
+          Conta interações, incluindo conversas, sem somar solicitações, comentários ou tarefas. Sem
+          número, mostra quem teve alguma interação no período.
+        </p>
+        <p id="interaction-filter-error" class="form-error" role="status">
+          {{ interactionError() }}
+        </p>
+      </div>
+    </details>
+    <details class="sidebar-group">
+      <summary>
         <app-icon name="tag" /><span>Categorias</span><app-icon name="down" class="group-chevron" />
       </summary>
       <div class="group-fields">
@@ -211,7 +265,12 @@
     >
       Limpar filtros
     </button>
-    <button type="button" class="button button--primary" (click)="sidebar.close()">
+    <button
+      type="button"
+      class="button button--primary"
+      [disabled]="!!interactionError() || filtersForm().invalid()"
+      (click)="sidebar.close()"
+    >
       @if (list.store.loading() || list.store.error()) {
         Ver lista
       } @else {

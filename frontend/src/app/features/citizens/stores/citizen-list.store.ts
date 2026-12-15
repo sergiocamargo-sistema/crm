@@ -1,12 +1,15 @@
 import { computed, signal } from '@angular/core';
 import {
   CITIZEN_LIST_FACETS,
+  emptyCitizenInteractionFilter,
+  type CitizenInteractionFilter,
   type CitizenListQuery,
   type CitizenListPage,
   type CitizenListItem,
 } from '../models/citizen-list';
 
-export const initialQuery = (): CitizenListQuery => ({
+export const initialQuery = (): CitizenListQuery & { interactions: CitizenInteractionFilter } => ({
+  interactions: emptyCitizenInteractionFilter(),
   query: '',
   neighborhoods: [],
   cabinetRatings: [],
@@ -27,7 +30,7 @@ import type { WritableSignal } from '@angular/core';
 export class CitizenListStore {
   readonly catalogue = signal<Pick<
     CitizenListPage,
-    'total' | 'facetChoices' | 'categories' | 'departments'
+    'total' | 'facetChoices' | 'categories' | 'departments' | 'interactionPeriods'
   > | null>(null);
   readonly results = computed(() => this.pages.items());
   readonly loading = computed(() => this.pages.loading());
@@ -35,6 +38,7 @@ export class CitizenListStore {
   readonly total = computed(() => this.catalogue()?.total ?? 0);
   readonly matchedTotal = computed(() => this.pages.matchedTotal());
   readonly facetChoices = computed(() => this.catalogue()?.facetChoices);
+  readonly interactionPeriods = computed(() => this.catalogue()?.interactionPeriods ?? []);
   readonly categories = computed(() => this.catalogue()?.categories ?? []);
   readonly categoryChoices = computed(() =>
     this.categories().map((name) => ({ value: name, label: name })),
@@ -71,7 +75,9 @@ export class CitizenListStore {
       model.includedCategories.length +
       model.excludedCategories.length +
       model.includedDepartmentIds.length +
-      model.excludedDepartmentIds.length
+      model.excludedDepartmentIds.length +
+      (model.interactions.count !== '' ? 1 : 0) +
+      (model.interactions.period !== 'all' ? 1 : 0)
     );
   });
   readonly hasCriteria = computed(
@@ -79,6 +85,6 @@ export class CitizenListStore {
   );
   constructor(
     readonly pages: PagedReadStore<CitizenListItem, CitizenListPage>,
-    readonly model: WritableSignal<CitizenListQuery>,
+    readonly model: WritableSignal<CitizenListQuery & { interactions: CitizenInteractionFilter }>,
   ) {}
 }

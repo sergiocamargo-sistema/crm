@@ -1,3 +1,4 @@
+import { CITIZEN_INTERACTION_PERIODS } from '../features/citizens/models/citizen-list';
 import type {
   RequestOverview,
   RequestDetailSection,
@@ -829,10 +830,19 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const matches = queryCitizens(citizens, departments, query, currentCitizenCalendarDate());
     return {
       items: matches.map(
-        ({ birthDate, cabinetRating, observations, phoneNumbers, requests, ...item }) => item,
+        ({
+          birthDate,
+          cabinetRating,
+          observations,
+          phoneNumbers,
+          requests,
+          interactionDates,
+          ...item
+        }) => item,
       ),
       total: citizens.length,
       facetChoices: citizenListFacetChoices(citizens),
+      interactionPeriods: CITIZEN_INTERACTION_PERIODS,
       categories: [...this.listCategories()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
       departments: departmentOptions(departments),
     };
@@ -869,6 +879,9 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
           departmentId: extras[request.id]?.departmentId ?? '',
           status: request.status,
         })),
+        interactionDates: interactions
+          .filter((item) => item.type !== 'request')
+          .map((item) => item.occurredAt),
         lastInteractionAt: interactions
           .filter((item) => item.type !== 'request')
           .reduce<string | null>(

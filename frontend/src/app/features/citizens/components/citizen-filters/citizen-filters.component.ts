@@ -1,5 +1,7 @@
+import { citizenInteractionFilterError } from '../../../../domain/citizen-interaction-filter';
+import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, maxLength } from '@angular/forms/signals';
 import { CABINET_RATING_LABEL } from '../../../../core/models/cabinet-rating';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
 import { FilterSelectionComponent } from '../../../../shared/components/filter-selection/filter-selection.component';
@@ -58,14 +60,19 @@ const PROFILE_FILTERS = [
 }[];
 
 @Component({
-  imports: [FormField, IconComponent, FilterSelectionComponent],
+  imports: [FormField, IconComponent, FilterSelectionComponent, BrazilianDateFieldComponent],
   selector: 'app-citizen-filters',
   styleUrl: './citizen-filters.component.scss',
   templateUrl: './citizen-filters.component.html',
 })
 export class CitizenFiltersComponent {
   protected readonly list = inject(CitizenListService);
-  protected readonly filtersForm = form(this.list.model);
+  protected readonly filtersForm = form(this.list.model, (schema) => {
+    maxLength(schema.interactions.count, 9);
+  });
+  protected readonly interactionError = computed(() =>
+    citizenInteractionFilterError(this.list.model().interactions),
+  );
   protected readonly profileFilters = PROFILE_FILTERS;
   protected readonly hasInvalidBirthdayFilters = computed(() => {
     const { birthdayDays, birthdayMonths } = this.list.model();

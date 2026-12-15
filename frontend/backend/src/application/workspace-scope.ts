@@ -1,3 +1,4 @@
+import { hasCitizenInteractionFilter } from '../../../src/app/domain/citizen-interaction-filter';
 import { ListQueryCandidates } from './list-query-candidates';
 import type { CitizenListQuery } from '../../../src/app/features/citizens/models/citizen-list';
 import type { RequestListQuery } from '../../../src/app/features/requests/models/request-list';
@@ -476,7 +477,7 @@ export function citizenListQueryScope(
     );
     coverage.all = ids === undefined;
     const text = !!query.query.trim();
-    const recent = query.order === 'recent';
+    const recent = query.order === 'recent' || hasCitizenInteractionFilter(query.interactions);
     const needsDepartments = !!(
       query.includedDepartmentIds.length || query.excludedDepartmentIds.length
     );

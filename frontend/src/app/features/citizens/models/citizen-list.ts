@@ -15,8 +15,35 @@ export interface CitizenListItem extends CitizenSummary {
   readonly lastInteractionAt: string | null;
 }
 
+export interface CitizenInteractionFilter {
+  readonly operator: 'greater' | 'less' | 'equal';
+  readonly count: string;
+  readonly period: 'all' | '3-months' | '1-year' | '2-years' | '3-years' | 'custom';
+  readonly from: string;
+  readonly until: string;
+}
+export const emptyCitizenInteractionFilter = (): CitizenInteractionFilter => ({
+  operator: 'greater',
+  count: '',
+  period: 'all',
+  from: '',
+  until: '',
+});
+export const CITIZEN_INTERACTION_PERIODS = [
+  { value: 'all', label: 'Todo o período' },
+  { value: '3-months', label: 'Últimos 3 meses' },
+  { value: '1-year', label: 'Último ano' },
+  { value: '2-years', label: 'Últimos 2 anos' },
+  { value: '3-years', label: 'Últimos 3 anos' },
+  { value: 'custom', label: 'Personalizado' },
+] as const;
+
 export interface CitizenListResult {
   readonly items: readonly CitizenListItem[];
+  readonly interactionPeriods?: readonly {
+    readonly value: CitizenInteractionFilter['period'];
+    readonly label: string;
+  }[];
   readonly total: number;
   readonly facetChoices: CitizenListFacetChoices;
   readonly categories: readonly string[];
@@ -42,6 +69,7 @@ export type CitizenListFacetChoices = Readonly<
 >;
 
 export interface CitizenListQuery extends Readonly<Record<CitizenListFacet, readonly string[]>> {
+  readonly interactions?: CitizenInteractionFilter;
   readonly query: string;
   readonly includedCategories: readonly string[];
   readonly excludedCategories: readonly string[];

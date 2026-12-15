@@ -1,3 +1,4 @@
+import { hasCitizenInteractionFilter } from '../../../src/app/domain/citizen-interaction-filter';
 import { citizenListFacetChoices } from '../../../src/app/domain/citizen-list-query';
 import { departmentOptions } from '../../../src/app/features/requests/models/department-options';
 import type { Department } from '../../../src/app/features/requests/models/request-detail';
@@ -68,6 +69,7 @@ interface CitizenListMetadata {
 }
 const hasCitizenFilters = (query: CitizenListQuery): boolean =>
   !!query.query.trim() ||
+  hasCitizenInteractionFilter(query.interactions) ||
   [
     query.includedCategories,
     query.excludedCategories,

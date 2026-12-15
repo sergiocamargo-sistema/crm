@@ -4477,6 +4477,9 @@
             "type": "string"
           }
         },
+        "interactions": {
+          "$ref": "#/definitions/CitizenInteractionFilter"
+        },
         "query": {
           "type": "string"
         },
@@ -4534,6 +4537,47 @@
         "order",
         "query",
         "requestStatuses"
+      ],
+      "additionalProperties": false
+    },
+    "CitizenInteractionFilter": {
+      "type": "object",
+      "properties": {
+        "operator": {
+          "type": "string",
+          "enum": [
+            "greater",
+            "less",
+            "equal"
+          ]
+        },
+        "count": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string",
+          "enum": [
+            "all",
+            "3-months",
+            "1-year",
+            "2-years",
+            "3-years",
+            "custom"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operator",
+        "count",
+        "period",
+        "from",
+        "until"
       ],
       "additionalProperties": false
     },

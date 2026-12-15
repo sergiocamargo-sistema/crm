@@ -1,3 +1,7 @@
+import {
+  citizenInteractionMatcher,
+  citizenInteractionFilterError,
+} from './citizen-interaction-filter';
 import { CABINET_RATING_LEVELS, type CabinetRating } from '../core/models/cabinet-rating';
 import {
   AGE_RANGES,
@@ -12,6 +16,7 @@ import type { Department } from '../features/requests/models/request-detail';
 
 // Campos de consulta são privados do domínio e não são enviados à listagem.
 export interface CitizenQueryRecord extends CitizenListItem {
+  readonly interactionDates?: readonly string[];
   readonly birthDate: string | null;
   readonly cabinetRating: CabinetRating | null;
   readonly observations: string;
@@ -24,6 +29,7 @@ export interface CitizenQueryRecord extends CitizenListItem {
 
 export type CitizenFilterRecord = Pick<
   CitizenQueryRecord,
+  | 'interactionDates'
   | 'id'
   | 'name'
   | 'neighborhood'
@@ -80,6 +86,8 @@ export function queryCitizens<T extends CitizenFilterRecord>(
   filters: CitizenListQuery,
   today: string,
 ): readonly T[] {
+  if (citizenInteractionFilterError(filters.interactions)) return [];
+  const matchesInteractions = citizenInteractionMatcher(filters.interactions, today);
   const includedDepartments = departmentScopeIds(departments, filters.includedDepartmentIds);
   const excludedDepartments = departmentScopeIds(departments, filters.excludedDepartmentIds);
   if (!birthdayFiltersAreCompatible(filters.birthdayDays, filters.birthdayMonths)) return [];
@@ -89,6 +97,7 @@ export function queryCitizens<T extends CitizenFilterRecord>(
   const numericQuery = /^[\d\s()+.-]+$/.test(query) && digits.length > 0;
   return citizens
     .filter((person) => {
+      if (!matchesInteractions(person.interactionDates ?? [])) return false;
       const cabinetRating = person.cabinetRating === null ? 'unset' : String(person.cabinetRating);
       if (filters.cabinetRatings.length && !filters.cabinetRatings.includes(cabinetRating)) {
         return false;

@@ -1,3 +1,4 @@
+import { citizenInteractionFilterError } from '../../../domain/citizen-interaction-filter';
 import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { QueryPageCache } from '../../../core/backend/query-page-cache';
 import { ApiError } from '../../../core/backend/api-client';
@@ -50,7 +51,7 @@ export class CitizenListService {
       ),
     {
       key: () => [this.query(), this.calendarDay()],
-      enabled: this.active,
+      enabled: () => this.active() && !citizenInteractionFilterError(this.query().interactions),
       topics: ['citizens', 'requests', 'catalogs'],
       debounceMs: 200,
     },
@@ -95,6 +96,7 @@ export class CitizenListService {
         untracked(() =>
           this.store.catalogue.set({
             total: response.total,
+            interactionPeriods: response.interactionPeriods,
             facetChoices: response.facetChoices,
             categories: response.categories,
             departments: response.departments,
