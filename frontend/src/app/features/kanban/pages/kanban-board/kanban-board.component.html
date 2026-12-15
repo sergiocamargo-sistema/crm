@@ -74,6 +74,28 @@
     >
       <app-icon [name]="boardState.viewSettings().mode === 'custom' ? 'kanban' : 'circleCheck'" />
     </button>
+    <div class="assignee-shortcuts" role="group" aria-label="Filtrar tarefas por responsável">
+      @for (user of boardState.assigneeShortcuts(); track user.id) {
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="
+            user.id === board.currentUserId
+              ? 'Minhas tarefas (' + user.name + ')'
+              : 'Tarefas de ' + user.name
+          "
+          [attr.aria-pressed]="boardState.query().assigneeId === user.id"
+          [title]="
+            (boardState.query().assigneeId === user.id ? 'Remover filtro: ' : 'Filtrar tarefas: ') +
+            user.name +
+            (user.id === board.currentUserId ? ' (você)' : '')
+          "
+          (click)="toggleAssignee(user.id, user.name)"
+        >
+          <span aria-hidden="true">{{ user.initials }}</span>
+        </button>
+      }
+    </div>
     @if (boardState.overdueCount()) {
       <span class="badge badge--danger">{{ boardState.overdueCount() }} com prazo vencido</span>
     }

@@ -1,3 +1,4 @@
+import type { TeamProfile } from '../../../domain/contracts/backend-api';
 import { computed, signal, type Signal } from '@angular/core';
 import { TASK_STATUSES } from '../../../core/models/task';
 import type { TeamUser } from '../../../core/models/collaboration';
@@ -69,7 +70,18 @@ export class KanbanStore {
     readonly departments: Signal<readonly Department[]>,
     readonly assignees: readonly TeamUser[],
     private readonly owner: Signal<string | null> = signal(null),
+    private readonly team: Signal<TeamProfile | null> = signal(null),
   ) {}
+
+  readonly assigneeShortcuts = computed(() => {
+    const team = this.team();
+    const actor = team?.actor;
+    const assigned = new Set(this.workspace().tasks.flatMap((task) => task.assigneeIds));
+    const users = (team?.users ?? this.assignees)
+      .filter((user) => user.id !== actor?.id && assigned.has(user.id))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id));
+    return actor ? [actor, ...users] : users;
+  });
 
   readonly activeFilterCount = computed(() => {
     const query = this.query();

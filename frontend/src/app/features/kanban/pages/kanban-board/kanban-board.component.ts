@@ -148,6 +148,15 @@ export class KanbanBoardComponent {
       );
     });
   }
+  protected toggleAssignee(id: string, name: string): void {
+    this.endDrag();
+    this.board.toggleAssignee(id);
+    this.message.set(
+      this.boardState.query().assigneeId
+        ? `Filtrando tarefas de ${name}.`
+        : 'Filtro de responsável removido.',
+    );
+  }
   protected toggleView(): void {
     this.endDrag();
     this.boardState.viewSettings.update(({ mode }) => ({

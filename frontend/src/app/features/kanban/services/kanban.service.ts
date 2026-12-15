@@ -96,6 +96,7 @@ export class KanbanService {
     this.departmentsRead.state,
     this.team.users,
     this.owner,
+    this.session.profile,
   );
   readonly query = this.store.query;
   readonly viewSettings = this.store.viewSettings;
@@ -136,6 +137,10 @@ export class KanbanService {
   deactivate(): void {
     this.active.set(false);
     this.editorActive.set(false);
+  }
+  toggleAssignee(id: string): void {
+    if (!this.store.assigneeShortcuts().some((user) => user.id === id)) return;
+    this.query.update((query) => ({ ...query, assigneeId: query.assigneeId === id ? '' : id }));
   }
   clearFilters(): void {
     this.query.set(initialQuery());
