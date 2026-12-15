@@ -134,6 +134,12 @@ ul {
   width: 36px;
   height: 36px;
   font-size: 11px;
+  overflow: hidden;
+}
+.citizen-result .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .result-person {
   flex: 1;

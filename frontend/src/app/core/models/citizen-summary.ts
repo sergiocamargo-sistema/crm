@@ -19,4 +19,6 @@ export interface CitizenActionsSummary {
   }[];
 }
 
-export interface CitizenSearchResult extends CitizenSummary, CitizenActionsSummary {}
+export interface CitizenSearchResult extends CitizenSummary, CitizenActionsSummary {
+  readonly avatar?: { readonly src: string } | null;
+}

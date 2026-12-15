@@ -76,7 +76,13 @@
         @for (citizen of store().results(); track citizen.id; let index = $index) {
           <li class="citizen-result-row">
             <ng-template #person>
-              <span class="avatar" aria-hidden="true">{{ citizen.initials }}</span>
+              <span class="avatar" aria-hidden="true">
+                @if (avatarSource(citizen); as src) {
+                  <img [ngSrc]="src" width="36" height="36" alt="" (error)="avatarFailed(src)" />
+                } @else {
+                  {{ citizen.initials }}
+                }
+              </span>
               <span class="result-person">
                 <strong>{{ citizen.name }}</strong>
                 <small>

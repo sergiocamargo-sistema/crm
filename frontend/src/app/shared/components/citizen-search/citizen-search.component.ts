@@ -18,12 +18,12 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { Location, NgTemplateOutlet } from '@angular/common';
+import { Location, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { form, FormField } from '@angular/forms/signals';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CitizenSearchService } from '../../../core/services/citizen-search';
-import type { CitizenSummary } from '../../../core/models/citizen-summary';
+import type { CitizenSummary, CitizenSearchResult } from '../../../core/models/citizen-summary';
 import { IconComponent } from '../icon/icon.component';
 import { CitizenActionsComponent } from '../../../features/citizens/components/citizen-actions/citizen-actions.component';
 
@@ -36,6 +36,7 @@ import { CitizenActionsComponent } from '../../../features/citizens/components/c
     FormField,
     RouterLink,
     NgTemplateOutlet,
+    NgOptimizedImage,
     CitizenActionsComponent,
   ],
   templateUrl: './citizen-search.component.html',
@@ -85,6 +86,15 @@ export class CitizenSearchComponent {
   private readonly resultButtons = viewChildren<ElementRef<HTMLElement>>('resultButton');
   private readonly resultActions = viewChildren(CitizenActionsComponent);
   private closing = false;
+  private readonly failedAvatarUrls = signal<ReadonlySet<string>>(new Set());
+
+  protected avatarSource(citizen: CitizenSearchResult): string | null {
+    const src = citizen.avatar?.src;
+    return src && !this.failedAvatarUrls().has(src) ? src : null;
+  }
+  protected avatarFailed(src: string): void {
+    this.failedAvatarUrls.update((urls) => new Set([...urls, src]));
+  }
 
   constructor() {
     effect(() => this.store().active.set(this.opened()));
@@ -96,9 +106,15 @@ export class CitizenSearchComponent {
       if (event instanceof NavigationStart) this.closeSearch();
     });
     effect(() => {
-      this.store().results();
+      const results = this.store().results();
       this.resultsOpen();
-      untracked(() => this.closeResultActions());
+      untracked(() => {
+        this.closeResultActions();
+        const visible = new Set(results.map((person) => person.avatar?.src));
+        this.failedAvatarUrls.update(
+          (urls) => new Set([...urls].filter((url) => visible.has(url))),
+        );
+      });
     });
     const media = this.mobileMedia;
     if (!media) return;

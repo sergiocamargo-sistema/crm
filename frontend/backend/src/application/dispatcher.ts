@@ -168,7 +168,7 @@ export class Dispatcher {
     }
     if (operation === 'searchCitizenPage') {
       const result = await this.pages.searchCitizens(context, ...args);
-      return { result, revision: result.revision };
+      return { result: await this.files.hydrate(result), revision: result.revision };
     }
     if (
       operation === 'loadBackupManagement' ||

@@ -275,3 +275,9 @@ A seleção filtrada é calculada antes da paginação e a projeção final pres
 ## Redução automática de fotos e vídeos — 15/12/2026
 
 Novos uploads de mídia passam pelo processamento central descrito em [MIDIA-ANEXOS.md](MIDIA-ANEXOS.md): fotos WebP de até 1920 px e vídeos MP4/H.264 de até 720p, com áudio. O original não é persistido. Limite de entrada continua em 20 MiB; documentos e áudios permanecem intactos. Abrange anexos das telas e helpers administrativos, com metadata final canônica, temporários privados e erros explícitos em conversões que excedem os limites. Esta decisão supera a descrição anterior do comando de avatar como upload sem conversão. Nenhuma alteração nos arquivos existentes.
+
+## Avatar na busca compartilhada — 15/12/2026
+
+`CitizenSearchResult.avatar` é opcional para manter compatibilidade; a consulta paginada acrescenta a referência da primeira foto, ou null, depois de filtrar/paginar os resultados. O índice textual continua com a projeção leve anterior, sem fotos. Uma leitura em lote somente de ID/galeria para os resultados da página substitui qualquer necessidade de buscar fichas individuais. A revisão do recorte é conferida contra a consulta e URLs privadas são hidratadas pelo serviço existente de arquivos, com prazo de dez minutos. Nenhuma URL temporária é gravada no cadastro.
+
+O mesmo `CitizenSearchComponent` mostra a imagem circular de 36 px no cabeçalho e nos seletores picker, com NgOptimizedImage, carregamento lazy e recorte cover. Sem foto ou falha de carregamento, mostra as iniciais; o erro fica associado à URL atual e permite nova tentativa quando a referência muda. O avatar é decorativo, pois o nome já está no resultado. Não altera seleção, navegação ou menus de ações. Somente compilação de publicação; validação funcional pelo usuário.

@@ -488,13 +488,33 @@ export class PagedQueries {
       return { value: matches, version: index.version };
     });
     const excluded = new Set(excludedIds);
-    return this.page(
+    const selected = this.page(
       data.value.filter((item) => !excluded.has(item.id)),
       page,
       data.version,
       this.queryKey(context, 'search-page', [query.trim(), [...excluded].sort()]),
       (item) => item.id,
     );
+    if (!selected.items.length) return selected;
+    // Busca só a galeria dos resultados desta página; o índice textual permanece leve.
+    const snapshot = await this.workspaces.load(async (records) => {
+      await records.many(
+        'crm.citizens',
+        selected.items.map((person) => person.id),
+        ['id', 'photos'],
+      );
+    });
+    this.sameVersion(data.version, snapshot);
+    const avatars = new Map(
+      snapshot.state.crm.citizens.map((person) => [person.id, person.photos?.[0]?.src]),
+    );
+    return {
+      ...selected,
+      items: selected.items.map((person) => {
+        const src = avatars.get(person.id);
+        return { ...person, avatar: src ? { src } : null };
+      }),
+    };
   }
 
   private citizenMetadata(context: RequestContext): Promise<Snapshot<CitizenListMetadata>> {
