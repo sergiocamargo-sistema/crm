@@ -9,3 +9,11 @@
   <app-loading-spinner label="Aguardando resposta do servidor..." />
   <span aria-hidden="true">Aguarde…</span>
 </div>
+
+<app-toast
+  [message]="navigation.message()"
+  [messageId]="navigation.messageId()"
+  [returnFocus]="navigationReturnFocus()"
+  tone="error"
+  (dismissed)="navigation.message.set('')"
+/>

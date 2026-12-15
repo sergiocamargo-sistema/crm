@@ -18,7 +18,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { form, FormField } from '@angular/forms/signals';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -57,6 +57,7 @@ export class CitizenSearchComponent {
   protected readonly hintId = computed(() => this.inputId() + '-hint');
   private readonly search = inject(CitizenSearchService);
   private readonly router = inject(Router);
+  protected readonly registrationUrl = inject(Location).prepareExternalUrl('/municipes/novo');
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -178,6 +179,26 @@ export class CitizenSearchComponent {
 
   private closeResultActions(): void {
     for (const actions of this.resultActions()) actions.close(false);
+  }
+
+  protected openRegistration(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (
+      this.router.isActive(this.router.createUrlTree(['/municipes/novo']), {
+        paths: 'exact',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      })
+    ) {
+      this.closeSearch();
+      return;
+    }
+    // Iniciar a navegação antes de fechar a busca mantém o clique válido no Safari.
+    // NavigationStart fecha o painel; o handler global trata falhas de carregamento.
+    void this.router.navigate(['/municipes/novo']).catch(() => undefined);
   }
 
   protected chooseCitizen(citizen: CitizenSummary): void {

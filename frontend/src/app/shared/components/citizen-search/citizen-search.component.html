@@ -142,9 +142,10 @@
       <span>Encontre um munícipe</span>
       @if (isHeader()) {
         <a
-          appAuthorizedRoute
+          appAuthorizedRoute="/municipes/novo"
           class="icon-button icon-button--primary"
-          routerLink="/municipes/novo"
+          [href]="registrationUrl"
+          (click)="openRegistration($event)"
           aria-label="Adicionar munícipe"
           title="Adicionar munícipe"
           ><app-icon name="plus"

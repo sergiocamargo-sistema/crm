@@ -74,3 +74,11 @@ Referência: <https://firebase.google.com/docs/auth/web/redirect-best-practices>
 A compilação de produção da correção preparada concluiu em 15/12/2026, somente com o aviso CommonJS já existente de pako/pdf-lib. A alteração foi mantida localmente enquanto o cadastro dos callbacks estava pendente. Após a confirmação do usuário, a publicação de Hosting foi iniciada. Não foram executados testes, navegador ou login real; a validação funcional permanece com o usuário.
 
 Hosting de homologação publicado com sucesso em 15/12/2026, após nova compilação de predeploy. Nenhuma publicação de Functions, regras ou índices foi necessária. A validação do retorno Google no iPhone/iPad continua pendente com o usuário; não foi afirmada reprodução ou sucesso de login real.
+
+## Navegação após publicação — 15/12/2026
+
+O usuário informou que o atalho Adicionar munícipe fecha a busca, mas permanece na tela anterior. O fechamento em NavigationStart indica que a navegação começou; sem captura do erro no navegador, a causa exata não foi confirmada. Uma aba antiga tentando importar um chunk substituído pelo deploy é hipótese compatível.
+
+O atalho agora inicia a navegação explicitamente em clique primário e mantém href com a base correta para nova aba/modificadores. O Router continua responsável por guardas e fechamento da busca. Na própria rota de cadastro, o atalho apenas fecha a busca.
+
+O handler de NavigationError usa NavigationRecoveryService. Erros reconhecidos de importação dinâmica podem recarregar o destino uma vez por minuto, com controle em sessionStorage e conferência da mesma origem. Sem armazenamento, offline, falha repetida ou erro diferente, apresenta o ToastComponent compartilhado. Cancelamento por guarda não provoca recarga. Nenhum dado de negócio ou permissão é alterado. Abas executando a versão anterior precisam ser atualizadas uma vez para receber essa proteção. Compilação e deploy Hosting concluídos; validação funcional pelo usuário, sem testes ou navegador.
