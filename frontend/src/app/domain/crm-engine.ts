@@ -2113,6 +2113,34 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     return category;
   }
 
+  async addCitizenCategories(
+    citizenIds: readonly string[],
+    names: readonly string[],
+  ): Promise<{ readonly updatedIds: readonly string[]; readonly unchangedIds: readonly string[] }> {
+    const ids = [...new Set(citizenIds)];
+    const labels = [...new Set(names)];
+    if (!ids.length || citizenIds.length > 50 || !labels.length || names.length > 20)
+      throw new Error('Selecione de 1 a 50 munícipes por envio e até 20 etiquetas.');
+    if (ids.some((id) => !this.citizens().some((citizen) => citizen.id === id)))
+      throw new Error('Um dos munícipes selecionados não foi encontrado. Atualize a seleção.');
+    if (labels.some((name) => !this.categoryCatalog().includes(name)))
+      throw new Error('Uma etiqueta não está disponível. Atualize a seleção de etiquetas.');
+    const updatedIds: string[] = [];
+    const unchangedIds: string[] = [];
+    for (const id of ids) {
+      const current =
+        this.profileEdits()[id]?.categories ??
+        this.citizens().find((citizen) => citizen.id === id)!.categories;
+      if (labels.every((name) => current.includes(name))) {
+        unchangedIds.push(id);
+        continue;
+      }
+      for (const name of labels) await this.addCategory(id, name);
+      updatedIds.push(id);
+    }
+    return { updatedIds, unchangedIds };
+  }
+
   async addCategory(citizenId: string, name: string): Promise<string> {
     await Promise.resolve();
     const citizen = this.loadDetail(citizenId);

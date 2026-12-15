@@ -83,6 +83,21 @@
               · {{ listState.selectedOutsideResultsCount() }} fora desta busca
             }
           </span>
+          @if (access.has('records.write')) {
+            <button
+              #assignLabels
+              type="button"
+              class="button"
+              aria-haspopup="dialog"
+              aria-controls="citizen-label-assignment"
+              [disabled]="
+                !listState.selectedIds().length || listState.bulkBusy() || listState.labelBusy()
+              "
+              (click)="openLabelAssignment(assignLabels)"
+            >
+              <app-icon name="tag" />Adicionar etiquetas
+            </button>
+          }
           <button type="button" class="text-button" (click)="clearSelection(selectionTrigger)">
             Limpar seleção
           </button>
@@ -138,7 +153,7 @@
                     type="checkbox"
                     class="row-selection"
                     [formField]="selectionForm[person.id]"
-                    [attr.aria-label]="'Selecionar ' + person.name + ' para impressão'"
+                    [attr.aria-label]="'Selecionar ' + person.name"
                   />
                 }
                 <app-citizen-actions [citizen]="person" />
@@ -282,3 +297,63 @@
   </dialog>
   <app-citizen-filters #filters />
 </div>
+
+<app-management-dialog
+  #assignmentDialog
+  dialogId="citizen-label-assignment"
+  heading="Adicionar etiquetas aos selecionados"
+  [busy]="listState.labelBusy() || assignmentPicker.busy()"
+  [fallbackFocus]="pageTitle"
+  initialFocus="button[data-assignment-cancel]"
+>
+  <div class="dialog__body layout-stack">
+    <p>
+      Adicionar as etiquetas escolhidas a {{ listState.labelTargets().length }} munícipes
+      selecionados? As etiquetas atuais serão mantidas.
+    </p>
+    <app-citizen-categories
+      #assignmentPicker
+      inputId="bulk-citizen-labels"
+      [selected]="listState.labelDraft()"
+      [selectionOnly]="true"
+      [disabled]="listState.labelBusy() || listState.labelProcessed() > 0"
+      (selectionChanged)="list.setAssignmentLabels($event)"
+    />
+    @if (listState.labelProcessed() || listState.labelBusy()) {
+      <p role="status" aria-live="polite">
+        {{ listState.labelProcessed() }} de {{ listState.labelTargets().length }} munícipes
+        processados.
+      </p>
+    }
+    @if (listState.labelError()) {
+      <p class="form-error" role="alert">{{ listState.labelError() }}</p>
+    }
+  </div>
+  <div class="dialog__footer">
+    <button
+      data-assignment-cancel
+      class="button"
+      type="button"
+      [disabled]="listState.labelBusy() || assignmentPicker.busy()"
+      (click)="assignmentDialog.close()"
+    >
+      Fechar
+    </button>
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="
+        !listState.labelDraft().length || listState.labelBusy() || assignmentPicker.busy()
+      "
+      (click)="applyLabels()"
+    >
+      {{ listState.labelError() ? 'Tentar novamente' : 'Aplicar etiquetas' }}
+    </button>
+  </div>
+</app-management-dialog>
+<app-toast
+  [message]="listState.labelSuccess()"
+  tone="success"
+  [returnFocus]="pageTitle"
+  (dismissed)="listState.labelSuccess.set('')"
+/>

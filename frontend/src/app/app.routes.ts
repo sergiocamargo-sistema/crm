@@ -92,6 +92,7 @@ const workspaceRoutes: Routes = [
   },
   {
     path: 'municipes',
+    canDeactivate: [canLeaveCitizenEditor],
     title: 'Munícipes · Gabinete Sérgio Camargo',
     loadComponent: () =>
       import('./features/citizens/pages/citizen-list/citizen-list.component').then(

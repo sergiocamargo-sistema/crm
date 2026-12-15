@@ -1,5 +1,8 @@
 <div class="category-row">
-  <ul class="citizen-categories" aria-label="Etiquetas do munícipe">
+  <ul
+    class="citizen-categories"
+    [attr.aria-label]="selectionOnly() ? 'Etiquetas para aplicar' : 'Etiquetas do munícipe'"
+  >
     @for (category of selected(); track category) {
       <li>
         <button
@@ -20,7 +23,9 @@
     #addButton
     type="button"
     class="icon-button"
-    aria-label="Adicionar etiqueta ao munícipe"
+    [attr.aria-label]="
+      selectionOnly() ? 'Escolher etiqueta para aplicar' : 'Adicionar etiqueta ao munícipe'
+    "
     title="Adicionar etiqueta"
     aria-haspopup="dialog"
     [attr.aria-controls]="inputId() + '-dialog'"
@@ -149,7 +154,8 @@
     </div>
     <div class="dialog__body">
       <p>
-        Remover a etiqueta <strong>“{{ toRemove() }}”</strong> deste munícipe?
+        Remover a etiqueta <strong>“{{ toRemove() }}”</strong>
+        {{ selectionOnly() ? 'da seleção?' : 'deste munícipe?' }}
       </p>
       @if (state.error(); as error) {
         <p class="form-error" role="alert">{{ error }}</p>

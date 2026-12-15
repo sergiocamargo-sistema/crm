@@ -136,5 +136,9 @@ export interface CitizenDetailOperations {
   loadCitizenCategories(): Promise<readonly string[]>;
   createCitizenCategory(name: string): Promise<string>;
   addCategory(citizenId: string, name: string): Promise<string>;
+  addCitizenCategories(
+    citizenIds: readonly string[],
+    names: readonly string[],
+  ): Promise<{ readonly updatedIds: readonly string[]; readonly unchangedIds: readonly string[] }>;
   removeCategory(citizenId: string, name: string): Promise<void>;
 }

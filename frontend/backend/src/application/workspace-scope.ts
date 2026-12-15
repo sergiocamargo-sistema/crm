@@ -1,3 +1,4 @@
+import { ApplicationError } from './error';
 import { hasCitizenInteractionFilter } from '../../../src/app/domain/citizen-interaction-filter';
 import { ListQueryCandidates } from './list-query-candidates';
 import type { CitizenListQuery } from '../../../src/app/features/citizens/models/citizen-list';
@@ -1601,6 +1602,20 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'removeCategory':
       return async (records) => {
         await loadCitizenProfile(records, args[0]);
+      };
+    case 'addCitizenCategories':
+      return async (records) => {
+        if (!args[0].length || args[0].length > 50 || !args[1].length || args[1].length > 20)
+          throw new ApplicationError(
+            400,
+            'INVALID_BATCH_SIZE',
+            'Selecione até 50 munícipes e 20 etiquetas por envio.',
+          );
+        await Promise.all([
+          records.many(citizens, args[0], ['id', 'name', 'categories']),
+          records.many(profileEdits, args[0]),
+          records.group(categoryCatalog),
+        ]);
       };
     case 'addCategory':
       return async (records) => {

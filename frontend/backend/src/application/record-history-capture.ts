@@ -132,6 +132,28 @@ export async function appendRecordHistory(
   epoch: string,
   revision: number,
 ): Promise<number> {
+  if (context.operation === 'addCitizenCategories') {
+    const groups = new Map<string, string[]>();
+    for (const id of changed) {
+      const record = after.get(id) ?? before.get(id);
+      if (!record || !['crm.citizens', 'crm.profileEdits'].includes(record.group)) continue;
+      groups.set(record.key, [...(groups.get(record.key) ?? []), id]);
+    }
+    const writes = await Promise.all(
+      [...groups].map(([id, changes]) =>
+        appendRecordHistory(
+          transaction,
+          { ...context, operation: 'addCategory', resourceIds: [id] },
+          before,
+          after,
+          changes,
+          epoch,
+          revision,
+        ),
+      ),
+    );
+    return writes.reduce((total, count) => total + count, 0);
+  }
   if (
     !context.operation ||
     (!editOperations.has(context.operation) &&

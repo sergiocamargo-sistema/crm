@@ -94,6 +94,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'loadCitizenCategories'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'createCitizenCategory'; readonly requestId: string; readonly args: [name: string] }
   | { readonly operation: 'addCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
+  | { readonly operation: 'addCitizenCategories'; readonly requestId: string; readonly args: [citizenIds: readonly string[], names: readonly string[]] }
   | { readonly operation: 'removeCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
   | { readonly operation: 'loadRecordHistory'; readonly requestId: string; readonly args: [subject: RecordHistorySubject, page: PageRequest] }
   | { readonly operation: 'loadRecordHistoryChanges'; readonly requestId: string; readonly args: [subject: RecordHistorySubject, eventId: string, page: PageRequest] }

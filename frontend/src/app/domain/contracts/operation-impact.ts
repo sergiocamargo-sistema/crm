@@ -30,6 +30,7 @@ export function mutationTopics(operation: BackendOperation): readonly DataTopic[
       return ['citizens', 'requests', 'notifications'];
     case 'saveCabinetRating':
     case 'correctCitizenAddress':
+    case 'addCitizenCategories':
     case 'addCategory':
     case 'removeCategory':
       return ['citizens'];

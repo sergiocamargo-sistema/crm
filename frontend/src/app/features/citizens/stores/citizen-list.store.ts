@@ -46,6 +46,14 @@ export class CitizenListStore {
   readonly departmentChoices = computed(() =>
     (this.catalogue()?.departments ?? []).map(({ id, label }) => ({ value: id, label })),
   );
+  readonly labelTargets = signal<readonly string[]>([]);
+  readonly labelDraft = signal<readonly string[]>([]);
+  readonly labelProcessed = signal(0);
+  readonly labelUpdated = signal(0);
+  readonly labelUnchanged = signal(0);
+  readonly labelBusy = signal(false);
+  readonly labelError = signal('');
+  readonly labelSuccess = signal('');
   readonly selectionMode = signal(false);
   readonly selection = signal<Record<string, boolean>>({});
   readonly bulkBusy = signal(false);

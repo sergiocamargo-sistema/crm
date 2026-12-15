@@ -39,6 +39,7 @@ export class CitizenCategoriesComponent {
   readonly selected = input.required<readonly string[]>();
   readonly citizenId = input<string | null>(null);
   readonly disabled = input(false);
+  readonly selectionOnly = input(false);
   readonly selectionChanged = output<readonly string[]>();
   protected readonly service = inject(CitizenCategoryService);
   protected readonly state = this.service.store;
@@ -137,7 +138,11 @@ export class CitizenCategoriesComponent {
       return;
     }
     this.selectionChanged.emit([...new Set([...this.selected(), category])]);
-    this.status.set('Etiqueta adicionada ao munícipe.');
+    this.status.set(
+      this.selectionOnly()
+        ? 'Etiqueta escolhida para aplicação.'
+        : 'Etiqueta adicionada ao munícipe.',
+    );
     this.dialog().nativeElement.close();
   }
 
@@ -156,7 +161,9 @@ export class CitizenCategoriesComponent {
       return;
     }
     this.selectionChanged.emit(this.selected().filter((name) => name !== category));
-    this.status.set('Etiqueta removida do munícipe.');
+    this.status.set(
+      this.selectionOnly() ? 'Etiqueta removida da seleção.' : 'Etiqueta removida do munícipe.',
+    );
     this.dialog().nativeElement.close();
   }
 

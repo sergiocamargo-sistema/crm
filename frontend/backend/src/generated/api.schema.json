@@ -1928,6 +1928,45 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "addCitizenCategories"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "citizenIds"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "names"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "removeCategory"
             },
             "requestId": {

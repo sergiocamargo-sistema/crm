@@ -51,7 +51,10 @@ export class CitizenListService {
       ),
     {
       key: () => [this.query(), this.calendarDay()],
-      enabled: () => this.active() && !citizenInteractionFilterError(this.query().interactions),
+      enabled: () =>
+        this.active() &&
+        !this.store.labelBusy() &&
+        !citizenInteractionFilterError(this.query().interactions),
       topics: ['citizens', 'requests', 'catalogs'],
       debounceMs: 200,
     },
@@ -71,6 +74,7 @@ export class CitizenListService {
   readonly hasCriteria = this.store.hasCriteria;
   readonly results = this.store.results;
   private bulkGeneration = 0;
+  private labelGeneration = 0;
 
   constructor() {
     let owner = '';
@@ -80,6 +84,13 @@ export class CitizenListService {
       if (current !== owner) {
         owner = current;
         untracked(() => {
+          this.labelGeneration++;
+          this.store.labelTargets.set([]);
+          this.store.labelDraft.set([]);
+          this.store.labelProcessed.set(0);
+          this.store.labelBusy.set(false);
+          this.store.labelError.set('');
+          this.store.labelSuccess.set('');
           this.selection.set({});
           this.selectionMode.set(false);
           this.store.bulkMatches.set(null);
@@ -201,6 +212,69 @@ export class CitizenListService {
       if (generation === this.bulkGeneration) this.store.bulkBusy.set(false);
     }
   }
+  prepareLabelAssignment(): boolean {
+    if (this.store.labelBusy() || this.store.bulkBusy() || !this.selectedIds().length) return false;
+    this.labelGeneration++;
+    this.store.labelTargets.set([...this.selectedIds()]);
+    this.store.labelDraft.set([]);
+    this.store.labelProcessed.set(0);
+    this.store.labelUpdated.set(0);
+    this.store.labelUnchanged.set(0);
+    this.store.labelError.set('');
+    this.store.labelSuccess.set('');
+    return true;
+  }
+  setAssignmentLabels(labels: readonly string[]): void {
+    if (this.store.labelBusy() || this.store.labelProcessed()) return;
+    this.store.labelDraft.set([...new Set(labels)]);
+    this.store.labelError.set('');
+  }
+  async applyAssignmentLabels(): Promise<boolean> {
+    const targets = this.store.labelTargets();
+    const labels = this.store.labelDraft();
+    if (this.store.labelBusy() || !targets.length || !labels.length) return false;
+    if (labels.length > 20) {
+      this.store.labelError.set('Escolha até 20 etiquetas por aplicação.');
+      return false;
+    }
+    const generation = ++this.labelGeneration;
+    const owner = JSON.stringify([
+      this.session.profile()?.actor.id,
+      this.session.profile()?.access,
+    ]);
+    const current = () =>
+      generation === this.labelGeneration &&
+      owner === JSON.stringify([this.session.profile()?.actor.id, this.session.profile()?.access]);
+    this.store.labelBusy.set(true);
+    this.store.labelError.set('');
+    try {
+      while (this.store.labelProcessed() < targets.length) {
+        if (!current()) return false;
+        const from = this.store.labelProcessed();
+        const ids = targets.slice(from, from + 50);
+        const result = await this.repository.addCitizenCategories(ids, labels);
+        if (!current()) return false;
+        this.store.labelUpdated.update((value) => value + result.updatedIds.length);
+        this.store.labelUnchanged.update((value) => value + result.unchangedIds.length);
+        this.store.labelProcessed.set(from + ids.length);
+      }
+      this.store.labelSuccess.set(
+        `Etiquetas aplicadas. ${this.store.labelUpdated()} munícipes atualizados; ${this.store.labelUnchanged()} já tinham todas as etiquetas.`,
+      );
+      return true;
+    } catch (error: unknown) {
+      if (current())
+        this.store.labelError.set(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível aplicar as etiquetas. Tente novamente.',
+        );
+      return false;
+    } finally {
+      if (current()) this.store.labelBusy.set(false);
+    }
+  }
+
   clearSelection(): void {
     this.bulkGeneration++;
     this.store.bulkBusy.set(false);
