@@ -4,7 +4,7 @@ export const TASK_HISTORY_FIELDS = {
   title: 'Título',
   description: 'Descrição',
   assigneeIds: 'Responsáveis',
-  labelIds: 'Etiquetas',
+  labelIds: 'Categorias',
   status: 'Status',
   customColumnId: 'Coluna personalizada',
   dueAt: 'Prazo',
@@ -51,7 +51,7 @@ export function taskHistoryEvent(
         return (
           item.labelIds
             .map((id) => labels.find((label) => label.id === id)?.name ?? id)
-            .join(', ') || 'Sem etiquetas'
+            .join(', ') || 'Sem categorias'
         );
       case 'assigneeIds':
         return (

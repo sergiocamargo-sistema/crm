@@ -16,7 +16,7 @@ export const REQUEST_PRIORITIES = ['Baixa', 'Normal', 'Alta'] as const;
 
 export interface RequestEditorDraft {
   readonly registrationDraft?: RegistrationDraftConfirmation;
-  /** Ausente em clientes anteriores preserva as etiquetas; [] limpa o vínculo. */
+  /** Ausente em clientes anteriores preserva as categorias; [] limpa o vínculo. */
   readonly labelIds?: readonly string[];
   /** Ausente em clientes antigos: preservar; null: remover explicitamente. */
   readonly address?: PostalAddress | null;

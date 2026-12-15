@@ -67,7 +67,7 @@ const workspaceRoutes: Routes = [
   { path: 'relatorios', pathMatch: 'full', redirectTo: 'relatorios/horas-trabalhadas' },
   {
     path: 'kanban/etiquetas',
-    title: 'Etiquetas das tarefas · Gabinete Sérgio Camargo',
+    title: 'Categorias das tarefas · Gabinete Sérgio Camargo',
     data: { backRoute: '/kanban', backLabel: 'Voltar para Tarefas' },
     loadComponent: () =>
       import('./features/kanban/pages/task-label-management/task-label-management.component').then(
@@ -146,7 +146,7 @@ const workspaceRoutes: Routes = [
   },
   {
     path: 'solicitacoes/etiquetas',
-    title: 'Etiquetas · Gabinete Sérgio Camargo',
+    title: 'Categorias · Gabinete Sérgio Camargo',
     data: { backRoute: '/solicitacoes', backLabel: 'Voltar para Solicitações' },
     loadComponent: () =>
       import('./features/kanban/pages/task-label-management/task-label-management.component').then(

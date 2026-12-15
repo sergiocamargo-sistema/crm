@@ -14,7 +14,7 @@
       <span class="badge">{{ state.total() }}</span>
     }
     <div class="page-actions">
-      <a appAuthorizedRoute class="text-button" routerLink="/solicitacoes/etiquetas">Etiquetas</a>
+      <a appAuthorizedRoute class="text-button" routerLink="/solicitacoes/etiquetas">Categorias</a>
       <button
         #filterButton
         type="button"
@@ -173,19 +173,19 @@
         class="form-input"
         type="search"
         [formField]="filters.text"
-        placeholder="Título, protocolo, munícipe, etiqueta, endereço..."
+        placeholder="Título, protocolo, munícipe, categoria, endereço..."
         autofocus
       />
     </label>
     @if (state.labelsLoading()) {
-      <app-loading-spinner label="Carregando etiquetas..." />
+      <app-loading-spinner label="Carregando categorias..." />
     } @else {
       <app-filter-selection
         controlId="request-label-filter"
-        label="Etiquetas"
-        hint="Mostra solicitações com qualquer uma das etiquetas selecionadas."
-        placeholder="Buscar etiqueta..."
-        itemLabel="etiqueta"
+        label="Categorias"
+        hint="Mostra solicitações com qualquer uma das categorias selecionadas."
+        placeholder="Buscar categoria..."
+        itemLabel="categoria"
         icon="tag"
         [choices]="state.labelChoices()"
         [selected]="state.query().labelIds"

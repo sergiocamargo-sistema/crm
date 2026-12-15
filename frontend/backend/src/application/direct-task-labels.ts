@@ -9,7 +9,7 @@ import { WorkspaceRepository } from './workspace-repository';
 import { loadTaskEdit } from './workspace-scope';
 import { workspaceTeam } from './workspace-team';
 
-/** Acrescenta etiquetas a uma tarefa existente usando seu estado atual em cada tentativa. */
+/** Acrescenta categorias a uma tarefa existente usando seu estado atual em cada tentativa. */
 export async function addTaskLabelsDirect(
   database: DocumentDatabase,
   executor: RequestContext,
@@ -22,7 +22,7 @@ export async function addTaskLabelsDirect(
     Array.isArray(input) ||
     Object.keys(input).some((key) => !['requestId', 'taskId', 'labelIds'].includes(key))
   )
-    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe tarefa e etiquetas válidas.');
+    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe tarefa e categorias válidas.');
   const values = input as Record<string, unknown>;
   const { requestId, taskId, labelIds } = values;
   if (
@@ -36,7 +36,7 @@ export async function addTaskLabelsDirect(
     labelIds.length > 100 ||
     labelIds.some((id) => typeof id !== 'string' || !id.trim() || id.length > 160)
   )
-    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe tarefa e etiquetas válidas.');
+    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe tarefa e categorias válidas.');
   const additions = [...new Set(labelIds as string[])].sort();
   const context: RequestContext = { ...executor, operation: 'saveKanbanTask' };
   const validate = (reader: Parameters<typeof validateAdministrator>[0]) =>
@@ -73,7 +73,7 @@ export async function addTaskLabelsDirect(
       throw new ApplicationError(
         422,
         'INVALID_TASK_LABELS',
-        error instanceof Error ? error.message : 'Confira as etiquetas.',
+        error instanceof Error ? error.message : 'Confira as categorias.',
       );
     }
     const result = {

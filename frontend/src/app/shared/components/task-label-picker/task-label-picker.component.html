@@ -1,10 +1,10 @@
-<label class="form-label" [for]="controlId()">Etiquetas</label>
+<label class="form-label" [for]="controlId()">Categorias</label>
 <button
   #trigger
   type="button"
   class="form-input form-input--compact label-trigger"
   [id]="controlId()"
-  aria-label="Adicionar etiqueta"
+  aria-label="Adicionar categoria"
   [attr.aria-invalid]="invalid() || null"
   [attr.popovertarget]="nativePopover ? panelId() : null"
   [attr.aria-controls]="panelId()"
@@ -12,7 +12,7 @@
   (click)="toggleFallback()"
   [disabled]="disabled()"
 >
-  Adicionar etiqueta
+  Adicionar categoria
   <app-icon name="down" />
 </button>
 
@@ -34,8 +34,8 @@
     <input
       type="search"
       class="form-input label-search"
-      aria-label="Buscar etiquetas"
-      placeholder="Buscar etiqueta..."
+      aria-label="Buscar categorias"
+      placeholder="Buscar categoria..."
       autocomplete="off"
       [formField]="searchForm.text"
     />
@@ -49,11 +49,11 @@
           <app-task-label-chip [label]="label" />
         </app-checkbox-option>
       } @empty {
-        <p class="empty-labels" role="status">Nenhuma etiqueta encontrada.</p>
+        <p class="empty-labels" role="status">Nenhuma categoria encontrada.</p>
       }
     </div>
   } @else {
-    <p class="empty-labels">Nenhuma etiqueta cadastrada.</p>
+    <p class="empty-labels">Nenhuma categoria cadastrada.</p>
   }
 </dialog>
 

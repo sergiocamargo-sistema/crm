@@ -180,7 +180,7 @@ export class AutomationEngine {
       new Set(draft.labelIds).size !== draft.labelIds.length ||
       draft.labelIds.some((id) => !catalog.labels.some((item) => item.id === id))
     )
-      throw new Error('Revise as etiquetas selecionadas.');
+      throw new Error('Revise as categorias selecionadas.');
     if (!TASK_PRIORITIES.some((item) => item.value === draft.priority))
       throw new Error('Prioridade inválida.');
     if (

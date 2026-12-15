@@ -157,14 +157,14 @@
     </details>
     <details class="sidebar-group">
       <summary>
-        <app-icon name="tag" /><span>Etiquetas</span><app-icon name="down" class="group-chevron" />
+        <app-icon name="tag" /><span>Categorias</span><app-icon name="down" class="group-chevron" />
       </summary>
       <div class="group-fields">
         <div class="category-filters">
           <app-filter-selection
             controlId="included-categories"
-            label="Incluir etiquetas"
-            hint="Mostrar munícipes com as etiquetas escolhidas."
+            label="Incluir categorias"
+            hint="Mostrar munícipes com as categorias escolhidas."
             [choices]="list.categoryChoices()"
             [selected]="list.model().includedCategories"
             (added)="list.addCategoryFilter('include', $event)"
@@ -172,8 +172,8 @@
           />
           <app-filter-selection
             controlId="excluded-categories"
-            label="Excluir etiquetas"
-            hint="Quem tiver qualquer uma destas etiquetas fica fora."
+            label="Excluir categorias"
+            hint="Quem tiver qualquer uma destas categorias fica fora."
             [choices]="list.categoryChoices()"
             [selected]="list.model().excludedCategories"
             [excluding]="true"
@@ -183,7 +183,7 @@
         </div>
         @if (list.model().includedCategories.length > 1) {
           <fieldset class="single-choice">
-            <legend class="form-label">Combinar etiquetas incluídas</legend>
+            <legend class="form-label">Combinar categorias incluídas</legend>
             <label>
               <input
                 type="radio"
@@ -192,7 +192,7 @@
                 [checked]="list.model().categoryMatch === 'all'"
                 (change)="list.setCategoryMatch('all')"
               />
-              Ter todas as etiquetas
+              Ter todas as categorias
             </label>
             <label>
               <input
@@ -202,7 +202,7 @@
                 [checked]="list.model().categoryMatch === 'any'"
                 (change)="list.setCategoryMatch('any')"
               />
-              Ter pelo menos uma etiqueta
+              Ter pelo menos uma categoria
             </label>
           </fieldset>
         }

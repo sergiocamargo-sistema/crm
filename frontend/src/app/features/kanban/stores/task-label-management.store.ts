@@ -31,6 +31,6 @@ export class TaskLabelManagementStore {
   fail(query: string): void {
     this.appliedSearch.set(query);
     this.pending.set(false);
-    this.loadError.set('Não foi possível carregar as etiquetas das tarefas.');
+    this.loadError.set('Não foi possível carregar as categorias das tarefas.');
   }
 }

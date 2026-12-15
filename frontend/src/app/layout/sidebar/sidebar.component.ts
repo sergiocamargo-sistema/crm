@@ -45,7 +45,7 @@ export class SidebarComponent {
       items: [
         { label: 'Eventos e cadastros', icon: 'event' },
         { label: 'Relatórios', icon: 'chart' },
-        { label: 'Etiquetas', icon: 'tag' },
+        { label: 'Categorias', icon: 'tag' },
         { label: 'Histórico de atividades', icon: 'history' },
       ],
     },

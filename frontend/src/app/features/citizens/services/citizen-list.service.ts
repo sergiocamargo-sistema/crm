@@ -234,7 +234,7 @@ export class CitizenListService {
     const labels = this.store.labelDraft();
     if (this.store.labelBusy() || !targets.length || !labels.length) return false;
     if (labels.length > 20) {
-      this.store.labelError.set('Escolha até 20 etiquetas por aplicação.');
+      this.store.labelError.set('Escolha até 20 categorias por aplicação.');
       return false;
     }
     const generation = ++this.labelGeneration;
@@ -259,7 +259,7 @@ export class CitizenListService {
         this.store.labelProcessed.set(from + ids.length);
       }
       this.store.labelSuccess.set(
-        `Etiquetas aplicadas. ${this.store.labelUpdated()} munícipes atualizados; ${this.store.labelUnchanged()} já tinham todas as etiquetas.`,
+        `Categorias aplicadas. ${this.store.labelUpdated()} munícipes atualizados; ${this.store.labelUnchanged()} já tinham todas as categorias.`,
       );
       return true;
     } catch (error: unknown) {
@@ -267,7 +267,7 @@ export class CitizenListService {
         this.store.labelError.set(
           error instanceof Error
             ? error.message
-            : 'Não foi possível aplicar as etiquetas. Tente novamente.',
+            : 'Não foi possível aplicar as categorias. Tente novamente.',
         );
       return false;
     } finally {

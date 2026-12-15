@@ -1609,7 +1609,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
           throw new ApplicationError(
             400,
             'INVALID_BATCH_SIZE',
-            'Selecione até 50 munícipes e 20 etiquetas por envio.',
+            'Selecione até 50 munícipes e 20 categorias por envio.',
           );
         await Promise.all([
           records.many(citizens, args[0], ['id', 'name', 'categories']),

@@ -67,7 +67,7 @@ export class TaskLabelManagementComponent {
   );
   protected readonly preview = computed<TaskLabel>(() => ({
     id: 'preview',
-    name: this.draft().name.trim() || 'Nome da etiqueta',
+    name: this.draft().name.trim() || 'Nome da categoria',
     color: this.draft().color,
   }));
   protected readonly status = signal('');
@@ -114,7 +114,7 @@ export class TaskLabelManagementComponent {
       if (!this.canRemove()) return;
       const removed = await this.service.remove(editor.label.id);
       if (this.destroyRef.destroyed || !removed) return;
-      this.status.set('Etiqueta excluída.');
+      this.status.set('Categoria excluída.');
     } else {
       this.attempted.set(true);
       if (this.editorForm().invalid()) {
@@ -127,7 +127,7 @@ export class TaskLabelManagementComponent {
         this.draft(),
       );
       if (this.destroyRef.destroyed || !saved) return;
-      this.status.set(`Etiqueta “${saved.name}” salva.`);
+      this.status.set(`Categoria “${saved.name}” salva.`);
     }
     this.editorDialog().closeAfterSuccess();
   }

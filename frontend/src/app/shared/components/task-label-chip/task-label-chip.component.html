@@ -2,7 +2,7 @@
   <button
     type="button"
     class="task-label task-label--removable"
-    [attr.aria-label]="'Remover etiqueta ' + label().name"
+    [attr.aria-label]="'Remover categoria ' + label().name"
     [disabled]="disabled()"
     (click)="removed.emit(label().id)"
   >

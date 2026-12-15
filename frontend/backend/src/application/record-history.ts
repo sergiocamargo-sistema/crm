@@ -42,7 +42,7 @@ const head = async (reader: DatabaseReader): Promise<WorkspaceVersion> =>
 
 /** Apenas o título técnico anterior é adaptado; snapshots e nomes informados são preservados. */
 const historySummary = (value: string): string =>
-  value === 'Categorias editadas' ? 'Etiquetas editadas' : value;
+  value === 'Etiquetas editadas' ? 'Categorias editadas' : value;
 
 export class RecordHistory {
   constructor(

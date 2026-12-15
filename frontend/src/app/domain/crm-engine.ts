@@ -1080,7 +1080,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const updated: CitizenRequest = { ...previous, ...fields };
     const changed = [
       entry.citizenId !== draft.citizenId && 'Munícipe solicitante',
-      labelsChanged && 'Etiquetas',
+      labelsChanged && 'Categorias',
       previous.title !== title && 'Título',
       previous.description !== description && 'Descrição',
       JSON.stringify(previous.address ?? null) !== JSON.stringify(address) &&
@@ -1456,7 +1456,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const name = draft.name.trim().replace(/\s+/gu, ' ');
     if (!name || name.length > 60) throw new Error('Informe um nome com até 60 caracteres.');
     const existing = id === null ? null : labels.find((label) => label.id === id);
-    if (id !== null && !existing) throw new Error('Etiqueta não encontrada.');
+    if (id !== null && !existing) throw new Error('Categoria não encontrada.');
     if (!/^#[0-9a-f]{6}$/i.test(draft.color)) throw new Error('Escolha uma cor válida.');
     if (
       labels.some(
@@ -1465,7 +1465,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
           this.normalizeDepartmentName(label.name) === this.normalizeDepartmentName(name),
       )
     ) {
-      throw new Error('Já existe uma etiqueta com esse nome.');
+      throw new Error('Já existe uma categoria com esse nome.');
     }
     const color = draft.color.toLowerCase();
     if (existing?.name === name && existing.color === color) return existing;
@@ -1478,10 +1478,10 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   async deleteTaskLabel(id: string): Promise<void> {
     const labels = this.taskLabels();
-    if (!labels.some((label) => label.id === id)) throw new Error('Etiqueta não encontrada.');
+    if (!labels.some((label) => label.id === id)) throw new Error('Categoria não encontrada.');
     if (this.automation.usesLabel(id))
       throw new Error(
-        'Esta etiqueta está em uma tarefa modelo ou etapa pendente de automação. Remova os vínculos antes de excluir.',
+        'Esta categoria está em uma tarefa modelo ou etapa pendente de automação. Remova os vínculos antes de excluir.',
       );
     if (
       [
@@ -1490,22 +1490,22 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       ].some((task) => task.labelIds.includes(id))
     ) {
       throw new Error(
-        'Esta etiqueta está vinculada a tarefas. Remova os vínculos antes de excluir.',
+        'Esta categoria está vinculada a tarefas. Remova os vínculos antes de excluir.',
       );
     }
     if (this.requests().some(({ record }) => record.labelIds?.includes(id)))
       throw new Error(
-        'Esta etiqueta está vinculada a solicitações. Remova os vínculos antes de excluir.',
+        'Esta categoria está vinculada a solicitações. Remova os vínculos antes de excluir.',
       );
     this.taskLabels.set(labels.filter((label) => label.id !== id));
   }
 
   private validateTaskLabelIds(ids: readonly string[]): readonly string[] {
-    if (!Array.isArray(ids)) throw new Error('Confira as etiquetas selecionadas.');
+    if (!Array.isArray(ids)) throw new Error('Confira as categorias selecionadas.');
     const unique = [...new Set(ids)];
     if (unique.some((id) => !this.taskLabels().some((label) => label.id === id))) {
       throw new Error(
-        'Uma etiqueta selecionada não existe mais. Revise as etiquetas selecionadas.',
+        'Uma categoria selecionada não existe mais. Revise as categorias selecionadas.',
       );
     }
     return unique;
@@ -2098,7 +2098,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   private upsertCitizenCategory(name: string): string {
     const value = name.trim().replace(/\s+/gu, ' ');
-    if (!value || value.length > 80) throw new Error('Informe uma etiqueta de até 80 caracteres.');
+    if (!value || value.length > 80) throw new Error('Informe uma categoria de até 80 caracteres.');
     const normalize = (value: string): string =>
       value
         .normalize('NFD')
@@ -2120,11 +2120,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     const ids = [...new Set(citizenIds)];
     const labels = [...new Set(names)];
     if (!ids.length || citizenIds.length > 50 || !labels.length || names.length > 20)
-      throw new Error('Selecione de 1 a 50 munícipes por envio e até 20 etiquetas.');
+      throw new Error('Selecione de 1 a 50 munícipes por envio e até 20 categorias.');
     if (ids.some((id) => !this.citizens().some((citizen) => citizen.id === id)))
       throw new Error('Um dos munícipes selecionados não foi encontrado. Atualize a seleção.');
     if (labels.some((name) => !this.categoryCatalog().includes(name)))
-      throw new Error('Uma etiqueta não está disponível. Atualize a seleção de etiquetas.');
+      throw new Error('Uma categoria não está disponível. Atualize a seleção de categorias.');
     const updatedIds: string[] = [];
     const unchangedIds: string[] = [];
     for (const id of ids) {

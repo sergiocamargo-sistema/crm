@@ -156,7 +156,7 @@ export class Dispatcher {
     if (operation === 'loadTaskLabelRequestCount') {
       const [id] = args;
       if (!/^[\w-]{1,160}$/u.test(id))
-        throw new ApplicationError(400, 'INVALID_LABEL_ID', 'Etiqueta inválida.');
+        throw new ApplicationError(400, 'INVALID_LABEL_ID', 'Categoria inválida.');
       const filters = [
         { field: 'group', operator: 'equals', value: 'crm.requests' },
         { field: 'value.record.labelIds', operator: 'array-contains', value: id },

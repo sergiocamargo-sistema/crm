@@ -121,7 +121,7 @@ export class TaskLabelManagementService {
       return label;
     } catch (error: unknown) {
       this.store.actionError.set(
-        error instanceof Error ? error.message : 'Não foi possível salvar a etiqueta.',
+        error instanceof Error ? error.message : 'Não foi possível salvar a categoria.',
       );
       return null;
     } finally {
@@ -138,7 +138,7 @@ export class TaskLabelManagementService {
       return true;
     } catch (error: unknown) {
       this.store.actionError.set(
-        error instanceof Error ? error.message : 'Não foi possível excluir a etiqueta.',
+        error instanceof Error ? error.message : 'Não foi possível excluir a categoria.',
       );
       return false;
     } finally {

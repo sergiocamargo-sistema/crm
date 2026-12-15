@@ -37,7 +37,7 @@ const normalize = (text: string): string =>
   host: { '(focusout)': 'onFocusOut($event)' },
 })
 export class TaskLabelPickerComponent implements FormValueControl<readonly string[]> {
-  readonly contextLabel = input('Etiquetas da tarefa');
+  readonly contextLabel = input('Categorias da tarefa');
   readonly controlId = input.required<string>();
   readonly catalog = input.required<readonly TaskLabel[]>();
   readonly value = model<readonly string[]>([]);

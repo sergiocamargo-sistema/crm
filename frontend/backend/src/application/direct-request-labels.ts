@@ -11,7 +11,7 @@ import { operationScope } from './workspace-scope';
 import { workspaceTeam } from './workspace-team';
 import { requireOperationPermission } from './security';
 
-/** Acrescenta etiquetas sem substituir os vínculos ou campos atuais da solicitação. */
+/** Acrescenta categorias sem substituir os vínculos ou campos atuais da solicitação. */
 export async function addRequestLabelsDirect(
   database: DocumentDatabase,
   executor: RequestContext,
@@ -24,7 +24,7 @@ export async function addRequestLabelsDirect(
     Array.isArray(input) ||
     Object.keys(input).some((key) => !['requestId', 'targetRequestId', 'labelIds'].includes(key))
   )
-    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe solicitação e etiquetas válidas.');
+    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe solicitação e categorias válidas.');
   const { requestId, targetRequestId, labelIds } = input as Record<string, unknown>;
   if (
     typeof requestId !== 'string' ||
@@ -36,7 +36,7 @@ export async function addRequestLabelsDirect(
     labelIds.length > 100 ||
     labelIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/u.test(id))
   )
-    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe solicitação e etiquetas válidas.');
+    throw new ApplicationError(400, 'INVALID_INPUT', 'Informe solicitação e categorias válidas.');
   const additions = [...new Set(labelIds as string[])].sort();
   const context: RequestContext = { ...executor, operation: 'saveRequest' };
   requireOperationPermission(context.member, 'saveRequest');
@@ -45,7 +45,9 @@ export async function addRequestLabelsDirect(
   };
   const workspaces = new WorkspaceRepository(database);
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify({ operation: 'admin.addRequestLabels', targetRequestId, labelIds: additions }))
+    .update(
+      JSON.stringify({ operation: 'admin.addRequestLabels', targetRequestId, labelIds: additions }),
+    )
     .digest('hex');
   const previous = await workspaces.receipt(context, requestId, fingerprint, validate);
   if (previous) return { result: previous.result, revision: previous.revision };
@@ -90,7 +92,7 @@ export async function addRequestLabelsDirect(
       throw new ApplicationError(
         422,
         'INVALID_REQUEST_LABELS',
-        error instanceof Error ? error.message : 'Confira as etiquetas.',
+        error instanceof Error ? error.message : 'Confira as categorias.',
       );
     }
     try {

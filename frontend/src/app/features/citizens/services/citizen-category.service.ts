@@ -40,7 +40,7 @@ export class CitizenCategoryService {
         },
         () => {
           if (!active) return;
-          this.store.loadError.set('Não foi possível carregar as etiquetas. Tente novamente.');
+          this.store.loadError.set('Não foi possível carregar as categorias. Tente novamente.');
           this.store.loading.set(false);
         },
       );
@@ -73,11 +73,11 @@ export class CitizenCategoryService {
       if (citizenId) return await this.repository.addCategory(citizenId, name);
       if (create) return await this.repository.createCitizenCategory(name);
       if (!this.store.categories().includes(name))
-        throw new Error('A etiqueta não está disponível. Atualize a lista.');
+        throw new Error('A categoria não está disponível. Atualize a lista.');
       return name;
     } catch (error: unknown) {
       this.store.error.set(
-        error instanceof Error ? error.message : 'Não foi possível adicionar a etiqueta.',
+        error instanceof Error ? error.message : 'Não foi possível adicionar a categoria.',
       );
       return null;
     } finally {
@@ -94,7 +94,7 @@ export class CitizenCategoryService {
       return true;
     } catch (error: unknown) {
       this.store.error.set(
-        error instanceof Error ? error.message : 'Não foi possível remover a etiqueta.',
+        error instanceof Error ? error.message : 'Não foi possível remover a categoria.',
       );
       return false;
     } finally {

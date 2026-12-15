@@ -246,7 +246,7 @@ Cadastro e edição de munícipes incluem a coleção opcional `CitizenRegistrat
 
 URLs vazias são ignoradas na conclusão. Links preenchidos devem usar HTTP/HTTPS, sem credenciais; endereço web sem protocolo recebe HTTPS. Até vinte perfis, com links de até 2.048 caracteres; mesma rede/URL normalizada repetida é rejeitada. Ícone/descrição das redes conhecidas são definidos pelo catálogo no servidor. Redes existentes fora do catálogo podem ser preservadas/editadas pelo registro original. Comandos antigos sem `socialLinks` preservam os vínculos atuais na edição. O campo integra os rascunhos privados existentes e o histórico transacional de edição. Não houve migração de dados reais. Somente compilação de publicação; validação funcional pelo usuário.
 
-## Nomenclatura de etiquetas — 15/12/2026
+## Nomenclatura de etiquetas — 15/12/2026 (superada pela decisão abaixo)
 
 Pedido do usuário: padronizar o nome das antigas categorias de munícipes como **Etiquetas**. Cadastro, ficha, listagem, filtros, busca/criação/remoção do controle compartilhado, erros da API, descrições de permissões, histórico e opção de campo do modelo de impressão usam a nova nomenclatura.
 
@@ -259,3 +259,9 @@ A seleção acumulada da listagem permite adicionar etiquetas usando o mesmo con
 O domínio une as etiquetas às atuais, preserva os demais dados e ignora vínculos já existentes. O recorte lê somente identificação/nome/etiquetas dos munícipes, suas edições e o catálogo. Cada lote é transacional, com recibo, auditoria e evento de histórico separado por munícipe efetivamente alterado, permitindo reversão individual. Nenhuma automação é disparada.
 
 O frontend envia os lotes sequencialmente, mostra progresso e suspende a consulta da listagem durante a aplicação. Em falha, mantém os lotes confirmados e permite retomar a partir do lote pendente, com as mesmas etiquetas; repetir uma adição não duplica vínculos nem gera histórico sem alteração. A operação completa não é uma transação única: fechar após uma falha conserva o que já foi aplicado. A seleção permanece disponível ao concluir. Compilação incluída na publicação; validação funcional a cargo do usuário, sem testes ou CRUD de demonstração.
+
+## Nomenclatura atual: categorias e impressão — 15/12/2026
+
+O usuário revisou a decisão anterior para evitar confusão com a impressão: **Categorias** identifica a classificação de munícipes e solicitações. O catálogo compartilhado de solicitações/tarefas e seus controles, automações, filtros, confirmações, ações em lote, permissões e erros usam também Categorias. **Etiquetas** permanece nos recursos de impressão, seus modelos/formatos e permissões. O campo `categories` do modelo de impressão é apresentado como Categorias.
+
+A mudança é de apresentação: preserva catálogos, nomes cadastrados, IDs, campos `categories`/`labelIds`, operações e rotas existentes. Eventos novos usam Categorias; títulos técnicos antigos “Etiquetas editadas” são apresentados como “Categorias editadas” na leitura, inclusive em reversões. O histórico de tarefas apresenta o campo `labelIds` como Categorias também nos eventos anteriores, preservando seus valores. Nenhuma migração ou fusão de dados. A ação recém-implementada na seleção de munícipes passa a se chamar **Adicionar categorias**, com o mesmo comportamento de adição sem substituição. Compilação de publicação; validação funcional pelo usuário.

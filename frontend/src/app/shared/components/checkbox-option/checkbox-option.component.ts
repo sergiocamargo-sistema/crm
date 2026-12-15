@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 
-/** Opção de seleção nativa extraída do seletor compartilhado de etiquetas. */
+/** Opção de seleção nativa extraída do seletor compartilhado de categorias. */
 @Component({
   selector: 'app-checkbox-option',
   templateUrl: './checkbox-option.component.html',
