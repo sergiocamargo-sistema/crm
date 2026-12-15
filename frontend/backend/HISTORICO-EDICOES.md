@@ -29,3 +29,13 @@ A reversão não recria/remove pessoas ou solicitações, não modifica ações 
 ## Publicação
 
 API/schema e backup são publicados antes do frontend. A implementação não autoriza reverter edições reais para demonstrar. Validação funcional é do usuário: somente compilação necessária ao deploy, sem testes, navegador ou smoke checks por iniciativa própria.
+
+## Correção do contrato HTTP — 15/12/2026
+
+Usuário relatou dados editados corretamente, mas ausência do histórico; o print mostrou “Confira os dados enviados”. A inspeção identificou que `RecordHistoryOperations` fazia parte de BackendApi e das permissões/dispatcher, mas não estava na lista de interfaces lidas por `generate-contract.mjs`. Portanto, `loadRecordHistory`, `loadRecordHistoryChanges` e `revertRecordHistory` estavam ausentes de ConcreteInvocation e do schema público; o transporte rejeitava suas chamadas com INVALID_INPUT antes de executar a leitura.
+
+O gerador inclui o contrato de histórico e importa RecordHistorySubject. O artefato gerado contém uma restrição de tipos que exige cobertura de todas as chaves de BackendApi; operação omitida passa a causar erro na compilação necessária ao deploy. Schema gerado não deve ser editado manualmente. A gravação transacional dos eventos existentes não foi substituída, migrada ou reconstruída; a correção libera a leitura desses eventos pela API.
+
+Foram removidos os textos estáticos antigos de “dados fictícios/demonstração” da ficha e home ativas. Eles eram resíduos de apresentação, sem chave de seleção de persistência; providers continuam HTTP. Caixa de entrada arquivada e guia estático do design system não participam desse fluxo.
+
+Diagnóstico incluiu leitura de logs existentes da API; não foram feitas edições ou reversões de demonstração. Compilações de publicação e validação funcional seguem a preferência do usuário, sem execução de testes ou navegador.

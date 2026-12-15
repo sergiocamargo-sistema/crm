@@ -1961,6 +1961,109 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadRecordHistory"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "$ref": "#/definitions/RecordHistorySubject",
+                  "title": "subject"
+                },
+                {
+                  "$ref": "#/definitions/PageRequest",
+                  "title": "page"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadRecordHistoryChanges"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "$ref": "#/definitions/RecordHistorySubject",
+                  "title": "subject"
+                },
+                {
+                  "type": "string",
+                  "title": "eventId"
+                },
+                {
+                  "$ref": "#/definitions/PageRequest",
+                  "title": "page"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "revertRecordHistory"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "$ref": "#/definitions/RecordHistorySubject",
+                  "title": "subject"
+                },
+                {
+                  "type": "string",
+                  "title": "eventId"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadRegistrationDraft"
             },
             "requestId": {
@@ -4916,6 +5019,45 @@
         "other"
       ]
     },
+    "RecordHistorySubject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "citizen",
+            "request"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "PageRequest": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cursor",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
     "RegistrationDraftData": {
       "anyOf": [
         {
@@ -5219,25 +5361,6 @@
       },
       "required": [
         "id"
-      ],
-      "additionalProperties": false
-    },
-    "PageRequest": {
-      "type": "object",
-      "properties": {
-        "cursor": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "limit": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "cursor",
-        "limit"
       ],
       "additionalProperties": false
     },

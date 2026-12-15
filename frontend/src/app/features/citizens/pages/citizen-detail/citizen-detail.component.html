@@ -259,9 +259,6 @@
       [citizenName]="person.name"
       (saved)="onContactRegistered()"
     />
-    <footer class="detail-footer">
-      <span class="demo-dot"></span>Dados fictícios para demonstração
-    </footer>
   } @else if (!citizenState.loading() && !citizenState.error()) {
     <section class="not-found">
       <span><app-icon name="users" /></span>

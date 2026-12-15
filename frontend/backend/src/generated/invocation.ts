@@ -18,14 +18,14 @@ import type { Department, DepartmentDraft, RequestPattern, RequestPatternDraft, 
 import type { RequestListQuery, RequestListResult, RequestListPage } from '../../../src/app/features/requests/models/request-list';
 import type { DepartmentOption } from '../../../src/app/features/requests/models/department-options';
 import type { RequestPatternManagementResult } from '../../../src/app/features/requests/models/request-pattern-management';
+import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
+import type { RecordHistorySubject, RecordHistoryOperations } from '../../../src/app/domain/contracts/record-history';
 import type { CitizenSummary, CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { RegistrationDraftKey, RegistrationDraftData, RegistrationDraftOperations } from '../../../src/app/domain/contracts/registration-draft';
 import type { AutomationRule, AutomationRuleDraft, AutomationWorkspace, TaskSet, TaskSetDraft, TaskTemplate, TaskTemplateDraft } from '../../../src/app/features/automations/models/automation';
-import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import type { UserAccessHistory, UserAccessLookup, UserManagementResult, UserAccessRecord, UserAccessDraft, UserAccessBatchPatch, UserAccessBatchResult, UserAccessBatchTarget } from '../../../src/app/domain/contracts/user-access';
 import type { BackupCredentials, BackupChunkRequest, LocalBackupOperations } from '../../../src/app/domain/contracts/local-backup';
 import type { NotificationSummary, NotificationPage } from '../../../src/app/domain/contracts/notification-center';
-import type { RecordHistoryOperations } from '../../../src/app/domain/contracts/record-history';
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
 import type { AutomationOperations } from '../../../src/app/domain/contracts/automation-operations';
 import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';
@@ -95,6 +95,9 @@ export type ConcreteInvocation =
   | { readonly operation: 'createCitizenCategory'; readonly requestId: string; readonly args: [name: string] }
   | { readonly operation: 'addCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
   | { readonly operation: 'removeCategory'; readonly requestId: string; readonly args: [citizenId: string, name: string] }
+  | { readonly operation: 'loadRecordHistory'; readonly requestId: string; readonly args: [subject: RecordHistorySubject, page: PageRequest] }
+  | { readonly operation: 'loadRecordHistoryChanges'; readonly requestId: string; readonly args: [subject: RecordHistorySubject, eventId: string, page: PageRequest] }
+  | { readonly operation: 'revertRecordHistory'; readonly requestId: string; readonly args: [subject: RecordHistorySubject, eventId: string] }
   | { readonly operation: 'loadRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey] }
   | { readonly operation: 'saveRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey, version: number | null, data: RegistrationDraftData] }
   | { readonly operation: 'removeRegistrationDraft'; readonly requestId: string; readonly args: [key: RegistrationDraftKey, version: number] }
@@ -152,3 +155,5 @@ export type ConcreteInvocation =
   | { readonly operation: 'markAllNotificationsRead'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadHomeMessage'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'syncCitizenSearch'; readonly requestId: string; readonly args: [epoch: string | null, revision: number, page: string | null] };
+type RequireComplete<T extends never> = T;
+export type MissingApiOperations = RequireComplete<Exclude<keyof import('../../../src/app/domain/contracts/backend-api').BackendApi, ConcreteInvocation['operation']>>;
