@@ -103,7 +103,7 @@ export class CitizenDetailComponent {
   });
   protected readonly timelineRequested = linkedSignal({
     source: this.id,
-    computation: () => false,
+    computation: () => true,
   });
   protected readonly timelineState = this.service.observeTimeline(this.id, this.timelineRequested);
   protected readonly timeline = this.timelineState.state;

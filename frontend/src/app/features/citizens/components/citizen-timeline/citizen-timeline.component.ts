@@ -70,6 +70,7 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 export class CitizenTimelineComponent {
   readonly interactions = input.required<readonly TimelineEntry[]>();
   readonly contextKey = input('timeline');
+  readonly initiallyExpanded = input(false);
   readonly loading = input(false);
   readonly ready = input(true);
   readonly loadRequested = output<void>();
@@ -79,7 +80,10 @@ export class CitizenTimelineComponent {
   readonly title = input('Linha do tempo');
   readonly replyRequested = output<string>();
   readonly contactRequested = output<HTMLElement>();
-  protected readonly expanded = linkedSignal({ source: this.contextKey, computation: () => false });
+  protected readonly expanded = linkedSignal({
+    source: () => ({ context: this.contextKey(), initial: this.initiallyExpanded() }),
+    computation: ({ initial }) => initial,
+  });
   private readonly service = inject(CitizenDetailService);
   protected readonly interactionTypes = TIMELINE_TYPES;
   protected readonly filters = linkedSignal({

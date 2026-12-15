@@ -96,6 +96,7 @@
         <div class="layout-stack">
           <app-citizen-activity-shortcuts [citizen]="person" />
           <app-citizen-timeline
+            [initiallyExpanded]="true"
             [interactions]="timeline()"
             [ready]="timelineRequested()"
             (loadRequested)="timelineRequested.set(true)"
