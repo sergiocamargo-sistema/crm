@@ -9,6 +9,66 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadRequestOverview"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "id"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadRequestSection"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/RequestDetailSection",
+                  "title": "section"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadCitizenProfile"
             },
             "requestId": {
@@ -3312,6 +3372,17 @@
           ],
           "additionalProperties": false
         }
+      ]
+    },
+    "RequestDetailSection": {
+      "type": "string",
+      "enum": [
+        "tasks",
+        "attachments",
+        "comments",
+        "interactions",
+        "timeline",
+        "awareness"
       ]
     },
     "CitizenRegistrationCommand": {

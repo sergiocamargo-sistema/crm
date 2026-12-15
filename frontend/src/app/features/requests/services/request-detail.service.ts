@@ -1,3 +1,4 @@
+import type { RequestDetailSection } from '../../../domain/contracts/request-screen';
 import { TaskLabelCatalogService } from '../../../shared/services/task-label-catalog.service';
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
 import { RemoteReadStore } from '../../../core/stores/read-store';
@@ -70,12 +71,31 @@ export class RequestDetailService {
     }
   }
   observeRequest(id: Signal<string>) {
-    return new RemoteReadStore(() => this.loadDetail(id()), null, id, undefined, [
-      'requests',
-      'citizens',
-      'tasks',
-      'catalogs',
-    ]);
+    return new RemoteReadStore(
+      () => this.repository.loadRequestOverview(id()),
+      null,
+      id,
+      undefined,
+      ['requests', 'citizens', 'tasks', 'catalogs'],
+    );
+  }
+
+  observeSection(
+    id: Signal<string>,
+    section: Signal<RequestDetailSection | null>,
+    retry: Signal<number>,
+  ) {
+    return new RemoteReadStore(
+      () => {
+        retry();
+        const selected = section();
+        return selected ? this.repository.loadRequestSection(id(), selected) : null;
+      },
+      null,
+      () => [id(), section()],
+      () => section() !== null,
+      ['requests', 'citizens', 'tasks', 'automations', 'catalogs'],
+    );
   }
 
   observeAutomationPlans(

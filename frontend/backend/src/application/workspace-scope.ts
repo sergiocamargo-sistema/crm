@@ -1,3 +1,4 @@
+import type { RequestDetailSection } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import { reportDayWindow } from '../../../src/app/features/reports/models/work-hours';
 import type { WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
@@ -781,6 +782,131 @@ async function loadInteractionAutomation(
   ]);
 }
 
+const requestHeaderFields = [
+  ...requestListFields,
+  'record.description',
+  'record.createdBy',
+  'record.direction',
+  'record.dueAt',
+  'record.priority',
+];
+
+async function projectedRequestParts(
+  records: WorkspaceRecords,
+  id: string,
+  parts: Partial<Record<RequestChild, readonly string[] | null>>,
+): Promise<Partial<RequestExtras> | null> {
+  const [extras] = await records.many<Partial<RequestExtras>>(
+    requestExtras,
+    [id],
+    ['departmentId', 'patternId', ...Object.keys(parts)],
+  );
+  if (!extras) return null;
+  await Promise.all(
+    Object.entries(parts).map(([part, fields]) =>
+      extras[part as RequestChild] === undefined
+        ? records.find(
+            [equals('group', requestGroup(id, part as RequestChild))],
+            fields ? { select: [...stateFields, ...fields.map((field) => `value.${field}`)] } : {},
+          )
+        : null,
+    ),
+  );
+  return extras;
+}
+
+async function requestScreenScope(
+  records: WorkspaceRecords,
+  id: string,
+  section?: RequestDetailSection,
+): Promise<void> {
+  const [entry] = await records.many<RequestEntry>(
+    requests,
+    [id],
+    section === 'timeline' ? [...requestHeaderFields, 'record.history'] : requestHeaderFields,
+  );
+  if (!entry) return;
+  if (!section) {
+    await Promise.all([
+      projectedRequestParts(records, id, {
+        tasks: ['id', 'completedAt'],
+        comments: ['id'],
+        attachments: ['id'],
+      }),
+      records.group(departments),
+      entry.citizenId
+        ? records.many(
+            citizens,
+            [entry.citizenId],
+            [
+              'id',
+              'name',
+              'address',
+              'neighborhood',
+              'cra',
+              'photos',
+              'observations',
+              'interactions',
+            ],
+          )
+        : null,
+      entry.citizenId ? records.many(profileEdits, [entry.citizenId], ['observations']) : null,
+      records.find([equals('group', `${requestContacts}.${id}`)], {
+        select: [...stateFields, 'value.id', 'value.type', 'value.requestId'],
+      }),
+      records.find(
+        [
+          { field: 'group', operator: 'greater-than', value: `${contacts}.` },
+          { field: 'group', operator: 'at-most', value: `${contacts}/` },
+          equals('value.requestId', id),
+        ],
+        {
+          order: { field: 'group', direction: 'ascending' },
+          select: [...stateFields, 'value.id', 'value.type', 'value.requestId'],
+        },
+      ),
+    ]);
+    return;
+  }
+  const parts: Partial<Record<RequestChild, readonly string[] | null>> =
+    section === 'tasks'
+      ? { tasks: null }
+      : section === 'attachments'
+        ? { attachments: null }
+        : section === 'awareness'
+          ? { awareness: null }
+          : section === 'comments'
+            ? { comments: null, tasks: null }
+            : section === 'timeline'
+              ? {
+                  tasks: null,
+                  comments: null,
+                  changes: null,
+                  attachments: timelineParts.attachments,
+                }
+              : {};
+  const extras = await projectedRequestParts(records, id, parts);
+  if (!extras) return;
+  await records.group(departments);
+  if (section === 'tasks') await records.group(runs, [equals('value.requestId', id)]);
+  if (section === 'awareness') {
+    const links =
+      extras.awareness ?? (await records.group<RequestAwareness>(requestGroup(id, 'awareness')));
+    await records.many(
+      citizens,
+      links.map((link) => link.citizenId),
+      ['id', 'name', 'initials', 'neighborhood', 'phone'],
+    );
+  }
+  if (section === 'timeline' || section === 'interactions') {
+    await Promise.all([
+      entry.citizenId ? records.many(citizens, [entry.citizenId], ['id', 'interactions']) : null,
+      records.group(`${requestContacts}.${id}`),
+      findChildren(records, contacts, equals('value.requestId', id)),
+    ]);
+  }
+}
+
 export function citizenActivityScope(id: string, section?: CitizenActivitySection): WorkspaceScope {
   return async (records) => {
     const fields = [
@@ -939,6 +1065,10 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'loadCitizenForEdit':
       return (records) => loadCitizenForEdit(records, args[0]);
+    case 'loadRequestOverview':
+      return (records) => requestScreenScope(records, args[0]);
+    case 'loadRequestSection':
+      return (records) => requestScreenScope(records, ...args);
     case 'loadCitizenProfile':
       return async (records) => {
         const fields = [

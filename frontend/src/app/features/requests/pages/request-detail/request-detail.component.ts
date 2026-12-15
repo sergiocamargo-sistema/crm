@@ -1,3 +1,6 @@
+import type { RequestDetailSection } from '../../../../domain/contracts/request-screen';
+import type { RequestWorkspace } from '../../models/request-detail';
+import { OnVisibleDirective } from '../../../../shared/directives/on-visible.directive';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { RecordHistoryComponent } from '../../../../shared/components/record-history/record-history.component';
 import { formatPostalAddress } from '../../../../domain/postal-address';
@@ -40,6 +43,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 @Component({
   imports: [
     LoadingSpinnerComponent,
+    OnVisibleDirective,
     RecordHistoryComponent,
     AuthorizedRouteDirective,
     DatePipe,
@@ -75,11 +79,76 @@ export class RequestDetailComponent {
   private readonly timeline = viewChild(CitizenTimelineComponent);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   protected readonly requestState = this.service.observeRequest(this.id);
-  protected readonly workspace = this.requestState.state;
   protected readonly selectedActivity = linkedSignal({
     source: this.id,
     computation: (): string | null => null,
   });
+  private readonly sectionRetry = signal(0);
+  protected readonly timelineRequested = linkedSignal({
+    source: this.id,
+    computation: () => false,
+  });
+  protected readonly awarenessRequested = linkedSignal({
+    source: this.id,
+    computation: () => false,
+  });
+  private readonly detailSection = computed<RequestDetailSection | null>(() => {
+    const selected = this.selectedActivity();
+    return selected === 'tasks' || selected === 'attachments' ? selected : null;
+  });
+  protected readonly activitySection = computed<RequestDetailSection | null>(() => {
+    const selected = this.selectedActivity();
+    return selected === 'comments' || selected === 'interactions'
+      ? selected
+      : this.timelineRequested()
+        ? 'timeline'
+        : null;
+  });
+  protected readonly sectionState = this.service.observeSection(
+    this.id,
+    this.detailSection,
+    this.sectionRetry,
+  );
+  protected readonly activityState = this.service.observeSection(
+    this.id,
+    this.activitySection,
+    this.sectionRetry,
+  );
+  protected readonly awarenessState = this.service.observeSection(
+    this.id,
+    computed(() => (this.awarenessRequested() ? 'awareness' : null)),
+    this.sectionRetry,
+  );
+  protected readonly workspace = computed<RequestWorkspace | null>(() => {
+    const overview = this.requestState.state();
+    if (!overview) return null;
+    const detail = this.sectionState.state();
+    const activity = this.activityState.state();
+    const awareness = this.awarenessState.state()?.awareness ?? [];
+    return {
+      citizen: overview.citizen,
+      request: { ...overview.request, history: [] },
+      extras: {
+        departmentId: overview.departmentId,
+        patternId: overview.patternId,
+        tasks: detail?.tasks ?? activity?.tasks ?? [],
+        comments: activity?.comments ?? [],
+        attachments: detail?.attachments ?? [],
+        changes: [],
+        awareness: awareness.map(({ citizen, ...link }) => link),
+      },
+      awareness,
+      automations: detail?.automations ?? [],
+      timeline: activity?.timeline ?? [],
+    };
+  });
+  protected retrySections(): void {
+    this.sectionRetry.update((value) => value + 1);
+  }
+  protected loadTimeline(): void {
+    this.timelineRequested.set(true);
+    if (this.activityState.error()) this.retrySections();
+  }
   protected readonly interactions = computed(() =>
     (this.workspace()?.timeline ?? []).filter(
       (entry) =>
@@ -99,21 +168,21 @@ export class RequestDetailComponent {
     return 'Linha do tempo';
   });
   protected readonly activityShortcuts = computed<readonly ActivityShortcut[]>(() => {
-    const extras = this.workspace()?.extras;
-    const completed = this.completedTasks();
-    const pending = (extras?.tasks.length ?? 0) - completed;
+    const counts = this.requestState.state()?.counts;
+    const completed = counts?.completedTasks ?? 0;
+    const pending = (counts?.tasks ?? 0) - completed;
     return [
       {
         id: 'comments',
         icon: 'message',
-        label: `Comentários: ${extras?.comments.length ?? 0}`,
-        badges: [{ count: extras?.comments.length ?? 0 }],
+        label: `Comentários: ${counts?.comments ?? 0}`,
+        badges: [{ count: counts?.comments ?? 0 }],
       },
       {
         id: 'attachments',
         icon: 'attachment',
-        label: `Anexos: ${extras?.attachments.length ?? 0}`,
-        badges: [{ count: extras?.attachments.length ?? 0 }],
+        label: `Anexos: ${counts?.attachments ?? 0}`,
+        badges: [{ count: counts?.attachments ?? 0 }],
       },
       {
         id: 'tasks',
@@ -127,8 +196,8 @@ export class RequestDetailComponent {
       {
         id: 'interactions',
         icon: 'history',
-        label: `Interações: ${this.interactions().length}`,
-        badges: [{ count: this.interactions().length }],
+        label: `Interações: ${counts?.interactions ?? 0}`,
+        badges: [{ count: counts?.interactions ?? 0 }],
       },
     ];
   });
@@ -146,7 +215,7 @@ export class RequestDetailComponent {
       'Solicitação livre',
   );
   protected readonly completedTasks = computed(
-    () => this.workspace()?.extras.tasks.filter((task) => !!task.completedAt).length ?? 0,
+    () => this.requestState.state()?.counts.completedTasks ?? 0,
   );
   protected readonly status = signal('');
   protected readonly failure = signal('');
@@ -161,13 +230,19 @@ export class RequestDetailComponent {
       const workspace = this.workspace();
       const navigation = JSON.stringify([id, fragment]);
       if (loading || navigation === this.lastNavigation) return;
-      this.lastNavigation = navigation;
       if (fragment === 'request-attachments') this.selectedActivity.set('attachments');
       else if (
         fragment === 'request-tasks' ||
-        workspace?.extras.tasks.some((task) => task.id === fragment)
+        this.requestState.state()?.taskIds.includes(fragment ?? '')
       )
         this.selectedActivity.set('tasks');
+      if (
+        fragment &&
+        this.detailSection() &&
+        this.sectionState.state()?.section !== this.detailSection()
+      )
+        return;
+      this.lastNavigation = navigation;
       this.status.set('');
       this.failure.set('');
       afterNextRender(
@@ -186,6 +261,7 @@ export class RequestDetailComponent {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
   protected selectActivity(section: string | null): void {
+    this.timelineRequested.set(false);
     this.selectedActivity.set(section);
     afterNextRender(
       () => this.timeline()?.setExpanded(section === 'comments' || section === 'interactions'),

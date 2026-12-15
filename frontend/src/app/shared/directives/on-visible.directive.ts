@@ -1,13 +1,14 @@
-import { afterNextRender, DestroyRef, Directive, ElementRef, inject, output } from '@angular/core';
+import { afterRenderEffect, Directive, ElementRef, inject, input, output } from '@angular/core';
 
 @Directive({ selector: '[appOnVisible]' })
 export class OnVisibleDirective {
   readonly becameVisible = output<void>();
+  readonly visibilityKey = input<unknown>();
 
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const destroy = inject(DestroyRef);
-    afterNextRender(() => {
+    afterRenderEffect((onCleanup) => {
+      this.visibilityKey();
       if (typeof IntersectionObserver === 'undefined') {
         this.becameVisible.emit();
         return;
@@ -22,7 +23,7 @@ export class OnVisibleDirective {
         { rootMargin: '100px' },
       );
       observer.observe(element);
-      destroy.onDestroy(() => observer.disconnect());
+      onCleanup(() => observer.disconnect());
     });
   }
 }

@@ -85,6 +85,10 @@ export function readTopics(operation: string): readonly DataTopic[] {
     case 'loadRequestListPage':
     case 'loadRequestForEdit':
       return ['requests', 'citizens', 'catalogs'];
+    case 'loadRequestOverview':
+      return ['requests', 'citizens', 'tasks', 'catalogs'];
+    case 'loadRequestSection':
+      return ['requests', 'citizens', 'tasks', 'automations', 'catalogs'];
     case 'loadKanbanBoard':
     case 'loadTaskCollaboration':
       return ['tasks', 'requests', 'citizens', 'catalogs'];

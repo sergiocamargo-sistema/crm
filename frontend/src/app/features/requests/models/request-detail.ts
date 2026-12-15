@@ -97,7 +97,7 @@ export interface RequestWorkspace {
     readonly totalCount: number;
     readonly error: string;
   }[];
-  readonly citizen: CitizenDetail | null;
+  readonly citizen: RequestCitizenBrief | null;
   readonly awareness: readonly RequestAwarenessView[];
   readonly request: CitizenRequest;
   readonly extras: RequestExtras;
@@ -128,7 +128,15 @@ export interface RequestEditingData {
   readonly citizen: RequestCitizenBrief | null;
   readonly request: Pick<
     CitizenRequest,
-    'id' | 'protocol' | 'title' | 'description' | 'dueAt' | 'priority' | 'status' | 'address' | 'labelIds'
+    | 'id'
+    | 'protocol'
+    | 'title'
+    | 'description'
+    | 'dueAt'
+    | 'priority'
+    | 'status'
+    | 'address'
+    | 'labelIds'
   >;
   readonly extras: Pick<RequestExtras, 'departmentId' | 'patternId'>;
 }

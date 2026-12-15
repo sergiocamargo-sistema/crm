@@ -1,4 +1,9 @@
 import type {
+  RequestOverview,
+  RequestDetailSection,
+  RequestSectionData,
+} from './contracts/request-screen';
+import type {
   CitizenProfile,
   CitizenActivityCounts,
   CitizenActivityItem,
@@ -1233,6 +1238,113 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     };
   }
 
+  loadRequestOverview(id: string): RequestOverview | null {
+    const entry = this.requests().find((entry) => entry.record.id === id);
+    if (!entry) return null;
+    const extras = this.requestExtras()[id];
+    if (!extras) return null;
+    const { history, ...request } = this.requestWithDepartment(entry.record);
+    const interactions = this.loadActivityDetail('request', id);
+    return {
+      citizen: this.loadRequestForEdit(id)?.citizen ?? null,
+      request,
+      departmentId: extras.departmentId,
+      patternId: extras.patternId,
+      taskIds: (extras.tasks ?? []).map((task) => task.id),
+      counts: {
+        comments: extras.comments?.length ?? 0,
+        attachments: extras.attachments?.length ?? 0,
+        tasks: extras.tasks?.length ?? 0,
+        completedTasks: (extras.tasks ?? []).filter((task) => !!task.completedAt).length,
+        interactions:
+          interactions?.kind === 'request'
+            ? interactions.interactions.filter(
+                (item) =>
+                  item.type !== 'request' &&
+                  INTERACTION_TYPES.some((type) => type.value === item.type),
+              ).length
+            : 0,
+      },
+    };
+  }
+
+  loadRequestSection(id: string, section: RequestDetailSection): RequestSectionData | null {
+    const entry = this.requests().find((entry) => entry.record.id === id);
+    const stored = this.requestExtras()[id];
+    if (!entry || !stored) return null;
+    const extras: RequestExtras = {
+      ...stored,
+      tasks: stored.tasks ?? [],
+      comments: stored.comments ?? [],
+      attachments: stored.attachments ?? [],
+      changes: stored.changes ?? [],
+      awareness: stored.awareness ?? [],
+    };
+    switch (section) {
+      case 'tasks':
+        return { section, tasks: extras.tasks, automations: this.requestAutomationSummaries(id) };
+      case 'attachments':
+        return { section, attachments: extras.attachments };
+      case 'awareness':
+        return { section, awareness: this.requestAwarenessViews(id) };
+      default: {
+        const detail = this.loadActivityDetail('request', id);
+        if (!detail || detail.kind !== 'request') return null;
+        const timeline = requestTimeline(
+          { ...detail.record, history: detail.record.history ?? [] },
+          extras,
+          detail.interactions,
+        );
+        return {
+          section,
+          timeline:
+            section === 'comments'
+              ? timeline.filter((item) => item.type === 'comment')
+              : section === 'interactions'
+                ? timeline.filter(
+                    (item) =>
+                      item.type !== 'request' &&
+                      INTERACTION_TYPES.some((type) => type.value === item.type),
+                  )
+                : timeline,
+          comments: extras.comments,
+          tasks: extras.tasks,
+        };
+      }
+    }
+  }
+
+  private requestAwarenessViews(id: string): RequestWorkspace['awareness'] {
+    const extras = this.requestExtras()[id];
+    return extras.awareness.flatMap((link) => {
+      const person = this.citizens().find((item) => item.id === link.citizenId);
+      return person
+        ? [
+            {
+              ...link,
+              citizen: {
+                id: person.id,
+                name: person.name,
+                initials: person.initials,
+                neighborhood: person.neighborhood,
+                phone: person.phone,
+              },
+            },
+          ]
+        : [];
+    });
+  }
+
+  private requestAutomationSummaries(id: string): RequestWorkspace['automations'] {
+    return this.automation.requestRuns(id).map((run) => ({
+      id: run.id,
+      name: run.ruleName,
+      pendingCount: run.steps.filter((step) => !step.taskId).length,
+      totalCount: run.steps.length,
+      error: run.error,
+    }));
+  }
+
   loadRequestWorkspace(id: string): RequestWorkspace | null {
     const detail = this.loadActivityDetail('request', id);
     if (!detail || detail.kind !== 'request') return null;
@@ -1242,30 +1354,8 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       citizen,
       request: detail.record,
       extras,
-      awareness: extras.awareness.flatMap((link) => {
-        const person = this.citizens().find((item) => item.id === link.citizenId);
-        return person
-          ? [
-              {
-                ...link,
-                citizen: {
-                  id: person.id,
-                  name: person.name,
-                  initials: person.initials,
-                  neighborhood: person.neighborhood,
-                  phone: person.phone,
-                },
-              },
-            ]
-          : [];
-      }),
-      automations: this.automation.requestRuns(id).map((run) => ({
-        id: run.id,
-        name: run.ruleName,
-        pendingCount: run.steps.filter((step) => !step.taskId).length,
-        totalCount: run.steps.length,
-        error: run.error,
-      })),
+      awareness: this.requestAwarenessViews(id),
+      automations: this.requestAutomationSummaries(id),
       timeline: requestTimeline(detail.record, extras, detail.interactions),
     };
   }

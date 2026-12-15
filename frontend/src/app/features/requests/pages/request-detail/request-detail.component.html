@@ -106,7 +106,17 @@
           "
           [attr.aria-label]="selectedActivity() ? null : 'Histórico da solicitação'"
         >
-          @if (selectedActivity() === 'attachments') {
+          @if (sectionState.loading()) {
+            <app-loading-spinner label="Carregando seção da solicitação..." />
+          } @else if (sectionState.error(); as error) {
+            <p class="form-error" role="alert">{{ error }}</p>
+            <button type="button" class="text-button" (click)="retrySections()">
+              Tentar novamente
+            </button>
+          }
+          @if (
+            selectedActivity() === 'attachments' && !sectionState.loading() && !sectionState.error()
+          ) {
             <section
               id="request-attachments"
               tabindex="-1"
@@ -120,7 +130,7 @@
               />
             </section>
           }
-          @if (selectedActivity() === 'tasks') {
+          @if (selectedActivity() === 'tasks' && !sectionState.loading() && !sectionState.error()) {
             <section
               id="request-tasks"
               tabindex="-1"
@@ -131,7 +141,7 @@
                 <h2 #tasksHeading id="request-tasks-title" tabindex="-1">
                   Tarefas
                   <span class="task-count"
-                    >{{ completedTasks() }}/{{ detail.extras.tasks.length }}</span
+                    >{{ completedTasks() }}/{{ requestState.state()?.counts?.tasks ?? 0 }}</span
                   >
                 </h2>
                 <button
@@ -239,6 +249,10 @@
             id="request-timeline"
             tabindex="-1"
             [interactions]="activityTimeline()"
+            [ready]="activitySection() !== null && !activityState.loading()"
+            [loading]="activityState.loading()"
+            [loadError]="activityState.error()"
+            (loadRequested)="loadTimeline()"
             [title]="activityTitle()"
             [contextKey]="detail.request.id + ':' + (selectedActivity() ?? 'all')"
             [showCardFooter]="false"
@@ -248,12 +262,24 @@
           />
         </div>
         <section
+          appOnVisible
+          [visibilityKey]="id()"
+          (becameVisible)="awarenessRequested.set(true)"
           id="request-awareness"
           tabindex="-1"
           class="record-panel"
-          aria-labelledby="request-awareness-title"
+          aria-label="Ciências da solicitação"
         >
-          <app-request-awareness [workspace]="detail" (changed)="saved()" />
+          @if (!awarenessRequested() || awarenessState.loading()) {
+            <app-loading-spinner label="Carregando vínculos de ciência..." />
+          } @else if (awarenessState.error(); as error) {
+            <p class="form-error" role="alert">{{ error }}</p>
+            <button type="button" class="text-button" (click)="retrySections()">
+              Tentar novamente
+            </button>
+          } @else {
+            <app-request-awareness [workspace]="detail" (changed)="saved()" />
+          }
         </section>
       </div>
 
@@ -302,7 +328,7 @@
   }
   <p class="share-status" role="status">{{ status() }}</p>
   @defer (on viewport) {
-  <app-record-history [subject]="{ kind: 'request', id: id() }" />
+    <app-record-history [subject]="{ kind: 'request', id: id() }" />
   } @placeholder {
     <section><h2>Histórico de edições</h2></section>
   }

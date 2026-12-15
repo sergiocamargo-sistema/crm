@@ -1,4 +1,5 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
+import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest } from '../../../src/app/features/citizens/models/citizen-detail';
@@ -29,6 +30,8 @@ import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
+  | { readonly operation: 'loadRequestOverview'; readonly requestId: string; readonly args: [id: string] }
+  | { readonly operation: 'loadRequestSection'; readonly requestId: string; readonly args: [id: string, section: RequestDetailSection] }
   | { readonly operation: 'loadCitizenProfile'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadCitizenActivityCounts'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadCitizenRegistration'; readonly requestId: string; readonly args: [] }
