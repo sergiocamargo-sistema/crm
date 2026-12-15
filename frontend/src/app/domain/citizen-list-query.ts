@@ -16,6 +16,8 @@ import type { Department } from '../features/requests/models/request-detail';
 
 // Campos de consulta são privados do domínio e não são enviados à listagem.
 export interface CitizenQueryRecord extends CitizenListItem {
+  readonly cra: string | null;
+  readonly lastInteractionAt: string | null;
   readonly interactionDates?: readonly string[];
   readonly birthDate: string | null;
   readonly cabinetRating: CabinetRating | null;

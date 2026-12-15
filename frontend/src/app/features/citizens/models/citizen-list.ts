@@ -5,14 +5,10 @@ import type { PageState } from '../../../domain/contracts/pagination';
 
 // Projeção para a listagem; não transporta históricos, conversas ou anexos.
 export interface CitizenListItem extends CitizenSummary {
-  readonly cra: string | null;
   readonly photo: CitizenPhoto | null;
   readonly whatsappUrl: string;
   readonly socialLinks: CitizenDetail['socialLinks'];
   readonly categories: readonly string[];
-  readonly pendingRequests: number;
-  readonly completedRequests: number;
-  readonly lastInteractionAt: string | null;
 }
 
 export interface CitizenInteractionFilter {

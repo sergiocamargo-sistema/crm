@@ -55,7 +55,7 @@ h1:focus {
 }
 .citizen-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(140px, 1fr) minmax(0, 1.2fr) 90px 110px 16px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(140px, 1fr) minmax(0, 1.2fr) 16px;
   gap: var(--space-4);
   align-items: center;
 }
@@ -140,9 +140,7 @@ h1:focus {
   text-overflow: ellipsis;
 }
 .neighborhood,
-.cra,
-.no-categories,
-.last-interaction {
+.no-categories {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
@@ -159,8 +157,7 @@ h1:focus {
   height: 14px;
   color: var(--color-text-muted);
 }
-.person-categories,
-.request-counts {
+.person-categories {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -174,17 +171,10 @@ h1:focus {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
 }
-.request-counts app-icon {
-  width: 12px;
-  height: 12px;
-}
 .open-citizen {
   width: 16px;
   height: 16px;
   color: var(--color-primary);
-}
-.mobile-label {
-  display: none;
 }
 .empty-list {
   display: flex;
@@ -206,16 +196,6 @@ h1:focus {
 .empty-list p {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-}
-@media (max-width: 1000px) and (min-width: 701px) {
-  .citizen-grid {
-    grid-template-columns: minmax(0, 1.7fr) 145px minmax(0, 1.3fr) 90px 16px;
-    gap: var(--space-3);
-  }
-  .last-interaction,
-  .column-headings > span:nth-child(5) {
-    display: none;
-  }
 }
 @media (max-width: 700px) {
   .citizens-page {
@@ -251,16 +231,6 @@ h1:focus {
   }
   .person-categories {
     grid-column: 1 / -1;
-  }
-  .request-counts {
-    grid-column: 1 / -1;
-  }
-  .last-interaction {
-    display: block;
-    grid-column: 1 / -1;
-  }
-  .mobile-label {
-    display: inline;
   }
   .person-name {
     font-size: var(--font-size-md);

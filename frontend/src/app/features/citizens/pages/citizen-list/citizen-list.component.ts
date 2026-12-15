@@ -5,7 +5,7 @@ import { ModuleAccessService } from '../../../../core/services/module-access.ser
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
-import { DatePipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -28,7 +28,6 @@ import { CitizenListService } from '../../services/citizen-list.service';
     CitizenCategoriesComponent,
     ToastComponent,
     AuthorizedRouteDirective,
-    DatePipe,
     NgOptimizedImage,
     RouterLink,
     IconComponent,

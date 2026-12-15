@@ -355,43 +355,62 @@ const citizenListFields = [
   'initials',
   'neighborhood',
   'phone',
-  'cra',
-  'birthDate',
-  'cabinetRating',
-  'observations',
   'photos',
   'phones',
   'socialLinks',
   'categories',
-  // Apenas o legado mantém os contatos dentro do cadastro.
-  'interactions',
 ];
 
-async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
+async function loadCitizenList(records: WorkspaceRecords, query: CitizenListQuery): Promise<void> {
+  const text = !!query.query.trim();
+  const needsInteractions =
+    query.order === 'recent' || hasCitizenInteractionFilter(query.interactions);
+  const needsDepartments = !!(
+    query.includedDepartmentIds.length || query.excludedDepartmentIds.length
+  );
+  const needsRequests = needsDepartments || query.requestStatuses.length > 0;
+  const fields = [
+    ...citizenListFields,
+    'birthDate',
+    'cabinetRating',
+    ...(text ? ['cra', 'observations'] : []),
+    ...(needsInteractions ? ['interactions'] : []),
+  ];
   await Promise.all([
     records.find([equals('group', citizens)], {
-      select: [...stateFields, ...citizenListFields.map((field) => `value.${field}`)],
+      select: [...stateFields, ...fields.map((field) => `value.${field}`)],
     }),
     records.find([equals('group', profileEdits)], {
-      select: [...stateFields, 'value.categories', 'value.observations', 'value.cabinetRating'],
-    }),
-    records.find([equals('group', requests)], {
-      select: [...stateFields, 'value.citizenId', 'value.record.id', 'value.record.status'],
-    }),
-    records.find([equals('group', requestExtras)], {
-      select: [...stateFields, 'value.departmentId'],
+      select: [
+        ...stateFields,
+        'value.categories',
+        'value.cabinetRating',
+        ...(text ? ['value.observations'] : []),
+      ],
     }),
     records.groups(departments, categoryCatalog),
-    records.find(
-      [
-        { field: 'group', operator: 'greater-than', value: `${contacts}.` },
-        { field: 'group', operator: 'at-most', value: `${contacts}/` },
-      ],
-      {
-        order: { field: 'group', direction: 'ascending' },
-        select: [...stateFields, 'value.type', 'value.occurredAt'],
-      },
-    ),
+    needsRequests
+      ? records.find([equals('group', requests)], {
+          select: [...stateFields, 'value.citizenId', 'value.record.id', 'value.record.status'],
+        })
+      : null,
+    needsDepartments
+      ? records.find([equals('group', requestExtras)], {
+          select: [...stateFields, 'value.departmentId'],
+        })
+      : null,
+    needsInteractions
+      ? records.find(
+          [
+            { field: 'group', operator: 'greater-than', value: `${contacts}.` },
+            { field: 'group', operator: 'at-most', value: `${contacts}/` },
+          ],
+          {
+            order: { field: 'group', direction: 'ascending' },
+            select: [...stateFields, 'value.type', 'value.occurredAt'],
+          },
+        )
+      : null,
   ]);
 }
 
@@ -435,35 +454,12 @@ async function compatibleCandidates(
   }
 }
 
-export function citizenListPageScope(
-  ids: readonly string[],
-  query?: CitizenListQuery,
-): WorkspaceScope {
+export function citizenListPageScope(ids: readonly string[]): WorkspaceScope {
   return async (records) => {
     await Promise.all([
       manyBatches(records, citizens, ids, citizenListFields),
-      manyBatches(records, profileEdits, ids, ['categories', 'observations', 'cabinetRating']),
-      records.groups(departments, categoryCatalog),
-      inBatches(
-        records,
-        'value.citizenId',
-        ids,
-        [equals('group', requests)],
-        ['citizenId', 'record.id', 'record.status'],
-      ),
-      inBatches(
-        records,
-        'group',
-        ids.map((id) => `${contacts}.${id}`),
-        [],
-        ['type', 'occurredAt'],
-      ),
+      manyBatches(records, profileEdits, ids, ['categories']),
     ]);
-    const requestIds = [...records.records.values()]
-      .filter((record) => record.group === requests && !record.empty)
-      .map((record) => record.key);
-    if (!query || query.includedDepartmentIds.length || query.excludedDepartmentIds.length)
-      await manyBatches(records, requestExtras, requestIds, ['departmentId']);
   };
 }
 
@@ -487,11 +483,10 @@ export function citizenListQueryScope(
       'id',
       'name',
       'neighborhood',
-      'cra',
       'birthDate',
       'cabinetRating',
       'categories',
-      ...(text ? ['phones', 'observations'] : []),
+      ...(text ? ['cra', 'phones', 'observations'] : []),
       ...(recent ? ['interactions'] : []),
     ];
     const editFields = ['categories', 'cabinetRating', ...(text ? ['observations'] : [])];
@@ -1351,7 +1346,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'loadCitizenTimeline':
       return (records) => loadCitizenTimeline(records, args[0]);
     case 'loadCitizenList':
-      return loadCitizenList;
+      return (records) => loadCitizenList(records, args[0]);
     case 'loadRequestList':
       return (records) => loadRequestList(records, args[0].text);
     case 'loadRequestForEdit':

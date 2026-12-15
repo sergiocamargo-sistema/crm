@@ -1,3 +1,4 @@
+import { hasCitizenInteractionFilter } from './citizen-interaction-filter';
 import { CITIZEN_INTERACTION_PERIODS } from '../features/citizens/models/citizen-list';
 import type {
   RequestOverview,
@@ -38,12 +39,15 @@ import {
   type CitizenInteraction,
   type NewCitizenInteraction,
 } from '../features/citizens/models/citizen-detail';
-import type { CitizenListQuery, CitizenListResult } from '../features/citizens/models/citizen-list';
+import type {
+  CitizenListItem,
+  CitizenListQuery,
+  CitizenListResult,
+} from '../features/citizens/models/citizen-list';
 import { currentCitizenCalendarDate } from '../features/citizens/models/citizen-birth-filters';
 import {
   citizenListFacetChoices,
   queryCitizens,
-  type CitizenQueryRecord,
   type CitizenFilterRecord,
 } from './citizen-list-query';
 import type { LabelRecipient } from '../features/labels/models/label-print';
@@ -825,21 +829,11 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   async loadCitizenList(query: CitizenListQuery): Promise<CitizenListResult> {
     // Capturar o estado antes da fronteira assíncrona preserva a reatividade do mock.
-    const citizens = this.projectCitizenList();
+    const citizens = this.citizenFilterRecords(query);
     const departments = this.departments();
     const matches = queryCitizens(citizens, departments, query, currentCitizenCalendarDate());
     return {
-      items: matches.map(
-        ({
-          birthDate,
-          cabinetRating,
-          observations,
-          phoneNumbers,
-          requests,
-          interactionDates,
-          ...item
-        }) => item,
-      ),
+      items: this.citizenListItems(matches.map((person) => person.id)),
       total: citizens.length,
       facetChoices: citizenListFacetChoices(citizens),
       interactionPeriods: CITIZEN_INTERACTION_PERIODS,
@@ -850,21 +844,29 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   citizenListIndex(query: CitizenListQuery): readonly string[] {
     return queryCitizens(
-      this.citizenFilterRecords(),
+      this.citizenFilterRecords(query),
       this.departments(),
       query,
       currentCitizenCalendarDate(),
     ).map((person) => person.id);
   }
 
-  private citizenFilterRecords(): readonly CitizenFilterRecord[] {
+  private citizenFilterRecords(query: CitizenListQuery): readonly CitizenFilterRecord[] {
+    const needsInteractions =
+      query.order === 'recent' || hasCitizenInteractionFilter(query.interactions);
+    const needsRequests =
+      query.requestStatuses.length > 0 ||
+      query.includedDepartmentIds.length > 0 ||
+      query.excludedDepartmentIds.length > 0;
     const edits = this.profileEdits();
     const contacts = this.contacts();
     const extras = this.requestExtras();
     return this.citizens().map((citizen) => {
       const rating = edits[citizen.id]?.cabinetRating;
-      const requests = this.requestsForCitizen(citizen.id);
-      const interactions = contacts[citizen.id] ?? citizen.interactions ?? [];
+      const requests = needsRequests ? this.requestsForCitizen(citizen.id) : [];
+      const interactions = needsInteractions
+        ? (contacts[citizen.id] ?? citizen.interactions ?? [])
+        : [];
       return {
         id: citizen.id,
         name: citizen.name,
@@ -895,10 +897,12 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     });
   }
 
-  private projectCitizenList(): readonly CitizenQueryRecord[] {
-    const index = new Map(this.citizenFilterRecords().map((person) => [person.id, person]));
-    return this.citizens().map((citizen) => {
-      const filter = index.get(citizen.id)!;
+  /** Projeta só a página já filtrada, preservando a ordem dos IDs sem consultar atividades. */
+  citizenListItems(ids: readonly string[]): readonly CitizenListItem[] {
+    const people = new Map(this.citizens().map((person) => [person.id, person]));
+    return ids.flatMap((id) => {
+      const citizen = people.get(id);
+      if (!citizen) return [];
       const original = citizen.photos[0];
       const thumbnail = original ? new URL(original.src) : null;
       if (
@@ -910,17 +914,20 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         thumbnail.searchParams.set('h', '120');
         thumbnail.searchParams.set('q', '70');
       }
-      return {
-        ...filter,
-        initials: citizen.initials,
-        phone: citizen.phone,
-        photo: original && thumbnail ? { src: thumbnail.toString(), label: original.label } : null,
-        whatsappUrl: citizen.phones.find((phone) => phone.whatsappUrl)?.whatsappUrl ?? '',
-        socialLinks: citizen.socialLinks,
-        pendingRequests: filter.requests.filter((request) => request.status === 'pending').length,
-        completedRequests: filter.requests.filter((request) => request.status === 'completed')
-          .length,
-      };
+      return [
+        {
+          id: citizen.id,
+          name: citizen.name,
+          neighborhood: citizen.neighborhood,
+          initials: citizen.initials,
+          phone: citizen.phone,
+          photo:
+            original && thumbnail ? { src: thumbnail.toString(), label: original.label } : null,
+          whatsappUrl: citizen.phones.find((phone) => phone.whatsappUrl)?.whatsappUrl ?? '',
+          socialLinks: citizen.socialLinks,
+          categories: this.profileEdits()[id]?.categories ?? citizen.categories,
+        },
+      ];
     });
   }
 

@@ -1,3 +1,4 @@
+import { CITIZEN_INTERACTION_PERIODS } from '../../../src/app/features/citizens/models/citizen-list';
 import { hasCitizenInteractionFilter } from '../../../src/app/domain/citizen-interaction-filter';
 import { citizenListFacetChoices } from '../../../src/app/domain/citizen-list-query';
 import { departmentOptions } from '../../../src/app/features/requests/models/department-options';
@@ -152,19 +153,16 @@ export class PagedQueries {
         (person) => person.id,
       );
       const snapshot = await this.workspaces.load(
-        citizenListPageScope(
-          selected.items.map((person) => person.id),
-          query,
-        ),
+        citizenListPageScope(selected.items.map((person) => person.id)),
       );
       this.sameVersion(metadata.version, snapshot);
       const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
-      const result = await engine.loadCitizenList(query);
+      const items = engine.citizenListItems(selected.items.map((person) => person.id));
       const known = new Set(ordered.map((person) => person.id));
       return {
-        ...result,
         ...selected,
-        items: result.items,
+        items,
+        interactionPeriods: CITIZEN_INTERACTION_PERIODS,
         total: ordered.length,
         facetChoices: citizenListFacetChoices(metadata.value.people),
         categories: metadata.value.categories,
@@ -180,16 +178,16 @@ export class PagedQueries {
       this.queryKey(context, 'citizens', query),
       (id) => id,
     );
-    const snapshot = await this.workspaces.load(citizenListPageScope(selected.items, query));
+    const snapshot = await this.workspaces.load(citizenListPageScope(selected.items));
     this.sameVersion(data.version, snapshot);
     const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
-    const result = await engine.loadCitizenList(query);
+    const items = engine.citizenListItems(selected.items);
     const chosen = new Set(selectedBatches.flat());
     const metadata = data.value.metadata;
     return {
-      ...result,
       ...selected,
-      items: result.items,
+      items,
+      interactionPeriods: CITIZEN_INTERACTION_PERIODS,
       total: metadata.people.length,
       categories: metadata.categories,
       departments: departmentOptions(metadata.departments),
