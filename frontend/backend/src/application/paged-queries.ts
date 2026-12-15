@@ -1,3 +1,7 @@
+import { citizenListFacetChoices } from '../../../src/app/domain/citizen-list-query';
+import { departmentOptions } from '../../../src/app/features/requests/models/department-options';
+import type { Department } from '../../../src/app/features/requests/models/request-detail';
+import type { CitizenDetail } from '../../../src/app/features/citizens/models/citizen-detail';
 import type {
   CitizenActivityItem,
   CitizenActivitySection,
@@ -11,7 +15,6 @@ import { createHash } from 'node:crypto';
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type {
   CitizenListQuery,
-  CitizenListResult,
   CitizenListPage,
 } from '../../../src/app/features/citizens/models/citizen-list';
 import {
@@ -36,7 +39,8 @@ import { decodeState, recordId, type StateRecord } from './state-records';
 import { readVersion, WorkspaceRepository, type WorkspaceVersion } from './workspace-repository';
 import { WorkspaceRecords } from './workspace-records';
 import {
-  operationScope,
+  citizenListQueryScope,
+  citizenListPageScope,
   citizenActivityScope,
   pagedRequestListScope,
   requestListPageFields,
@@ -53,6 +57,29 @@ interface CacheEntry {
   readonly expiresAt: number;
   readonly bytes: number;
 }
+interface CitizenListSelection {
+  readonly ids: readonly string[];
+  readonly metadata: CitizenListMetadata;
+}
+interface CitizenListMetadata {
+  readonly people: readonly Pick<CitizenDetail, 'id' | 'name' | 'neighborhood'>[];
+  readonly categories: readonly string[];
+  readonly departments: readonly Department[];
+}
+const hasCitizenFilters = (query: CitizenListQuery): boolean =>
+  !!query.query.trim() ||
+  [
+    query.includedCategories,
+    query.excludedCategories,
+    query.neighborhoods,
+    query.cabinetRatings,
+    query.ageRanges,
+    query.birthdayDays,
+    query.birthdayMonths,
+    query.requestStatuses,
+    query.includedDepartmentIds,
+    query.excludedDepartmentIds,
+  ].some((values) => values.length > 0);
 interface Cursor {
   readonly epoch: string;
   readonly revision: number;
@@ -112,20 +139,60 @@ export class PagedQueries {
     selectedBatches: readonly (readonly string[])[],
   ): Promise<CitizenListPage> {
     this.validatePage(page);
-    const data = await this.citizenSnapshot(context, query);
-    const selected = new Set(selectedBatches.flat());
-    return {
-      ...data.value,
-      ...this.page(
-        data.value.items,
+    if (!hasCitizenFilters(query) && query.order !== 'recent') {
+      const metadata = await this.citizenMetadata(context);
+      const ordered = this.orderedCitizens(metadata.value, query);
+      const selected = this.page(
+        ordered,
         page,
-        data.version,
+        metadata.version,
         this.queryKey(context, 'citizens', query),
-        (item) => item.id,
-      ),
-      matchingSelectedIds: data.value.items
-        .filter((item) => selected.has(item.id))
-        .map((item) => item.id),
+        (person) => person.id,
+      );
+      const snapshot = await this.workspaces.load(
+        citizenListPageScope(
+          selected.items.map((person) => person.id),
+          query,
+        ),
+      );
+      this.sameVersion(metadata.version, snapshot);
+      const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
+      const result = await engine.loadCitizenList(query);
+      const known = new Set(ordered.map((person) => person.id));
+      return {
+        ...result,
+        ...selected,
+        items: result.items,
+        total: ordered.length,
+        facetChoices: citizenListFacetChoices(metadata.value.people),
+        categories: metadata.value.categories,
+        departments: departmentOptions(metadata.value.departments),
+        matchingSelectedIds: [...new Set(selectedBatches.flat())].filter((id) => known.has(id)),
+      };
+    }
+    const data = await this.citizenSnapshot(context, query);
+    const selected = this.page(
+      data.value.ids,
+      page,
+      data.version,
+      this.queryKey(context, 'citizens', query),
+      (id) => id,
+    );
+    const snapshot = await this.workspaces.load(citizenListPageScope(selected.items, query));
+    this.sameVersion(data.version, snapshot);
+    const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
+    const result = await engine.loadCitizenList(query);
+    const chosen = new Set(selectedBatches.flat());
+    const metadata = data.value.metadata;
+    return {
+      ...result,
+      ...selected,
+      items: result.items,
+      total: metadata.people.length,
+      categories: metadata.categories,
+      departments: departmentOptions(metadata.departments),
+      facetChoices: citizenListFacetChoices(metadata.people),
+      matchingSelectedIds: data.value.ids.filter((id) => chosen.has(id)),
     };
   }
 
@@ -190,9 +257,19 @@ export class PagedQueries {
     page: PageRequest,
   ): Promise<CursorPage<string>> {
     this.validatePage(page);
+    if (!hasCitizenFilters(query) && query.order !== 'recent') {
+      const metadata = await this.citizenMetadata(context);
+      return this.page(
+        this.orderedCitizens(metadata.value, query).map((person) => person.id),
+        page,
+        metadata.version,
+        this.queryKey(context, 'citizen-ids', query),
+        (id) => id,
+      );
+    }
     const data = await this.citizenSnapshot(context, query);
     return this.page(
-      data.value.items.map((item) => item.id),
+      data.value.ids,
       page,
       data.version,
       this.queryKey(context, 'citizen-ids', query),
@@ -219,20 +296,22 @@ export class PagedQueries {
     }
     const data = await this.cached(key, async () => {
       const source = await this.cached(
-        this.queryKey(context, 'request-source', !!query.text.trim()),
+        this.queryKey(context, 'request-source', query),
         async () => {
-          const snapshot = await this.workspaces.load(pagedRequestListScope(query.text));
+          const total = { value: 0 };
+          const snapshot = await this.workspaces.load(pagedRequestListScope(query, total));
           return {
-            value: snapshot.state.crm,
+            value: { state: snapshot.state.crm, total: total.value },
             version: { epoch: snapshot.epoch, revision: snapshot.revision },
           };
         },
       );
-      const engine = createCrmEngine(source.value, workspaceTeam(context, []));
+      const engine = createCrmEngine(source.value.state, workspaceTeam(context, []));
       const result = engine.loadRequestList(query);
       return {
         value: {
           ...result,
+          total: source.value.total,
           items: result.items.map(requestRow),
         },
         version: source.version,
@@ -418,26 +497,83 @@ export class PagedQueries {
     );
   }
 
+  private citizenMetadata(context: RequestContext): Promise<Snapshot<CitizenListMetadata>> {
+    return this.cached(this.queryKey(context, 'citizen-metadata', ''), async () => {
+      const snapshot = await this.workspaces.load(async (records) => {
+        await Promise.all([
+          records.find([{ field: 'group', operator: 'equals', value: 'crm.citizens' }], {
+            select: [
+              'group',
+              'key',
+              'position',
+              'empty',
+              'value.id',
+              'value.name',
+              'value.neighborhood',
+            ],
+          }),
+          records.groups('crm.departments', 'crm.categoryCatalog'),
+        ]);
+      });
+      return {
+        value: {
+          people: snapshot.state.crm.citizens.map(({ id, name, neighborhood }) => ({
+            id,
+            name,
+            neighborhood,
+          })),
+          categories: [...snapshot.state.crm.categoryCatalog].sort((a, b) =>
+            a.localeCompare(b, 'pt-BR'),
+          ),
+          departments: snapshot.state.crm.departments,
+        },
+        version: { epoch: snapshot.epoch, revision: snapshot.revision },
+      };
+    });
+  }
+
+  private orderedCitizens(metadata: CitizenListMetadata, query: CitizenListQuery) {
+    const direction = query.order === 'name-desc' ? -1 : 1;
+    return [...metadata.people].sort(
+      (a, b) => direction * (a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id)),
+    );
+  }
+
+  private sameVersion(first: WorkspaceVersion, second: WorkspaceVersion): void {
+    if (first.epoch !== second.epoch || first.revision !== second.revision)
+      throw new ApplicationError(409, 'PAGE_EXPIRED', 'Os dados mudaram. Atualize a lista.');
+  }
+
   private citizenSnapshot(
     context: RequestContext,
     query: CitizenListQuery,
-  ): Promise<Snapshot<CitizenListResult>> {
+  ): Promise<Snapshot<CitizenListSelection>> {
     return this.cached(this.queryKey(context, 'citizens', query), async () => {
-      const source = await this.cached(this.queryKey(context, 'citizen-source', ''), async () => {
-        const snapshot = await this.workspaces.load(
-          operationScope({
-            operation: 'loadCitizenList',
-            args: [query],
-            requestId: 'paged-citizen-list',
-          }),
-        );
-        return {
-          value: snapshot.state.crm,
-          version: { epoch: snapshot.epoch, revision: snapshot.revision },
+      const coverage = { all: false };
+      const snapshot = await this.workspaces.load(citizenListQueryScope(query, coverage));
+      let metadata: CitizenListMetadata;
+      if (coverage.all)
+        metadata = {
+          people: snapshot.state.crm.citizens.map(({ id, name, neighborhood }) => ({
+            id,
+            name,
+            neighborhood,
+          })),
+          categories: [...snapshot.state.crm.categoryCatalog].sort((a, b) =>
+            a.localeCompare(b, 'pt-BR'),
+          ),
+          departments: snapshot.state.crm.departments,
         };
-      });
-      const engine = createCrmEngine(structuredClone(source.value), workspaceTeam(context, []));
-      return { value: await engine.loadCitizenList(query), version: source.version };
+      else {
+        const global = await this.citizenMetadata(context);
+        this.sameVersion(global.version, snapshot);
+        metadata = global.value;
+      }
+      const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
+      return {
+        value: { ids: engine.citizenListIndex(query), metadata },
+        version: { epoch: snapshot.epoch, revision: snapshot.revision },
+      };
     });
   }
 

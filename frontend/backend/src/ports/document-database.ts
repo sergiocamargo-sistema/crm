@@ -11,8 +11,9 @@ export interface DatabaseOrder {
 export interface DatabaseQuery {
   readonly filters?: readonly {
     readonly field: string;
-    readonly operator: 'equals' | 'greater-than' | 'at-most' | 'array-contains';
-    readonly value: string | number | boolean | null;
+    readonly operator: 'equals' | 'greater-than' | 'at-most' | 'array-contains' | 'in';
+    readonly value:
+      string | number | boolean | null | readonly (string | number | boolean | null)[];
   }[];
   readonly order?: DatabaseOrder;
   /** Optional second sort field before the document ID tie-breaker. */

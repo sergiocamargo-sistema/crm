@@ -22,6 +22,21 @@ export interface CitizenQueryRecord extends CitizenListItem {
   }[];
 }
 
+export type CitizenFilterRecord = Pick<
+  CitizenQueryRecord,
+  | 'id'
+  | 'name'
+  | 'neighborhood'
+  | 'cra'
+  | 'birthDate'
+  | 'cabinetRating'
+  | 'observations'
+  | 'phoneNumbers'
+  | 'categories'
+  | 'requests'
+  | 'lastInteractionAt'
+>;
+
 const normalize = (value: string): string =>
   value
     .normalize('NFD')
@@ -30,7 +45,7 @@ const normalize = (value: string): string =>
 const onlyDigits = (value: string): string => value.replace(/\D/g, '');
 
 export function citizenListFacetChoices(
-  citizens: readonly CitizenQueryRecord[],
+  citizens: readonly Pick<CitizenQueryRecord, 'neighborhood'>[],
 ): CitizenListFacetChoices {
   const neighborhoods = [...new Set(citizens.map((person) => person.neighborhood))];
   return {
@@ -59,12 +74,12 @@ export function citizenListFacetChoices(
   };
 }
 
-export function queryCitizens(
-  citizens: readonly CitizenQueryRecord[],
+export function queryCitizens<T extends CitizenFilterRecord>(
+  citizens: readonly T[],
   departments: readonly Department[],
   filters: CitizenListQuery,
   today: string,
-): readonly CitizenQueryRecord[] {
+): readonly T[] {
   const includedDepartments = departmentScopeIds(departments, filters.includedDepartmentIds);
   const excludedDepartments = departmentScopeIds(departments, filters.excludedDepartmentIds);
   if (!birthdayFiltersAreCompatible(filters.birthdayDays, filters.birthdayMonths)) return [];
@@ -131,8 +146,8 @@ export function queryCitizens(
 }
 
 function compareCitizens(
-  a: CitizenQueryRecord,
-  b: CitizenQueryRecord,
+  a: CitizenFilterRecord,
+  b: CitizenFilterRecord,
   order: CitizenListQuery['order'],
 ): number {
   const byName = a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);

@@ -1,3 +1,4 @@
+import { listQueryProjections, LIST_QUERY_FIELDS } from './list-query-projections';
 import { createHash } from 'node:crypto';
 
 export const SEARCH_VERSION = 'citizenSearchVersion';
@@ -6,6 +7,7 @@ export const SEARCH_OVERFLOW = 'citizenSearchOverflow';
 export const TASK_VERSION = 'requestTaskIndexVersion';
 export const HAS_TASKS = 'requestHasTasks';
 export const PERFORMANCE_FIELDS = [
+  ...LIST_QUERY_FIELDS,
   SEARCH_VERSION,
   SEARCH_KEYS,
   SEARCH_OVERFLOW,
@@ -29,7 +31,7 @@ export function querySearchKeys(query: string): readonly string[] {
 }
 
 /** Campos derivados fora de value; não substituem os dados de negócio. */
-export function performanceProjections(record: Record<string, unknown>): Record<string, unknown> {
+function basicPerformanceProjections(record: Record<string, unknown>): Record<string, unknown> {
   const value = record['value'];
   if (record['group'] === 'crm.requestExtras') {
     const tasks = value && typeof value === 'object' ? Reflect.get(value, 'tasks') : [];
@@ -68,4 +70,8 @@ export function performanceProjections(record: Record<string, unknown>): Record<
     [SEARCH_KEYS]: overflow ? [] : [...keys].sort(),
     [SEARCH_OVERFLOW]: overflow,
   };
+}
+
+export function performanceProjections(record: Record<string, unknown>): Record<string, unknown> {
+  return { ...basicPerformanceProjections(record), ...listQueryProjections(record) };
 }

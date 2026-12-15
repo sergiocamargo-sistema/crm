@@ -43,6 +43,7 @@ import {
   citizenListFacetChoices,
   queryCitizens,
   type CitizenQueryRecord,
+  type CitizenFilterRecord,
 } from './citizen-list-query';
 import type { LabelRecipient } from '../features/labels/models/label-print';
 import { TASK_STATUSES, taskStatusLabel, type Task, type TaskStatus } from '../core/models/task';
@@ -830,21 +831,54 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
     };
   }
 
-  private projectCitizenList(): readonly CitizenQueryRecord[] {
+  citizenListIndex(query: CitizenListQuery): readonly string[] {
+    return queryCitizens(
+      this.citizenFilterRecords(),
+      this.departments(),
+      query,
+      currentCitizenCalendarDate(),
+    ).map((person) => person.id);
+  }
+
+  private citizenFilterRecords(): readonly CitizenFilterRecord[] {
     const edits = this.profileEdits();
     const contacts = this.contacts();
-    const requestExtras = this.requestExtras();
+    const extras = this.requestExtras();
     return this.citizens().map((citizen) => {
-      const ratingEdit = edits[citizen.id]?.cabinetRating;
+      const rating = edits[citizen.id]?.cabinetRating;
       const requests = this.requestsForCitizen(citizen.id);
-      const interactions = contacts[citizen.id] ?? citizen.interactions;
-      const lastInteractionAt = interactions
-        .filter((item) => item.type !== 'request')
-        .reduce<string | null>(
-          (latest, item) =>
-            !latest || Date.parse(item.occurredAt) > Date.parse(latest) ? item.occurredAt : latest,
-          null,
-        );
+      const interactions = contacts[citizen.id] ?? citizen.interactions ?? [];
+      return {
+        id: citizen.id,
+        name: citizen.name,
+        neighborhood: citizen.neighborhood,
+        cra: citizen.cra,
+        birthDate: citizen.birthDate,
+        cabinetRating: rating === undefined ? (citizen.cabinetRating ?? null) : rating,
+        observations: edits[citizen.id]?.observations ?? citizen.observations,
+        phoneNumbers: (citizen.phones ?? []).map((phone) => phone.number),
+        categories: edits[citizen.id]?.categories ?? citizen.categories,
+        requests: requests.map((request) => ({
+          departmentId: extras[request.id]?.departmentId ?? '',
+          status: request.status,
+        })),
+        lastInteractionAt: interactions
+          .filter((item) => item.type !== 'request')
+          .reduce<string | null>(
+            (latest, item) =>
+              !latest || Date.parse(item.occurredAt) > Date.parse(latest)
+                ? item.occurredAt
+                : latest,
+            null,
+          ),
+      };
+    });
+  }
+
+  private projectCitizenList(): readonly CitizenQueryRecord[] {
+    const index = new Map(this.citizenFilterRecords().map((person) => [person.id, person]));
+    return this.citizens().map((citizen) => {
+      const filter = index.get(citizen.id)!;
       const original = citizen.photos[0];
       const thumbnail = original ? new URL(original.src) : null;
       if (
@@ -857,27 +891,15 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         thumbnail.searchParams.set('q', '70');
       }
       return {
-        id: citizen.id,
-        name: citizen.name,
+        ...filter,
         initials: citizen.initials,
-        neighborhood: citizen.neighborhood,
         phone: citizen.phone,
-        cra: citizen.cra,
-        birthDate: citizen.birthDate,
-        cabinetRating: ratingEdit === undefined ? (citizen.cabinetRating ?? null) : ratingEdit,
-        observations: edits[citizen.id]?.observations ?? citizen.observations,
         photo: original && thumbnail ? { src: thumbnail.toString(), label: original.label } : null,
-        phoneNumbers: citizen.phones.map((phone) => phone.number),
         whatsappUrl: citizen.phones.find((phone) => phone.whatsappUrl)?.whatsappUrl ?? '',
         socialLinks: citizen.socialLinks,
-        categories: edits[citizen.id]?.categories ?? citizen.categories,
-        pendingRequests: requests.filter((request) => request.status === 'pending').length,
-        completedRequests: requests.filter((request) => request.status === 'completed').length,
-        requests: requests.map((request) => ({
-          departmentId: requestExtras[request.id]?.departmentId ?? '',
-          status: request.status,
-        })),
-        lastInteractionAt,
+        pendingRequests: filter.requests.filter((request) => request.status === 'pending').length,
+        completedRequests: filter.requests.filter((request) => request.status === 'completed')
+          .length,
       };
     });
   }

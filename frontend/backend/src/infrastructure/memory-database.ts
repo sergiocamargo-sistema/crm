@@ -1,3 +1,4 @@
+import { performanceProjections, PERFORMANCE_FIELDS } from '../application/performance-projections';
 import { requestCreatedAtMs, requestCreatedAtMsField } from '../application/request-page-order';
 import type {
   DatabaseCountQuery,
@@ -9,8 +10,10 @@ import type {
 } from '../ports/document-database';
 
 function decodeDocument<T>(collection: string, value: T): T {
-  if (collection === 'crmRecords' && value !== null && typeof value === 'object')
+  if (collection === 'crmRecords' && value !== null && typeof value === 'object') {
     Reflect.deleteProperty(value, requestCreatedAtMsField);
+    for (const field of PERFORMANCE_FIELDS) Reflect.deleteProperty(value, field);
+  }
   return value;
 }
 
@@ -45,6 +48,11 @@ export class MemoryDatabase implements DocumentDatabase {
     for (const filter of options.filters ?? [])
       rows = rows.filter(({ id, value }) => {
         const actual = filter.field === '__name__' ? id : field(value, filter.field);
+        if (filter.operator === 'in')
+          return (
+            Array.isArray(filter.value) &&
+            filter.value.includes(actual as string | number | boolean | null)
+          );
         if (filter.operator === 'equals') return actual === filter.value;
         if (filter.operator === 'array-contains')
           return Array.isArray(actual) && actual.includes(filter.value);
@@ -163,6 +171,7 @@ export class MemoryDatabase implements DocumentDatabase {
           if (!draft.records.has(collection)) draft.records.set(collection, new Map());
           const document = decodeDocument(collection, structuredClone(value));
           if (collection === 'crmRecords' && document !== null && typeof document === 'object') {
+            Object.assign(document, performanceProjections(document as Record<string, unknown>));
             const timestamp = requestCreatedAtMs(document);
             if (timestamp !== undefined) Reflect.set(document, requestCreatedAtMsField, timestamp);
           }

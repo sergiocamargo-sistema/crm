@@ -47,9 +47,8 @@ async function scan(database: Firestore, writer?: BulkWriter): Promise<BackfillC
   };
   const query = database
     .collection('crmRecords')
-    .where('group', 'in', ['crm.citizens', 'crm.requestExtras'])
     .orderBy(FieldPath.documentId())
-    .select('group', 'key', 'empty', 'value', ...PERFORMANCE_FIELDS)
+    .select('group', 'key', 'position', 'empty', 'value', ...PERFORMANCE_FIELDS)
     .limit(pageSize);
   let lastId: string | undefined;
   for (;;) {

@@ -1,9 +1,14 @@
+import { ListQueryCandidates } from './list-query-candidates';
+import type { CitizenListQuery } from '../../../src/app/features/citizens/models/citizen-list';
+import type { RequestListQuery } from '../../../src/app/features/requests/models/request-list';
+import type { Department } from '../../../src/app/features/requests/models/request-detail';
 import type { RequestDetailSection } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import { reportDayWindow } from '../../../src/app/features/reports/models/work-hours';
 import type { WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import { kanbanCardStats, type KanbanCardStats } from './kanban-card-stats';
 import { textReferenceTarget } from '../../../src/app/domain/text-reference-target';
+import { recordId } from './state-records';
 import { TASK_VERSION, HAS_TASKS } from './performance-projections';
 import type { ApiInvocation } from '../../../src/app/domain/contracts/backend-api';
 import type {
@@ -342,27 +347,28 @@ async function loadActivity(
     ]);
 }
 
+const citizenListFields = [
+  'id',
+  'name',
+  'initials',
+  'neighborhood',
+  'phone',
+  'cra',
+  'birthDate',
+  'cabinetRating',
+  'observations',
+  'photos',
+  'phones',
+  'socialLinks',
+  'categories',
+  // Apenas o legado mantém os contatos dentro do cadastro.
+  'interactions',
+];
+
 async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
-  const personFields = [
-    'id',
-    'name',
-    'initials',
-    'neighborhood',
-    'phone',
-    'cra',
-    'birthDate',
-    'cabinetRating',
-    'observations',
-    'photos',
-    'phones',
-    'socialLinks',
-    'categories',
-    // Apenas o legado mantém os contatos dentro do cadastro.
-    'interactions',
-  ];
   await Promise.all([
     records.find([equals('group', citizens)], {
-      select: [...stateFields, ...personFields.map((field) => `value.${field}`)],
+      select: [...stateFields, ...citizenListFields.map((field) => `value.${field}`)],
     }),
     records.find([equals('group', profileEdits)], {
       select: [...stateFields, 'value.categories', 'value.observations', 'value.cabinetRating'],
@@ -385,6 +391,161 @@ async function loadCitizenList(records: WorkspaceRecords): Promise<void> {
       },
     ),
   ]);
+}
+
+async function manyBatches<T>(
+  records: WorkspaceRecords,
+  group: string,
+  ids: readonly string[],
+  fields: readonly string[],
+): Promise<T[]> {
+  const unique = [...new Set(ids)];
+  const result: T[] = [];
+  for (let from = 0; from < unique.length; from += 200)
+    result.push(...(await records.many<T>(group, unique.slice(from, from + 200), fields)));
+  return result;
+}
+
+async function inBatches(
+  records: WorkspaceRecords,
+  field: string,
+  values: readonly string[],
+  filters: NonNullable<DatabaseQuery['filters']>,
+  fields: readonly string[],
+): Promise<void> {
+  const unique = [...new Set(values)];
+  for (let from = 0; from < unique.length; from += 25)
+    await records.find(
+      [...filters, { field, operator: 'in', value: unique.slice(from, from + 25) }],
+      { select: [...stateFields, ...fields.map((field) => `value.${field}`)] },
+    );
+}
+
+async function compatibleCandidates(
+  load: () => Promise<readonly string[] | undefined>,
+): Promise<readonly string[] | undefined> {
+  try {
+    return await load();
+  } catch (error: unknown) {
+    const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+    if (code !== 9 && code !== 'failed-precondition') throw error;
+    return undefined;
+  }
+}
+
+export function citizenListPageScope(
+  ids: readonly string[],
+  query?: CitizenListQuery,
+): WorkspaceScope {
+  return async (records) => {
+    await Promise.all([
+      manyBatches(records, citizens, ids, citizenListFields),
+      manyBatches(records, profileEdits, ids, ['categories', 'observations', 'cabinetRating']),
+      records.groups(departments, categoryCatalog),
+      inBatches(
+        records,
+        'value.citizenId',
+        ids,
+        [equals('group', requests)],
+        ['citizenId', 'record.id', 'record.status'],
+      ),
+      inBatches(
+        records,
+        'group',
+        ids.map((id) => `${contacts}.${id}`),
+        [],
+        ['type', 'occurredAt'],
+      ),
+    ]);
+    const requestIds = [...records.records.values()]
+      .filter((record) => record.group === requests && !record.empty)
+      .map((record) => record.key);
+    if (!query || query.includedDepartmentIds.length || query.excludedDepartmentIds.length)
+      await manyBatches(records, requestExtras, requestIds, ['departmentId']);
+  };
+}
+
+export function citizenListQueryScope(
+  query: CitizenListQuery,
+  coverage: { all: boolean },
+): WorkspaceScope {
+  return async (records) => {
+    const catalog = await records.group<Department>(departments);
+    const ids = await compatibleCandidates(() =>
+      new ListQueryCandidates(records.reader).citizens(query, catalog),
+    );
+    coverage.all = ids === undefined;
+    const text = !!query.query.trim();
+    const recent = query.order === 'recent';
+    const needsDepartments = !!(
+      query.includedDepartmentIds.length || query.excludedDepartmentIds.length
+    );
+    const needsRequests = needsDepartments || query.requestStatuses.length > 0;
+    const fields = [
+      'id',
+      'name',
+      'neighborhood',
+      'cra',
+      'birthDate',
+      'cabinetRating',
+      'categories',
+      ...(text ? ['phones', 'observations'] : []),
+      ...(recent ? ['interactions'] : []),
+    ];
+    const editFields = ['categories', 'cabinetRating', ...(text ? ['observations'] : [])];
+    await Promise.all([
+      ids === undefined
+        ? records.find([equals('group', citizens)], {
+            select: [...stateFields, ...fields.map((field) => `value.${field}`)],
+          })
+        : manyBatches(records, citizens, ids, fields),
+      ids === undefined
+        ? records.find([equals('group', profileEdits)], {
+            select: [...stateFields, ...editFields.map((field) => `value.${field}`)],
+          })
+        : manyBatches(records, profileEdits, ids, editFields),
+      records.group(categoryCatalog),
+      needsRequests
+        ? ids === undefined
+          ? records.find([equals('group', requests)], {
+              select: [...stateFields, 'value.citizenId', 'value.record.id', 'value.record.status'],
+            })
+          : inBatches(
+              records,
+              'value.citizenId',
+              ids,
+              [equals('group', requests)],
+              ['citizenId', 'record.id', 'record.status'],
+            )
+        : null,
+      recent
+        ? ids === undefined
+          ? records.find(
+              [
+                { field: 'group', operator: 'greater-than', value: `${contacts}.` },
+                { field: 'group', operator: 'at-most', value: `${contacts}/` },
+              ],
+              {
+                order: { field: 'group', direction: 'ascending' },
+                select: [...stateFields, 'value.type', 'value.occurredAt'],
+              },
+            )
+          : inBatches(
+              records,
+              'group',
+              ids.map((id) => `${contacts}.${id}`),
+              [],
+              ['type', 'occurredAt'],
+            )
+        : null,
+    ]);
+    if (needsDepartments) {
+      const requestIds = [...records.records.values()]
+        .filter((record) => record.group === requests && !record.empty)
+        .map((record) => record.key);
+      await manyBatches(records, requestExtras, requestIds, ['departmentId']);
+    }
+  };
 }
 
 const requestListFields = [
@@ -439,8 +600,61 @@ async function loadRequestList(
   );
 }
 
-export function pagedRequestListScope(text: string): WorkspaceScope {
-  return (records) => loadRequestList(records, text, true);
+export function pagedRequestListScope(
+  query: RequestListQuery,
+  total: { value: number },
+): WorkspaceScope {
+  return async (records) => {
+    const catalog = await records.group<Department>(departments);
+    const candidates = new ListQueryCandidates(records.reader);
+    const ids = await compatibleCandidates(() => candidates.requests(query, catalog));
+    if (ids === undefined) {
+      await loadRequestList(records, query.text, true);
+      total.value = [...records.records.values()].filter(
+        (record) => record.group === requests && !record.empty,
+      ).length;
+      return;
+    }
+    total.value = await candidates.countGroup(requests);
+    const search = !!query.text.trim();
+    const entries = await manyBatches<RequestEntry>(
+      records,
+      requests,
+      ids,
+      search ? [...requestListFields, 'record.description'] : requestListFields,
+    );
+    const requestIds = entries.map(({ record }) => record.id);
+    await Promise.all([
+      manyBatches<Partial<RequestExtras>>(
+        records,
+        requestExtras,
+        requestIds,
+        search ? ['departmentId', 'comments'] : ['departmentId'],
+      ),
+      manyBatches(
+        records,
+        citizens,
+        entries.flatMap(({ citizenId }) => (citizenId ? [citizenId] : [])),
+        ['id', 'name'],
+      ),
+      search ? records.group(taskLabels) : null,
+    ]);
+    if (search) {
+      const modernIds = requestIds.filter((id) => {
+        const record = records.records.get(recordId(requestExtras, id));
+        return (
+          record && !record.empty && (record.value as Partial<RequestExtras>).comments === undefined
+        );
+      });
+      await inBatches(
+        records,
+        'group',
+        modernIds.map((id) => requestGroup(id, 'comments')),
+        [],
+        ['text'],
+      );
+    }
+  };
 }
 
 export function requestListPageScope(ids: readonly string[]): WorkspaceScope {

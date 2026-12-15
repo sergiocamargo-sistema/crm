@@ -22,6 +22,7 @@ const operators = {
   'greater-than': '>',
   'at-most': '<=',
   'array-contains': 'array-contains',
+  in: 'in',
 } as const;
 const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory']);
 
