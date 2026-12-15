@@ -9,6 +9,60 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadCitizenProfile"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "id"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadCitizenActivityCounts"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "id"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadCitizenRegistration"
             },
             "requestId": {
@@ -2666,6 +2720,43 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadCitizenActivityPage"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/CitizenActivitySection",
+                  "title": "section"
+                },
+                {
+                  "$ref": "#/definitions/PageRequest",
+                  "title": "page"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "loadCitizenAddressReview"
             },
             "requestId": {
@@ -2743,6 +2834,39 @@
               "items": [
                 {
                   "$ref": "#/definitions/RequestListQuery",
+                  "title": "query"
+                },
+                {
+                  "$ref": "#/definitions/PageRequest",
+                  "title": "page"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "searchTaskRequestChoices"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
                   "title": "query"
                 },
                 {
@@ -4829,6 +4953,15 @@
         "secret"
       ],
       "additionalProperties": false
+    },
+    "CitizenActivitySection": {
+      "type": "string",
+      "enum": [
+        "requests",
+        "interactions",
+        "conversations",
+        "appointments"
+      ]
     },
     "LabelTemplate": {
       "type": "object",

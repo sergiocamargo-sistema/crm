@@ -1,90 +1,61 @@
-<div class="layout-stack">
-  <app-activity-shortcuts
-    [items]="shortcuts()"
-    idPrefix="citizen"
-    panelId="citizen-activity-summary"
-    label="Atividades do munícipe"
-    [(selected)]="selected"
-  />
-
+<div class="layout-stack" appOnVisible (becameVisible)="requested.set(true)">
+  @if (!requested() || counts.loading()) {
+    <app-loading-spinner label="Carregando resumo de atividades..." />
+  } @else if (counts.error(); as error) {
+    <p class="form-error" role="alert">{{ error }}</p>
+    <button type="button" class="text-button" (click)="retryCounts()">Tentar novamente</button>
+  } @else if (counts.state()) {
+    <app-activity-shortcuts
+      [items]="shortcuts()"
+      idPrefix="citizen"
+      panelId="citizen-activity-summary"
+      label="Atividades do munícipe"
+      [selected]="selected()"
+      (selectedChange)="select($event)"
+    />
+  }
   <section
     id="citizen-activity-summary"
     class="activity-summary"
     [hidden]="selected() === null"
     [attr.aria-labelledby]="selected() ? 'citizen-' + selected() + '-trigger' : null"
   >
-    @switch (selected()) {
-      @case ('requests') {
-        <h2>Solicitações</h2>
-        <ul>
-          @for (request of citizen().requests; track request.id) {
-            <li>
-              <a class="activity-row" [routerLink]="['/solicitacoes', request.id]">
-                <span>{{ request.title }}</span>
+    @if (selected()) {
+      <h2>{{ title() }}</h2>
+      <ul>
+        @for (item of activities.items(); track item.id) {
+          <li>
+            <a class="activity-row" [routerLink]="item.href">
+              <span>{{ item.title }}</span>
+              @if (item.status) {
                 <span
                   class="badge"
-                  [class.badge--danger]="request.status === 'pending'"
-                  [class.badge--success]="request.status === 'completed'"
-                  >{{ request.status === 'pending' ? 'Pendente' : 'Finalizada' }}</span
+                  [class.badge--danger]="item.status === 'pending'"
+                  [class.badge--success]="item.status === 'completed'"
+                  >{{ item.status === 'pending' ? 'Pendente' : 'Finalizada' }}</span
                 >
-              </a>
-            </li>
-          } @empty {
-            <li>Nenhuma solicitação cadastrada.</li>
-          }
-        </ul>
-      }
-      @case ('interactions') {
-        <h2>Interações</h2>
-        <ul>
-          @for (interaction of citizen().interactions; track interaction.id) {
-            <li>
-              <a class="activity-row" [routerLink]="detailRoute(interaction)">
-                <span>{{ interaction.title }}</span>
-                <time [attr.datetime]="interaction.occurredAt">{{
-                  interaction.occurredAt | date: 'dd/MM/yyyy HH:mm' : '-0300'
+              } @else if (item.occurredAt) {
+                <time [attr.datetime]="item.occurredAt">{{
+                  item.occurredAt | date: 'dd/MM/yyyy HH:mm' : '-0300'
                 }}</time>
-              </a>
-            </li>
-          } @empty {
-            <li>Nenhuma interação registrada.</li>
+              }
+            </a>
+          </li>
+        } @empty {
+          @if (!activities.loading() && !activities.error()) {
+            <li>Nenhuma atividade cadastrada.</li>
           }
-        </ul>
-      }
-      @case ('conversations') {
-        <h2>Conversas</h2>
-        <ul>
-          @for (conversation of conversations(); track conversation.id) {
-            <li>
-              <a class="activity-row" [routerLink]="['/conversas', conversation.id]">
-                <span>{{ conversation.title }}</span>
-                <time [attr.datetime]="conversation.occurredAt">{{
-                  conversation.occurredAt | date: 'dd/MM/yyyy HH:mm' : '-0300'
-                }}</time>
-              </a>
-            </li>
-          } @empty {
-            <li>Nenhuma conversa registrada.</li>
-          }
-        </ul>
-      }
-      @case ('appointments') {
-        <h2>Agendamentos</h2>
-        <ul>
-          @for (appointment of citizen().appointments; track appointment.id) {
-            <li>
-              <a class="activity-row" [routerLink]="['/agendamentos', appointment.id]">
-                <span>{{ appointment.title }}</span>
-                <time [attr.datetime]="appointment.startsAt">{{
-                  appointment.startsAt | date: 'dd/MM/yyyy HH:mm' : '-0300'
-                }}</time>
-              </a>
-            </li>
-          } @empty {
-            <li>Nenhum agendamento cadastrado.</li>
-          }
-        </ul>
-      }
+        }
+      </ul>
+      <app-page-loader
+        [loading]="activities.loading()"
+        [loadingMore]="activities.loadingMore()"
+        [hasMore]="activities.hasMore()"
+        [loadedCount]="activities.items().length"
+        [error]="activities.error() || activities.moreError()"
+        (loadMore)="activities.loadMore()"
+        (retry)="activities.retry()"
+      />
     }
   </section>
 </div>

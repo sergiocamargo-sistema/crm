@@ -97,6 +97,38 @@ export class Dispatcher {
       await this.history.revert(context, ...args, requestId);
       return { result: null, revision: 0 };
     }
+    if (operation === 'searchTaskRequestChoices') {
+      const [text, page] = args;
+      const result = await this.pages.requests(
+        context,
+        {
+          text,
+          status: '',
+          includedDepartmentIds: [],
+          excludedDepartmentIds: [],
+          order: 'recent',
+        },
+        page,
+      );
+      return {
+        result: {
+          ...result,
+          items: result.items.map(({ id, title, protocol, departmentId, department, citizen }) => ({
+            id,
+            title,
+            protocol,
+            departmentId,
+            department,
+            citizen,
+          })),
+        },
+        revision: result.revision,
+      };
+    }
+    if (operation === 'loadCitizenActivityPage') {
+      const result = await this.pages.citizenActivities(context, ...args);
+      return { result, revision: result.revision };
+    }
     if (operation === 'loadCitizenListPage') {
       const result = await this.pages.citizens(context, ...args);
       return { result: await this.files.hydrate(result), revision: result.revision };

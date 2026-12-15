@@ -252,6 +252,9 @@ function auditResourceIds(invocation: ApiInvocation): readonly string[] {
   // Somente argumentos que representam IDs. Nunca registrar nomes, busca, telefone ou texto livre.
   const identified = new Set([
     'loadDetail',
+    'loadCitizenProfile',
+    'loadCitizenActivityCounts',
+    'loadCitizenActivityPage',
     'loadCitizenForEdit',
     'updateCitizen',
     'correctCitizenAddress',
@@ -289,6 +292,9 @@ const queriesWithoutTeam = new Set([
   'loadWorkspaceVersion',
   'loadHomeMessage',
   'loadDetail',
+  'loadCitizenProfile',
+  'loadCitizenActivityCounts',
+  'loadCitizenActivityPage',
   'loadCitizenTimeline',
   'loadCitizenRegistration',
   'loadCitizenForEdit',
@@ -298,6 +304,7 @@ const queriesWithoutTeam = new Set([
   'loadKanbanWorkspace',
   'loadWorkHoursData',
   'listTaskRequestChoices',
+  'searchTaskRequestChoices',
   'loadTaskCollaboration',
   'loadCitizenListPage',
   'loadCitizenListIds',

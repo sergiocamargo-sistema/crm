@@ -1,3 +1,4 @@
+import type { CitizenProfile, CitizenActivityCounts } from './citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from './work-hours-data';
 import type {
   CitizenDetail,
@@ -61,6 +62,8 @@ import type { DepartmentOption } from '../../features/requests/models/department
 import type { RequestPatternManagementResult } from '../../features/requests/models/request-pattern-management';
 
 export interface CitizenDetailOperations {
+  loadCitizenProfile(id: string): CitizenProfile | null;
+  loadCitizenActivityCounts(id: string): CitizenActivityCounts | null;
   loadCitizenRegistration(): Promise<CitizenRegistrationConfiguration>;
   createCitizen(command: CitizenRegistrationCommand): Promise<CitizenRegistrationResult>;
   loadCitizenForEdit(id: string): Promise<CitizenEditingData | null>;

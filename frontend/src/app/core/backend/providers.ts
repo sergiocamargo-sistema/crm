@@ -26,6 +26,9 @@ import { BACKUP_REPOSITORY } from '../../features/backups/repositories/backup.re
 // limitado, só em memória, e invalida por sessão, permissões e revisão.
 const cachedReads: ReadonlySet<BackendOperation> = new Set([
   'loadDetail',
+  'loadCitizenProfile',
+  'loadCitizenActivityCounts',
+  'loadCitizenActivityPage',
   'loadCitizenTimeline',
   'loadCitizenCategories',
   'listTextReferences',

@@ -107,6 +107,17 @@
             [formField]="taskForm.labelIds"
             [catalog]="board.workspace().labels"
           />
+          @if (!taskId()) {
+            <label
+              ><span class="form-label">Buscar solicitação</span>
+              <input
+                type="search"
+                class="form-input"
+                autocomplete="off"
+                [formField]="requestSearchForm.text"
+              />
+            </label>
+          }
           <label
             ><span class="form-label">Solicitação relacionada</span
             ><select class="form-select" [formField]="taskForm.requestId">
@@ -123,6 +134,15 @@
             <button type="button" class="text-button" (click)="board.retryRequestChoices()">
               Tentar carregar solicitações novamente
             </button>
+          }
+          @if (!taskId()) {
+            <app-page-loader
+              [enabled]="false"
+              [loadingMore]="board.requestChoicesLoadingMore()"
+              [hasMore]="board.requestChoicesHasMore()"
+              [loadedCount]="board.requestChoices().length"
+              (loadMore)="board.loadMoreRequestChoices()"
+            />
           }
           @if (taskId() && model().requestId) {
             <a

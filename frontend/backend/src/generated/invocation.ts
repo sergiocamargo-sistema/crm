@@ -1,4 +1,5 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
+import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest } from '../../../src/app/features/citizens/models/citizen-detail';
 import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
@@ -28,6 +29,8 @@ import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
+  | { readonly operation: 'loadCitizenProfile'; readonly requestId: string; readonly args: [id: string] }
+  | { readonly operation: 'loadCitizenActivityCounts'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadCitizenRegistration'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'createCitizen'; readonly requestId: string; readonly args: [command: CitizenRegistrationCommand] }
   | { readonly operation: 'loadCitizenForEdit'; readonly requestId: string; readonly args: [id: string] }
@@ -121,9 +124,11 @@ export type ConcreteInvocation =
   | { readonly operation: 'searchCitizens'; readonly requestId: string; readonly args: [query: string, limit: number] }
   | { readonly operation: 'searchCitizenPage'; readonly requestId: string; readonly args: [query: string, page: PageRequest, excludedIds: readonly string[]] }
   | { readonly operation: 'loadCitizenListPage'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest, selectedIdBatches: readonly (readonly string[])[]] }
+  | { readonly operation: 'loadCitizenActivityPage'; readonly requestId: string; readonly args: [id: string, section: CitizenActivitySection, page: PageRequest] }
   | { readonly operation: 'loadCitizenAddressReview'; readonly requestId: string; readonly args: [query: string, page: PageRequest] }
   | { readonly operation: 'loadCitizenListIds'; readonly requestId: string; readonly args: [query: CitizenListQuery, page: PageRequest] }
   | { readonly operation: 'loadRequestListPage'; readonly requestId: string; readonly args: [query: RequestListQuery, page: PageRequest] }
+  | { readonly operation: 'searchTaskRequestChoices'; readonly requestId: string; readonly args: [query: string, page: PageRequest] }
   | { readonly operation: 'loadTaskLabelRequestCount'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadWorkspaceVersion'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadTeam'; readonly requestId: string; readonly args: [] }

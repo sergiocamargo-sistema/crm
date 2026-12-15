@@ -1,3 +1,4 @@
+import type { CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import { reportDayWindow } from '../../../src/app/features/reports/models/work-hours';
 import type { WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import { kanbanCardStats, type KanbanCardStats } from './kanban-card-stats';
@@ -780,6 +781,45 @@ async function loadInteractionAutomation(
   ]);
 }
 
+export function citizenActivityScope(id: string, section?: CitizenActivitySection): WorkspaceScope {
+  return async (records) => {
+    const fields = [
+      'id',
+      ...(!section || section === 'appointments' ? ['appointments'] : []),
+      ...(!section || section === 'interactions' || section === 'conversations'
+        ? ['interactions']
+        : []),
+    ];
+    await records.many(citizens, [id], fields);
+    await Promise.all([
+      !section || section === 'requests'
+        ? records.find([equals('group', requests), equals('value.citizenId', id)], {
+            select: [
+              ...stateFields,
+              'value.citizenId',
+              'value.record.id',
+              'value.record.title',
+              'value.record.status',
+            ],
+          })
+        : null,
+      !section || section === 'interactions' || section === 'conversations'
+        ? records.find([equals('group', `${contacts}.${id}`)], {
+            select: [
+              ...stateFields,
+              'value.id',
+              'value.type',
+              'value.title',
+              'value.occurredAt',
+              'value.requestId',
+              'value.conversation.status',
+            ],
+          })
+        : null,
+    ]);
+  };
+}
+
 export function operationScope(invocation: ApiInvocation): WorkspaceScope | undefined {
   const { operation, args } = invocation;
   switch (operation) {
@@ -899,6 +939,45 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'loadCitizenForEdit':
       return (records) => loadCitizenForEdit(records, args[0]);
+    case 'loadCitizenProfile':
+      return async (records) => {
+        const fields = [
+          'id',
+          'name',
+          'initials',
+          'neighborhood',
+          'phone',
+          'addresses',
+          'documents',
+          'referrerId',
+          'cabinetRating',
+          'creationReview',
+          'birthDate',
+          'cra',
+          'observations',
+          'categories',
+          'phones',
+          'emails',
+          'socialLinks',
+          'address',
+          'personalData',
+          'photos',
+          'registeredAt',
+          'responsible',
+          'responsibleAccessId',
+          'createdByAccessId',
+          'responsibleUserId',
+          'createdByUserId',
+        ];
+        const [people] = await Promise.all([
+          records.many<CitizenDetail>(citizens, [args[0]], fields),
+          records.one(profileEdits, args[0]),
+        ]);
+        if (people[0]?.referrerId)
+          await records.many(citizens, [people[0].referrerId], ['id', 'name']);
+      };
+    case 'loadCitizenActivityCounts':
+      return citizenActivityScope(args[0]);
     case 'loadDetail':
       return (records) => loadCitizenDetailRead(records, args[0]);
     case 'loadActivityDetail':

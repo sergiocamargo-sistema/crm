@@ -1,3 +1,9 @@
+import type {
+  CitizenProfile,
+  CitizenActivityCounts,
+  CitizenActivityItem,
+  CitizenActivitySection,
+} from './contracts/citizen-profile';
 import type { CitizenSummary } from '../core/models/citizen-summary';
 import { textReferenceTarget } from './text-reference-target';
 import { workHoursHistory } from './work-hours-query';
@@ -869,6 +875,65 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         lastInteractionAt,
       };
     });
+  }
+
+  loadCitizenProfile(id: string): CitizenProfile | null {
+    const detail = this.loadDetail(id);
+    if (!detail) return null;
+    const { interactions, requests, appointments, ...profile } = detail;
+    return profile;
+  }
+
+  loadCitizenActivityCounts(id: string): CitizenActivityCounts | null {
+    const person = this.citizens().find((person) => person.id === id);
+    if (!person) return null;
+    const interactions = this.contacts()[id] ?? person.interactions ?? [];
+    const requests = this.requests().filter((entry) => entry.citizenId === id);
+    return {
+      pendingRequests: requests.filter(({ record }) => record.status === 'pending').length,
+      completedRequests: requests.filter(({ record }) => record.status === 'completed').length,
+      interactions: interactions.length,
+      conversations: interactions.filter((item) => !!item.conversation).length,
+      appointments: person.appointments?.length ?? 0,
+    };
+  }
+
+  citizenActivityItems(
+    id: string,
+    section: CitizenActivitySection,
+  ): readonly CitizenActivityItem[] {
+    const person = this.citizens().find((person) => person.id === id);
+    if (!person) return [];
+    if (section === 'requests')
+      return this.requests()
+        .filter((entry) => entry.citizenId === id)
+        .map(({ record }) => ({
+          id: record.id,
+          title: record.title,
+          href: `/solicitacoes/${encodeURIComponent(record.id)}`,
+          occurredAt: null,
+          status: record.status,
+        }));
+    if (section === 'appointments')
+      return (person.appointments ?? []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        href: `/agendamentos/${encodeURIComponent(item.id)}`,
+        occurredAt: item.startsAt,
+        status: null,
+      }));
+    return (this.contacts()[id] ?? person.interactions ?? [])
+      .filter((item) => section !== 'conversations' || !!item.conversation)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        href:
+          item.type === 'request' && item.requestId
+            ? `/solicitacoes/${encodeURIComponent(item.requestId)}`
+            : `/${item.conversation ? 'conversas' : 'interacoes'}/${encodeURIComponent(item.id)}`,
+        occurredAt: item.occurredAt,
+        status: null,
+      }));
   }
 
   loadDetail(citizenId: string): CitizenDetail | null {

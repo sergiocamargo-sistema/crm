@@ -1,3 +1,7 @@
+import type {
+  CitizenActivityItem,
+  CitizenActivitySection,
+} from '../../../src/app/domain/contracts/citizen-profile';
 import type { CitizenAddressReviewItem } from '../../../src/app/domain/contracts/citizen-address-review';
 import {
   addressReviewSearchKey,
@@ -33,6 +37,7 @@ import { readVersion, WorkspaceRepository, type WorkspaceVersion } from './works
 import { WorkspaceRecords } from './workspace-records';
 import {
   operationScope,
+  citizenActivityScope,
   pagedRequestListScope,
   requestListPageFields,
   requestListPageScope,
@@ -79,6 +84,25 @@ export class PagedQueries {
   constructor(private readonly database: DocumentDatabase) {
     this.workspaces = new WorkspaceRepository(database);
     this.search = new SearchCache(database);
+  }
+
+  async citizenActivities(
+    context: RequestContext,
+    id: string,
+    section: CitizenActivitySection,
+    page: PageRequest,
+  ): Promise<CursorPage<CitizenActivityItem>> {
+    this.validatePage(page);
+    const key = this.queryKey(context, 'citizen-activities', [id, section]);
+    const source = await this.cached(key, async () => {
+      const snapshot = await this.workspaces.load(citizenActivityScope(id, section));
+      const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
+      return {
+        value: engine.citizenActivityItems(id, section),
+        version: { epoch: snapshot.epoch, revision: snapshot.revision },
+      };
+    });
+    return this.page(source.value, page, source.version, key, (item) => item.id);
   }
 
   async citizens(

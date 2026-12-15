@@ -26,6 +26,10 @@ A listagem de munícipes usa máscaras dos campos necessários aos filtros e às
 
 A lista de solicitações também pagina diretamente no índice quando usa situação e até uma etiqueta, isoladas ou combinadas, sem texto/endereço/departamentos. Os demais filtros conservam a consulta compatível, incluindo a busca em comentários.
 
+O perfil inicial agora usa `loadCitizenProfile`, que omite solicitações, interações e agendamentos tanto na leitura quanto na resposta. `loadCitizenActivityCounts` fornece os contadores em uma consulta separada ao alcançar os atalhos; contatos modernos são projetados sem descrição/mensagens. `loadCitizenActivityPage` entrega páginas de 20 itens da seção aberta, por revisão/consulta, com cancelamento e o mesmo carregador compartilhado. A fonte da página ainda enumera os vínculos daquele munícipe; coleções inline legadas exigem ler seu array no servidor, mas não são enviadas no perfil.
+
+`searchTaskRequestChoices` reutiliza a consulta paginada de solicitações, devolvendo somente a projeção do seletor. A abertura sem termo usa o índice de criação. Busca textual ainda segue o caminho compatível de solicitações. O editor mantém a escolha atual entre buscas/páginas; editar uma tarefa existente usa o vínculo já carregado no cartão e não consulta a lista. O usuário carrega mais opções explicitamente abaixo do select nativo.
+
 ## Operações menores
 
 - `resolveTextReferences(hrefs)`: até 50 links internos, deduplicados e agrupados no cliente; leitura por alvo e autorização da rota no servidor. A operação antiga fica disponível. Agendamentos/interações inline legados ainda exigem descoberta projetada. Atividades modernas consultam seu contato por chave e o resumo do titular; a resposta de atividade contém somente `CitizenSummary`, conforme o contrato, sem transportar a ficha completa.
@@ -46,4 +50,4 @@ A API amostra 10% das requisições em logs `crm_performance`: operação, dura�
 
 O cliente registra apenas operação e duração quando `sessionStorage.setItem('crm.performance', 'on')` é habilitado explicitamente. Não há coleta externa adicional. Misses simultâneos do catálogo de equipe compartilham a leitura pendente, com geração invalidada após mudanças de acesso. Leituras leves dispensam o catálogo completo de equipe; gravações e sessão preservam a autorização original. Preflight de origens autorizadas tem Max-Age de 600 segundos.
 
-Ainda não foram medidos p50/p95, inicialização fria, tempo de renderização ou a meta de 1 segundo. Não alterar instâncias mínimas, concorrência ou cobrança sem dados e autorização aplicável. A divisão das seções da solicitação, o perfil inicial de munícipe com atalhos paginados e o seletor paginado de solicitação da tarefa permanecem no backlog local, assim como etapas adicionais de indexação de filtros/listas.
+Ainda não foram medidos p50/p95, inicialização fria, tempo de renderização ou a meta de 1 segundo. Não alterar instâncias mínimas, concorrência ou cobrança sem dados e autorização aplicável. A divisão das seções da solicitação permanece no backlog local, assim como etapas adicionais de indexação de filtros/listas.

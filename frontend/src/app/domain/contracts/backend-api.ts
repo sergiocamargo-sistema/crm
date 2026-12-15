@@ -1,3 +1,5 @@
+import type { TaskRequestChoice } from '../../features/kanban/models/kanban';
+import type { CitizenActivityItem, CitizenActivitySection } from './citizen-profile';
 import type { NotificationSummary, NotificationPage } from './notification-center';
 import type { CitizenAddressReviewItem } from './citizen-address-review';
 import type { RecordHistoryOperations } from './record-history';
@@ -63,12 +65,21 @@ export interface BackendApi
     page: PageRequest,
     selectedIdBatches: readonly (readonly string[])[],
   ): Promise<CitizenListPage>;
+  loadCitizenActivityPage(
+    id: string,
+    section: CitizenActivitySection,
+    page: PageRequest,
+  ): Promise<CursorPage<CitizenActivityItem>>;
   loadCitizenAddressReview(
     query: string,
     page: PageRequest,
   ): Promise<CursorPage<CitizenAddressReviewItem>>;
   loadCitizenListIds(query: CitizenListQuery, page: PageRequest): Promise<CursorPage<string>>;
   loadRequestListPage(query: RequestListQuery, page: PageRequest): Promise<RequestListPage>;
+  searchTaskRequestChoices(
+    query: string,
+    page: PageRequest,
+  ): Promise<CursorPage<TaskRequestChoice>>;
   loadTaskLabelRequestCount(id: string): Promise<number>;
   loadWorkspaceVersion(): { readonly epoch: string; readonly revision: number };
   loadTeam(): TeamProfile;

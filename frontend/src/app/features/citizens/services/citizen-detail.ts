@@ -1,3 +1,8 @@
+import type {
+  CitizenActivitySection,
+  CitizenActivityItem,
+} from '../../../domain/contracts/citizen-profile';
+import { PagedReadStore } from '../../../core/stores/paged-read-store';
 import { RemoteReadStore } from '../../../core/stores/read-store';
 import { computed, type Signal, inject, Service } from '@angular/core';
 import type { CabinetRating } from '../../../core/models/cabinet-rating';
@@ -32,10 +37,36 @@ export class CitizenDetailService {
   private readonly repository = inject(CITIZEN_DETAIL_REPOSITORY);
 
   observeCitizen(id: Signal<string>) {
-    return new RemoteReadStore(() => this.loadDetail(id()), null, id, undefined, [
-      'citizens',
-      'requests',
-    ]);
+    return new RemoteReadStore(
+      () => this.repository.loadCitizenProfile(id()),
+      null,
+      id,
+      undefined,
+      ['citizens', 'requests'],
+    );
+  }
+  observeActivityCounts(id: Signal<string>, enabled: Signal<boolean>, retry: Signal<number>) {
+    return new RemoteReadStore(
+      () => {
+        retry();
+        return this.repository.loadCitizenActivityCounts(id());
+      },
+      null,
+      id,
+      enabled,
+      ['citizens', 'requests'],
+    );
+  }
+  observeActivities(id: Signal<string>, section: Signal<CitizenActivitySection | null>) {
+    return new PagedReadStore<CitizenActivityItem>(
+      (page) => this.repository.loadCitizenActivityPage(id(), section() ?? 'requests', page),
+      {
+        key: () => [id(), section()],
+        enabled: () => section() !== null,
+        limit: 20,
+        topics: ['citizens', 'requests'],
+      },
+    );
   }
   observeTimeline(id: Signal<string>, enabled?: Signal<boolean>) {
     return new RemoteReadStore(() => this.loadTimeline(id()), [], id, enabled);

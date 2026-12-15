@@ -20,7 +20,7 @@ import {
 } from '@angular/forms/signals';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { CitizenCategoriesComponent } from '../../../../shared/components/citizen-categories/citizen-categories.component';
-import type { CitizenDetail } from '../../models/citizen-detail';
+import type { CitizenProfile } from '../../../../domain/contracts/citizen-profile';
 import { CitizenDetailService } from '../../services/citizen-detail';
 
 @Component({
@@ -30,7 +30,7 @@ import { CitizenDetailService } from '../../services/citizen-detail';
   templateUrl: './citizen-notes.component.html',
 })
 export class CitizenNotesComponent {
-  readonly citizen = input.required<CitizenDetail>();
+  readonly citizen = input.required<CitizenProfile>();
   private readonly citizenId = computed(() => this.citizen().id);
   private readonly service = inject(CitizenDetailService);
   private readonly injector = inject(Injector);

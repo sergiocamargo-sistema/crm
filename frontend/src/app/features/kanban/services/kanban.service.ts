@@ -1,3 +1,5 @@
+import { PagedReadStore } from '../../../core/stores/paged-read-store';
+import type { TaskRequestChoice } from '../models/kanban';
 import { FILES_REPOSITORY } from '../../../core/repositories/files.repository';
 import { computed, DestroyRef, inject, Service, signal, type Signal } from '@angular/core';
 import { TeamCollaborationService } from '../../../core/services/team-collaboration.service';
@@ -45,19 +47,31 @@ export class KanbanService {
   readonly departmentsLoading = this.departmentsRead.loading.asReadonly();
   readonly departmentsError = this.departmentsRead.error.asReadonly();
   private readonly editorActive = signal(false);
-  private readonly requestChoicesRetry = signal(0);
-  private readonly requestChoicesRead = new RemoteReadStore(
-    () => {
-      this.requestChoicesRetry();
-      return this.repository.listTaskRequestChoices();
+  private readonly requestChoiceQuery = signal('');
+  private readonly canChooseRequest = signal(false);
+  private readonly requestChoicesRead = new PagedReadStore<TaskRequestChoice>(
+    (page) => this.repository.searchTaskRequestChoices(this.requestChoiceQuery(), page),
+    {
+      key: this.requestChoiceQuery,
+      enabled: () => this.active() && this.editorActive() && this.canChooseRequest(),
+      debounceMs: 250,
+      limit: 20,
+      topics: ['requests', 'citizens', 'catalogs'],
     },
-    [],
-    undefined,
-    () => this.active() && this.editorActive(),
   );
-  readonly requestChoices = this.requestChoicesRead.state;
-  readonly requestChoicesLoading = this.requestChoicesRead.loading.asReadonly();
-  readonly requestChoicesError = this.requestChoicesRead.error.asReadonly();
+  readonly requestChoices = this.requestChoicesRead.items;
+  readonly requestChoicesLoading = this.requestChoicesRead.loading;
+  readonly requestChoicesError = computed(
+    () => this.requestChoicesRead.error() || this.requestChoicesRead.moreError(),
+  );
+  readonly requestChoicesLoadingMore = this.requestChoicesRead.loadingMore.asReadonly();
+  readonly requestChoicesHasMore = this.requestChoicesRead.hasMore;
+  searchRequestChoices(query: string): void {
+    this.requestChoiceQuery.set(query);
+  }
+  loadMoreRequestChoices(): void {
+    this.requestChoicesRead.loadMore();
+  }
   readonly store = new KanbanStore(
     this.workspaceRead.state,
     this.departmentsRead.state,
@@ -112,14 +126,16 @@ export class KanbanService {
   retryDepartments(): void {
     this.departmentsRetry.update((value) => value + 1);
   }
-  prepareEditor(): void {
+  prepareEditor(canChooseRequest = true): void {
+    this.requestChoiceQuery.set('');
+    this.canChooseRequest.set(canChooseRequest);
     this.editorActive.set(true);
   }
   releaseEditor(): void {
     this.editorActive.set(false);
   }
   retryRequestChoices(): void {
-    this.requestChoicesRetry.update((value) => value + 1);
+    this.requestChoicesRead.retry();
   }
   async saveTask(id: string | null, draft: TaskDraft): Promise<string> {
     const title = draft.title.trim();

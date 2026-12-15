@@ -62,6 +62,9 @@ export function readTopics(operation: string): readonly DataTopic[] {
       return ['notifications', 'team', 'backups'];
     case 'loadWorkHoursData':
       return ['tasks'];
+    case 'loadCitizenProfile':
+    case 'loadCitizenActivityCounts':
+    case 'loadCitizenActivityPage':
     case 'loadDetail':
     case 'loadCitizenForEdit':
     case 'searchCitizenPage':
@@ -78,6 +81,7 @@ export function readTopics(operation: string): readonly DataTopic[] {
       return ['catalogs'];
     case 'loadLabelConfiguration':
       return ['labels'];
+    case 'searchTaskRequestChoices':
     case 'loadRequestListPage':
     case 'loadRequestForEdit':
       return ['requests', 'citizens', 'catalogs'];

@@ -5,6 +5,8 @@ export type CitizenDetailRepository = AsyncRepository<
   CitizenDetailOperations &
     Pick<
       BackendApi,
+      | 'searchTaskRequestChoices'
+      | 'loadCitizenActivityPage'
       | 'loadCitizenListPage'
       | 'loadCitizenListIds'
       | 'loadRequestListPage'

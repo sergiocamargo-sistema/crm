@@ -1,9 +1,12 @@
+import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
+import type { TaskRequestChoice } from '../../models/kanban';
 import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
   Component,
   computed,
+  effect,
   DestroyRef,
   ElementRef,
   inject,
@@ -67,6 +70,7 @@ const localDateTime = (value: string): string => {
     TaskHistoryComponent,
     TaskLabelPickerComponent,
     LoadingSpinnerComponent,
+    PageLoaderComponent,
   ],
   selector: 'app-task-editor',
   styleUrl: './task-editor.component.scss',
@@ -88,11 +92,16 @@ export class TaskEditorComponent {
     () => this.board.workspace().tasks.find((task) => task.id === this.taskId())?.automation,
   );
   protected readonly model = signal<TaskDraft>(emptyTask(this.board.currentUserId));
+  private readonly selectedRequest = signal<TaskRequestChoice | null>(null);
+  private readonly requestSearchModel = signal({ text: '' });
+  protected readonly requestSearchForm = form(this.requestSearchModel);
   protected readonly requestOptions = computed(() => {
     const options = this.board.requestChoices();
     const selectedId = this.model().requestId;
-    const linked = this.board.workspace().tasks.find((task) => task.id === this.taskId())?.request;
-    // O vínculo atual continua visível enquanto o catálogo completo é consultado.
+    const linked =
+      this.board.workspace().tasks.find((task) => task.id === this.taskId())?.request ??
+      this.selectedRequest();
+    // O vínculo atual continua visível ao buscar ou carregar outras páginas.
     return linked &&
       linked.id === selectedId &&
       !options.some((request) => request.id === selectedId)
@@ -130,6 +139,13 @@ export class TaskEditorComponent {
   });
 
   constructor() {
+    effect(() => this.board.searchRequestChoices(this.requestSearchModel().text));
+    effect(() => {
+      const id = this.model().requestId;
+      const choice = this.board.requestChoices().find((item) => item.id === id);
+      if (!id) this.selectedRequest.set(null);
+      else if (choice) this.selectedRequest.set(choice);
+    });
     inject(DestroyRef).onDestroy(() => this.board.releaseEditor());
   }
 
@@ -140,12 +156,14 @@ export class TaskEditorComponent {
     focusPlacement = false,
     commentId: string | null = null,
   ): void {
-    this.board.prepareEditor();
+    this.board.prepareEditor(task === null);
     this.trigger = trigger;
     this.descriptionEditor()?.stop();
     this.comments()?.stop();
     this.editingDescription.set(!task);
     this.saveStatus.set('');
+    this.requestSearchModel.set({ text: '' });
+    this.selectedRequest.set(null);
     this.taskId.set(task?.id ?? null);
     this.model.set(
       task
