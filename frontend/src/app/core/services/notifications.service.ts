@@ -23,9 +23,22 @@ export class NotificationsService {
   private readonly browser = inject(BrowserNotificationsService);
   private readonly document = inject(DOCUMENT);
   private readonly refreshTick = signal(0);
+  private pending: { scope: string; request: Promise<readonly CrmNotification[]> } | null = null;
+  private refreshAt = 0;
+
+  private load(): Promise<readonly CrmNotification[]> {
+    const profile = this.session.profile();
+    const scope = JSON.stringify([profile?.actor.id, profile?.access]);
+    if (this.pending?.scope === scope) return this.pending.request;
+    const request = this.repository.load().finally(() => {
+      if (this.pending?.request === request) this.pending = null;
+    });
+    this.pending = { scope, request };
+    return request;
+  }
   private readonly read = new RemoteReadStore<readonly CrmNotification[]>(() => {
     this.refreshTick();
-    return this.repository.load();
+    return this.load();
   }, []);
   readonly browserPermission = this.browser.permission.asReadonly();
   readonly loading = this.read.loading.asReadonly();
@@ -81,6 +94,8 @@ export class NotificationsService {
   }
 
   refresh(): void {
+    if (this.pending && Date.now() - this.refreshAt < 250) return;
+    this.refreshAt = Date.now();
     this.refreshTick.update((value) => value + 1);
   }
 
@@ -96,6 +111,8 @@ export class NotificationsService {
     this.markError.set('');
     try {
       await this.repository.markRead(id);
+      this.pending = null;
+      this.refreshAt = 0;
       this.refresh();
       return true;
     } catch (error: unknown) {

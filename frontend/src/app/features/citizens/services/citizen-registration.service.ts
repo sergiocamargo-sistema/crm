@@ -44,10 +44,9 @@ export class CitizenRegistrationService {
     this.releaseDraftPhotos();
     this.store.photos.set([]);
     try {
-      const [configuration, editingData] = await Promise.all([
-        this.repository.loadCitizenRegistration(),
-        id ? this.repository.loadCitizenForEdit(id) : null,
-      ]);
+      const editingData = id ? await this.repository.loadCitizenForEdit(id) : null;
+      const configuration =
+        editingData?.configuration ?? (await this.repository.loadCitizenRegistration());
       if (!this.alive || version !== this.loadVersion) return;
       if (id && !editingData) {
         this.store.notFound.set(true);

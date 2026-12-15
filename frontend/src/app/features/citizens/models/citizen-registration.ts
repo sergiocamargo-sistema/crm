@@ -29,6 +29,7 @@ export interface CitizenRegistrationConfiguration {
 }
 
 export interface CitizenEditingData {
+  readonly configuration?: CitizenRegistrationConfiguration;
   readonly draft: CitizenRegistrationDraft;
   readonly photos: readonly CitizenPhoto[];
   readonly referrer: CitizenSummary | null;

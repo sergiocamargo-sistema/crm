@@ -1,3 +1,4 @@
+import { SessionContext } from './session-context';
 import { inject, Service } from '@angular/core';
 import { AUTH_REPOSITORY } from '../repositories/auth.repository';
 import { backendConfig } from '../config/backend.config';
@@ -17,6 +18,7 @@ export class ApiError extends Error {
 }
 @Service()
 export class ApiClient {
+  private readonly session = inject(SessionContext);
   private readonly auth = inject(AUTH_REPOSITORY);
   private readonly connection = inject(DataConnection);
   private readonly appCheck = inject(AppCheckTokenProvider);
@@ -45,7 +47,19 @@ export class ApiClient {
         }
       }
       const payload = (await response!.json()) as ApiResult<Awaited<ReturnType<BackendApi[K]>>>;
-      if (mutation) this.connection.refresh();
+      if (
+        mutation &&
+        ![
+          'markNotificationCenterRead',
+          'markNotificationRead',
+          'markAllNotificationsRead',
+        ].includes(operation)
+      ) {
+        const epoch = this.session.workspaceVersion()?.epoch;
+        this.connection.refresh(
+          epoch && payload.revision > 0 ? { epoch, revision: payload.revision } : undefined,
+        );
+      }
       return payload.result;
     } finally {
       finish();

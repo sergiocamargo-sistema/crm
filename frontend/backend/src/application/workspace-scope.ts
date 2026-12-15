@@ -588,6 +588,17 @@ export async function loadTaskEdit(
   }
 }
 
+async function loadInteractionAutomation(
+  records: WorkspaceRecords,
+  requestId: string | null,
+): Promise<void> {
+  await Promise.all([
+    records.groups(templates, sets, rules, runs, taskLabels, kanbanColumns),
+    lastRecord(records, taskHistory),
+    requestId ? loadRequestParts(records, requestId, 'tasks') : records.group(independentTasks),
+  ]);
+}
+
 export function operationScope(invocation: ApiInvocation): WorkspaceScope | undefined {
   const { operation, args } = invocation;
   switch (operation) {
@@ -595,6 +606,108 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return citizenRegistrationScope(args[0]);
     case 'createRequest':
       return requestCreationScope(args[0], args[1].occurredAt);
+    case 'updateCitizen':
+      return async (records) => {
+        await Promise.all([
+          citizenRegistrationScope(args[1])(records),
+          records.one(profileEdits, args[0]),
+        ]);
+      };
+    case 'registerContact':
+      return async (records) => {
+        const requestId = args[1].requestId ?? null;
+        await Promise.all([
+          records.one(citizens, args[0]),
+          records.group(`${contacts}.${args[0]}`),
+          requestId ? records.one(requests, requestId) : null,
+          loadInteractionAutomation(records, requestId),
+        ]);
+      };
+    case 'registerRequestContact':
+      return async (records) => {
+        const entry = await records.one<RequestEntry>(requests, args[0]);
+        await Promise.all([
+          records.group(departments),
+          loadInteractionAutomation(records, args[0]),
+          entry?.citizenId ? records.one(citizens, entry.citizenId) : null,
+          entry?.citizenId ? records.group(`${contacts}.${entry.citizenId}`) : null,
+          records.group(`${requestContacts}.${args[0]}`),
+        ]);
+      };
+    case 'startRequestAutomation':
+      return async (records) => {
+        await Promise.all([
+          records.one(requests, args[0]),
+          loadInteractionAutomation(records, args[0]),
+        ]);
+      };
+    case 'retryAutomationRun':
+      return async (records) => {
+        const run = await records.one<AutomationRun>(runs, args[0]);
+        if (!run) return;
+        await Promise.all([
+          records.groups(taskLabels, kanbanColumns),
+          lastRecord(records, taskHistory),
+          run.requestId
+            ? loadRequestParts(records, run.requestId, 'tasks')
+            : records.group(independentTasks),
+        ]);
+      };
+    case 'saveAutomationTemplate':
+      return (records) => records.groups(templates, taskLabels);
+    case 'deleteAutomationTemplate':
+      return (records) => records.groups(templates, sets);
+    case 'saveAutomationSet':
+      return (records) => records.groups(templates, sets);
+    case 'deleteAutomationSet':
+      return (records) => records.groups(sets, rules);
+    case 'saveAutomationRule':
+      return (records) => records.groups(rules, sets, requestPatterns);
+    case 'deleteAutomationRule':
+      return (records) => records.groups(rules);
+    case 'deleteTaskLabel':
+      return async (records) => {
+        await records.groups(
+          taskLabels,
+          independentTasks,
+          requests,
+          requestExtras,
+          templates,
+          runs,
+        );
+        const stored = [...records.records.values()].filter(
+          (record) => record.group === requestExtras && !record.empty,
+        );
+        await forEach(stored, (record) => loadRequestParts(records, record.key, 'tasks'));
+      };
+    case 'deleteRequestPattern':
+      return (records) => records.groups(requestPatterns, requestExtras, rules);
+    case 'deleteDepartment':
+      return async (records) => {
+        await Promise.all([
+          records.groups(departments, requestPatterns, requestExtras),
+          findChildren(records, contacts),
+          findChildren(records, requestContacts),
+        ]);
+      };
+    case 'positionKanbanTask':
+      return async (records) => {
+        await records.groups(
+          requests,
+          requestExtras,
+          independentTasks,
+          departments,
+          taskLabels,
+          kanbanColumns,
+          'crm.kanbanOrder.status',
+          'crm.kanbanOrder.custom',
+        );
+        const stored = [...records.records.values()].filter(
+          (record) => record.group === requestExtras && !record.empty,
+        );
+        await forEach(stored, (record) => loadRequestParts(records, record.key, 'tasks'));
+        await loadTaskEdit(records, args[0]);
+      };
     case 'loadCitizenRegistration':
       return async (records) => {
         await records.one('config', 'registrationConfiguration');
@@ -667,7 +780,23 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
         ]);
       };
     case 'loadReferralBranch':
-      return (records) => records.groups(citizens, profileEdits);
+      return async (records) => {
+        await Promise.all([
+          records.find([equals('group', citizens)], {
+            select: [
+              ...stateFields,
+              'value.id',
+              'value.name',
+              'value.initials',
+              'value.referrerId',
+              'value.cabinetRating',
+            ],
+          }),
+          records.find([equals('group', profileEdits)], {
+            select: [...stateFields, 'value.cabinetRating'],
+          }),
+        ]);
+      };
     case 'saveLabelTemplate':
       return (records) => records.groups('labels.templates', 'labels.templateHistory');
     case 'saveLabelFormat':
@@ -757,10 +886,24 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       };
     case 'loadAutomationWorkspace':
       return async (records) => {
-        await Promise.all([
-          loadBoard(records, false),
-          records.groups(templates, sets, rules, runs, requestPatterns),
-        ]);
+        await records.groups(templates, sets, rules, runs, requestPatterns, taskLabels);
+        const executions = await records.group<AutomationRun>(runs);
+        const taskIds = [
+          ...new Set(
+            executions.flatMap((run) =>
+              run.steps.flatMap((step) => (step.taskId ? [step.taskId] : [])),
+            ),
+          ),
+        ];
+        const missing: string[] = [];
+        await forEach(taskIds, async (id) => {
+          if (!(await loadTask(records, id))) missing.push(id);
+        });
+        if (missing.length) {
+          await records.find([equals('group', requestExtras)], {
+            select: [...stateFields, 'value.tasks'],
+          });
+        }
       };
     case 'listRequestAutomationPlans':
       return async (records) => {
@@ -801,7 +944,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
     case 'saveRequest': {
       const id = args[0];
       const applicant = args[1].citizenId;
-      if (!id) return undefined;
+      if (!id) return requestCreationScope(applicant, new Date().toISOString());
       return async (records) => {
         const entry = await records.one<RequestEntry>(requests, id);
         await Promise.all([

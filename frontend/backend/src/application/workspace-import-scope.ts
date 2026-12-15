@@ -2,7 +2,9 @@ import type { RegistrationMemory } from '../../../src/app/domain/citizen-registr
 import type { CitizenRegistrationCommand } from '../../../src/app/features/citizens/models/citizen-registration';
 import type { WorkspaceScope } from './workspace-records';
 
-export function citizenRegistrationScope(command: CitizenRegistrationCommand): WorkspaceScope {
+export function citizenRegistrationScope(
+  command: Pick<CitizenRegistrationCommand, 'requestId' | 'review'>,
+): WorkspaceScope {
   return async (records) => {
     const [priorReview] = await Promise.all([
       records.one<RegistrationMemory['reviews'][number]>(

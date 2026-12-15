@@ -87,6 +87,7 @@ export class CitizenRegistration {
     if (!person) return null;
     const referrer = this.registry.citizens().find((member) => member.id === person.referrerId);
     return {
+      configuration: await this.configuration(),
       draft: this.toDraft(person),
       photos: person.photos,
       referrer: referrer

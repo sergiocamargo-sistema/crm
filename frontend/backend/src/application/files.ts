@@ -37,6 +37,38 @@ export function validateFileUpload(name: string, mime: string, data: Uint8Array)
 
 export class FilesService {
   private readonly urls = new Map<string, { url: string; expires: number }>();
+  private readonly pendingUrls = new Map<string, Promise<string>>();
+  private signing = 0;
+  private readonly signingQueue: Array<() => void> = [];
+
+  private async readUrl(id: string): Promise<string> {
+    const cached = this.urls.get(id);
+    if (cached && cached.expires > Date.now() + 60_000) return cached.url;
+    const pending = this.pendingUrls.get(id);
+    if (pending) return pending;
+    const request = this.signUrl(id).finally(() => this.pendingUrls.delete(id));
+    this.pendingUrls.set(id, request);
+    return request;
+  }
+
+  private async signUrl(id: string): Promise<string> {
+    if (this.signing >= 12) await new Promise<void>((resolve) => this.signingQueue.push(resolve));
+    else this.signing++;
+    try {
+      const file = await this.database.get<StoredFile>('crmFiles', id);
+      if (!file || file.deleting) return '';
+      const expires = Date.now() + (file.mimeType.startsWith('audio/') ? 60 : 10) * 60_000;
+      const url = await this.storage.signedReadUrl(file.path, new Date(expires), file.mimeType);
+      if (this.urls.size > 1000) this.urls.clear();
+      this.urls.set(id, { url, expires });
+      return url;
+    } finally {
+      const next = this.signingQueue.shift();
+      if (next) next();
+      else this.signing--;
+    }
+  }
+
   constructor(
     private readonly database: DocumentDatabase,
     private readonly storage: FileStorage,
@@ -123,17 +155,7 @@ export class FilesService {
       ['src', 'url'].includes(field) &&
       value.startsWith('crm-file://')
     ) {
-      const id = value.slice(11);
-      const cached = this.urls.get(id);
-      if (cached && cached.expires > Date.now() + 60_000) return cached.url;
-      const file = await this.database.get<StoredFile>('crmFiles', id);
-      if (!file || file.deleting) return '';
-      // Áudio usa requisições por trechos: preservar uma hora para reprodução e busca no player.
-      const expires = Date.now() + (file.mimeType.startsWith('audio/') ? 60 : 10) * 60_000;
-      const url = await this.storage.signedReadUrl(file.path, new Date(expires), file.mimeType);
-      if (this.urls.size > 1000) this.urls.clear();
-      this.urls.set(id, { url, expires });
-      return url;
+      return this.readUrl(value.slice(11));
     }
     if (Array.isArray(value)) return Promise.all(value.map((item) => this.hydrate(item)));
     if (value && typeof value === 'object') {

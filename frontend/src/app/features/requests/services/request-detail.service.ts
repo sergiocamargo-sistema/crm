@@ -73,7 +73,11 @@ export class RequestDetailService {
     return new RemoteReadStore(() => this.loadDetail(id()), null, id);
   }
 
-  observeAutomationPlans(patternId: Signal<string | null | undefined>, requestId?: Signal<string>) {
+  observeAutomationPlans(
+    patternId: Signal<string | null | undefined>,
+    requestId?: Signal<string>,
+    enabled?: Signal<boolean>,
+  ) {
     return new RemoteReadStore(
       () => {
         const pattern = patternId();
@@ -83,6 +87,7 @@ export class RequestDetailService {
       },
       [],
       () => [patternId(), requestId?.()],
+      enabled,
     );
   }
 

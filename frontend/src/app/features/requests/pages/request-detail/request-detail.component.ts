@@ -135,6 +135,7 @@ export class RequestDetailComponent {
   private readonly automationPlans = this.service.observeAutomationPlans(
     computed(() => this.workspace()?.extras.patternId),
     this.id,
+    computed(() => this.selectedActivity() === 'tasks'),
   ).state;
   protected readonly availableAutomations = computed(() =>
     this.automationPlans().filter((plan) => plan.enabled),

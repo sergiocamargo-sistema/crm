@@ -23,6 +23,7 @@ export class WorkspaceSyncService {
       if (owner !== this.previousOwner) {
         this.previousOwner = owner;
         this.previous = null;
+        this.connection.resetVersion();
         this.pending = null;
       }
       if (!owner) return;
@@ -41,9 +42,10 @@ export class WorkspaceSyncService {
   private updateVersion(version: WorkspaceVersion): void {
     if (
       this.previous &&
-      (version.epoch !== this.previous.epoch || version.revision !== this.previous.revision)
+      (version.epoch !== this.previous.epoch || version.revision !== this.previous.revision) &&
+      !this.connection.hasVersion(version)
     )
-      this.connection.refresh();
+      this.connection.refresh(version);
     this.previous = version;
   }
   private async check(): Promise<void> {

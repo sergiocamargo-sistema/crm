@@ -19,7 +19,11 @@ import {
 import type { CursorPage, PageRequest } from '../../../src/app/domain/contracts/pagination';
 import { createCrmEngine } from '../../../src/app/domain/crm-engine';
 import { currentCitizenCalendarDate } from '../../../src/app/features/citizens/models/citizen-birth-filters';
-import type { DatabaseCountQuery, DatabaseReader, DocumentDatabase } from '../ports/document-database';
+import type {
+  DatabaseCountQuery,
+  DatabaseReader,
+  DocumentDatabase,
+} from '../ports/document-database';
 import type { RequestContext } from './access';
 import { ApplicationError } from './error';
 import { SearchCache, matchesSearch } from './search-cache';
@@ -111,7 +115,21 @@ export class PagedQueries {
     const data = await this.cached(
       this.queryKey(context, 'citizen-address-review-source', ''),
       async () => {
-        const snapshot = await this.workspaces.load((records) => records.groups('crm.citizens'));
+        const snapshot = await this.workspaces.load(async (records) => {
+          await records.find([{ field: 'group', operator: 'equals', value: 'crm.citizens' }], {
+            select: [
+              'group',
+              'key',
+              'position',
+              'empty',
+              'value.id',
+              'value.name',
+              'value.address',
+              'value.addresses',
+              'value.neighborhood',
+            ],
+          });
+        });
         return {
           value: pendingCitizenAddresses(snapshot.state.crm.citizens),
           version: { epoch: snapshot.epoch, revision: snapshot.revision },
@@ -269,7 +287,7 @@ export class PagedQueries {
     const total = stored - (sentinel?.empty ? 1 : 0);
     if (total !== indexed) return null;
     const selected = rows.slice(0, page.limit);
-    for (const { id, value } of selected) records.records.set(id, value);
+    for (const { id, value } of selected) records.include(id, value, requestListPageFields);
     const items = selected.map(({ value }) => ({ id: value.key }));
     const continuation = rows.length > page.limit ? (items.at(-1)?.id ?? null) : null;
     return this.pageResult(items, total, continuation, version, key);
@@ -496,16 +514,17 @@ export class PagedQueries {
       matchedTotal,
       epoch: version.epoch,
       revision: version.revision,
-      nextCursor: after !== null
-        ? Buffer.from(
-            JSON.stringify({
-              epoch: version.epoch,
-              revision: version.revision,
-              query,
-              after,
-            }),
-          ).toString('base64url')
-        : null,
+      nextCursor:
+        after !== null
+          ? Buffer.from(
+              JSON.stringify({
+                epoch: version.epoch,
+                revision: version.revision,
+                query,
+                after,
+              }),
+            ).toString('base64url')
+          : null,
     };
   }
 }

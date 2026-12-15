@@ -1251,7 +1251,12 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
       throw new Error(
         'Esta etiqueta está em uma tarefa modelo ou etapa pendente de automação. Remova os vínculos antes de excluir.',
       );
-    if (this.loadKanbanWorkspace().tasks.some((task) => task.labelIds.includes(id))) {
+    if (
+      [
+        ...this.independentTasks(),
+        ...Object.values(this.requestExtras()).flatMap((extras) => extras.tasks ?? []),
+      ].some((task) => task.labelIds.includes(id))
+    ) {
       throw new Error(
         'Esta etiqueta está vinculada a tarefas. Remova os vínculos antes de excluir.',
       );
@@ -1564,18 +1569,21 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
 
   registerRequestContact(requestId: string, contact: NewCitizenInteraction): void {
     if (contact.type === 'request') throw new Error('Use a criação de solicitação.');
-    const detail = this.loadRequestWorkspace(requestId);
-    if (!detail) throw new Error('Solicitação não encontrada.');
+    const entry = this.requests().find(({ record }) => record.id === requestId);
+    const extras = this.requestExtras()[requestId];
+    if (!entry || !extras) throw new Error('Solicitação não encontrada.');
+    const request = this.requestWithDepartment(entry.record);
+    const citizen = this.citizens().find((person) => person.id === entry.citizenId);
     const value = {
       ...contact,
       requestId,
-      protocol: detail.request.protocol,
-      ...(detail.extras.departmentId
-        ? { department: detail.request.department, departmentId: detail.extras.departmentId }
+      protocol: request.protocol,
+      ...(extras.departmentId
+        ? { department: request.department, departmentId: extras.departmentId }
         : {}),
     };
-    if (detail.citizen) {
-      this.registerContact(detail.citizen.id, value);
+    if (citizen) {
+      this.registerContact(citizen.id, value);
       return;
     }
     const interaction = this.createInteractionRecord(value);
@@ -1680,11 +1688,10 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
   }
 
   async loadAutomationWorkspace(query: string) {
-    return this.automation.workspace(
-      query,
-      this.automationCatalog(),
-      this.loadKanbanWorkspace().tasks,
-    );
+    return this.automation.workspace(query, this.automationCatalog(), [
+      ...this.independentTasks(),
+      ...Object.values(this.requestExtras()).flatMap((extras) => extras.tasks ?? []),
+    ]);
   }
   async saveAutomationTemplate(
     id: string | null,

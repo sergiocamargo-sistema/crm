@@ -1,4 +1,4 @@
-import { DestroyRef, effect, inject, Service, untracked } from '@angular/core';
+import { DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
 import { ApiError } from '../../../core/backend/api-client';
 import { SessionContext } from '../../../core/backend/session-context';
 import { DataConnection } from '../../../core/backend/data-connection';
@@ -24,6 +24,7 @@ export class BackupService {
   private readonly connection = inject(DataConnection);
   readonly store = new BackupStore();
   readonly supported = localBackupSupported();
+  private readonly active = signal(false);
   private identity: LocalBackupIdentity | null = null;
   private actorId: string | null = null;
   private loadSequence = 0;
@@ -45,6 +46,7 @@ export class BackupService {
         this.activeRun?.abort();
         this.actorId = profile.actor.id;
       }
+      if (!this.active()) return;
       untracked(() => {
         void this.load();
       });
@@ -57,13 +59,26 @@ export class BackupService {
     };
     window.addEventListener('beforeunload', warn);
     const timer = window.setInterval(() => {
-      if (this.actorId && document.visibilityState === 'visible' && !this.store.busy())
+      if (
+        this.active() &&
+        this.actorId &&
+        document.visibilityState === 'visible' &&
+        !this.store.busy()
+      )
         void this.load();
     }, 300_000);
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('beforeunload', warn);
       window.clearInterval(timer);
     });
+  }
+
+  activate(): void {
+    this.active.set(true);
+  }
+
+  deactivate(): void {
+    this.active.set(false);
   }
 
   async load(): Promise<void> {

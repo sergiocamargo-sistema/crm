@@ -1,7 +1,7 @@
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { disabled, form, FormField, maxLength, minLength, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import type { BackupDevice } from '../../../domain/contracts/local-backup';
@@ -55,6 +55,11 @@ export class BackupPageComponent {
   private readonly enrollDialog = viewChild.required<ManagementDialogComponent>('enrollDialog');
   private readonly runDialog = viewChild.required<ManagementDialogComponent>('runDialog');
   private readonly revokeDialog = viewChild.required<ManagementDialogComponent>('revokeDialog');
+
+  constructor() {
+    this.service.activate();
+    inject(DestroyRef).onDestroy(() => this.service.deactivate());
+  }
 
   protected async enroll(event: SubmitEvent): Promise<void> {
     event.preventDefault();
