@@ -59,12 +59,26 @@
     [attr.aria-busy]="listState.loading() || list.pages.loadingMore()"
   >
     <div class="results-toolbar">
-      <p class="results-count" role="status" aria-atomic="true">
-        @if (!listState.loading() && !listState.error()) {
-          {{ listState.results().length }} de {{ listState.matchedTotal() }} munícipes
+      <div class="results-summary">
+        <p class="results-count" role="status" aria-atomic="true">
+          @if (!listState.loading() && !listState.error()) {
+            {{ listState.results().length }} de {{ listState.matchedTotal() }} munícipes
+          }
+        </p>
+        @if (listState.selectionMode()) {
+          <span class="badge" role="status" aria-atomic="true">
+            {{ listState.selectedIds().length }} selecionados
+          </span>
+          @if (
+            !listState.loading() && !listState.error() && listState.selectedOutsideResultsCount()
+          ) {
+            <span class="results-count"
+              >{{ listState.selectedOutsideResultsCount() }} fora desta busca</span
+            >
+          }
         }
-      </p>
-      <div class="selection-toolbar">
+      </div>
+      <div class="selection-toolbar" role="group" aria-label="Ações da seleção">
         <button
           #selectionTrigger
           type="button"
@@ -75,19 +89,13 @@
           {{ listState.selectionMode() ? 'Selecionar todos' : 'Selecionar resultados' }}
         </button>
         @if (listState.selectionMode()) {
-          <span role="status" aria-atomic="true">
-            {{ listState.selectedIds().length }} selecionados no total
-            @if (
-              !listState.loading() && !listState.error() && listState.selectedOutsideResultsCount()
-            ) {
-              · {{ listState.selectedOutsideResultsCount() }} fora desta busca
-            }
-          </span>
           @if (access.has('records.write')) {
             <button
               #assignLabels
               type="button"
-              class="button"
+              class="icon-button"
+              aria-label="Adicionar categorias aos munícipes selecionados"
+              title="Adicionar categorias"
               aria-haspopup="dialog"
               aria-controls="citizen-label-assignment"
               [disabled]="
@@ -95,11 +103,17 @@
               "
               (click)="openLabelAssignment(assignLabels)"
             >
-              <app-icon name="tag" />Adicionar categorias
+              <app-icon name="tag" />
             </button>
           }
-          <button type="button" class="text-button" (click)="clearSelection(selectionTrigger)">
-            Limpar seleção
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Limpar seleção"
+            title="Limpar seleção"
+            (click)="clearSelection(selectionTrigger)"
+          >
+            <app-icon name="close" />
           </button>
         }
       </div>
