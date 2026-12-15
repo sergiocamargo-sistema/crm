@@ -446,7 +446,10 @@
         [accept]="service.photoAccept"
         (change)="addPhotos($event)"
       />
-      <p class="field-hint">Até 20 MB por foto. A primeira será a principal.</p>
+      <p class="field-hint">
+        Até 20 MB por foto. A resolução é reduzida automaticamente ao salvar. A primeira será a
+        principal.
+      </p>
       <app-photo-gallery
         galleryId="new-citizen-photos"
         title="Fotos do cadastro"

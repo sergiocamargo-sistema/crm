@@ -15,13 +15,16 @@
     <button
       type="button"
       class="icon-button"
-      aria-label="Anexar fotos, áudios e documentos ao cartão"
+      aria-label="Anexar fotos, vídeos, áudios e documentos ao cartão"
       title="Adicionar anexo"
       (click)="filePicker.click()"
     >
       <app-icon name="plus" />
     </button>
   </div>
+  <p class="field-hint">
+    Fotos e vídeos são reduzidos automaticamente ao anexar. Até 20 MB por arquivo.
+  </p>
   @if (taskState.loading()) {
     <app-loading-spinner label="Carregando anexos do cartão..." />
   } @else if (taskState.error(); as error) {
@@ -55,7 +58,7 @@
     <app-audio-attachments [attachments]="audios()" label="Áudios do cartão" />
   }
   @if (!taskState.loading() && !taskState.error() && !attachments().length) {
-    <p class="empty-attachments">Fotos, áudios e documentos deste cartão.</p>
+    <p class="empty-attachments">Fotos, vídeos, áudios e documentos deste cartão.</p>
   }
   @if (failure()) {
     <p class="form-error" role="alert">{{ failure() }}</p>

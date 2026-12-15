@@ -19,3 +19,13 @@ await build({
   bundle: true,
   packages: 'external',
 });
+
+await build({
+  entryPoints: ['src/media-image.ts'],
+  outfile: 'lib/media-image.cjs',
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  bundle: true,
+  packages: 'external',
+});

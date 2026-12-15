@@ -107,7 +107,7 @@ export class ApiClient {
     signal?.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(
       () => controller.abort(new DOMException('Tempo esgotado.', 'TimeoutError')),
-      60_000,
+      path === '/v1/files' ? 170_000 : 60_000,
     );
     try {
       const authorization = Promise.all([this.auth.getToken(forceRefresh), this.appCheck.token()]);

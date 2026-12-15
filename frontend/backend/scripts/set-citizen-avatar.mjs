@@ -13,6 +13,16 @@ await build({
   bundle: true,
   packages: 'external',
 });
+await build({
+  absWorkingDir: backend,
+  entryPoints: ['src/media-image.ts'],
+  outfile: 'lib/media-image.cjs',
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  bundle: true,
+  packages: 'external',
+});
 const child = spawn(process.execPath, ['lib/set-citizen-avatar.cjs', ...process.argv.slice(2)], {
   cwd: backend,
   stdio: 'inherit',

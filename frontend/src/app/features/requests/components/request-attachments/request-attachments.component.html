@@ -6,13 +6,16 @@
   <button
     type="button"
     class="icon-button"
-    aria-label="Adicionar fotos, áudios e documentos"
+    aria-label="Adicionar fotos, vídeos, áudios e documentos"
     title="Adicionar anexos"
     (click)="filePicker.click()"
   >
     <app-icon name="plus" />
   </button>
 </div>
+<p class="field-hint">
+  Fotos e vídeos são reduzidos automaticamente ao anexar. Até 20 MB por arquivo.
+</p>
 
 @if (photos().length) {
   <app-photo-gallery
@@ -61,7 +64,9 @@
   <app-audio-attachments [attachments]="audios()" label="Áudios da solicitação" />
 }
 @if (!attachments().length) {
-  <p class="empty-attachments">Adicione fotos, áudios ou documentos relacionados à solicitação.</p>
+  <p class="empty-attachments">
+    Adicione fotos, vídeos, áudios ou documentos relacionados à solicitação.
+  </p>
 }
 @if (failure()) {
   <p class="form-error" role="alert">{{ failure() }}</p>

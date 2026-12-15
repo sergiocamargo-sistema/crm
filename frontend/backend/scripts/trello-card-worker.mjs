@@ -18,6 +18,16 @@ await build({
   packages: 'external',
   write: true,
 });
+await build({
+  absWorkingDir: backend,
+  entryPoints: ['src/media-image.ts'],
+  outfile: 'lib/media-image.cjs',
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  bundle: true,
+  packages: 'external',
+});
 if (prepareOnly) {
   process.stdout.write(JSON.stringify({ worker: output, ready: true }) + '\n');
 } else {

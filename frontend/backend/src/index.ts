@@ -30,13 +30,13 @@ export const crmMaintenance = maintenance(database, storage);
 export const crmApi = onRequest(
   {
     region: 'southamerica-east1',
-    memory: '512MiB',
+    memory: '1GiB',
     serviceAccount: 'crm-backend@sergio-6ceff.iam.gserviceaccount.com',
     invoker: 'public',
     minInstances: 0,
     maxInstances: 2,
     concurrency: 4,
-    timeoutSeconds: 60,
+    timeoutSeconds: 180,
     cors: false,
   },
   async (request, response) => {

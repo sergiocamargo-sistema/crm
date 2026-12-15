@@ -1,3 +1,4 @@
+import { prepareMediaUpload } from './media-upload';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FileStorage } from '../ports/file-storage';
 import type { DocumentDatabase } from '../ports/document-database';
@@ -81,19 +82,23 @@ export class FilesService {
     data: Uint8Array,
   ): Promise<{ reference: string; name: string; mimeType: string; size: number }> {
     const verifiedMime = validateFileUpload(name, mime, data);
-    const id = randomUUID();
     requirePermission(context.member, 'files.upload');
+    const prepared = await prepareMediaUpload(name, verifiedMime, data);
+    name = prepared.name;
+    data = prepared.data;
+    const storedMime = validateFileUpload(name, prepared.mimeType, data);
+    const id = randomUUID();
     const metadata: StoredFile = {
       path: `crm/${id}`,
       ownerId: context.identity.id,
       name,
-      mimeType: verifiedMime,
+      mimeType: storedMime,
       size: data.length,
       createdAt: new Date().toISOString(),
       attached: false,
       sha256: createHash('sha256').update(data).digest('hex'),
     };
-    await this.storage.write(metadata.path, data, verifiedMime);
+    await this.storage.write(metadata.path, data, storedMime);
     try {
       await this.database.atomic(async (transaction) => {
         const member = await transaction.get<MemberAccess>('teamAccess', context.identity.id);
@@ -106,7 +111,7 @@ export class FilesService {
       await this.storage.remove(metadata.path);
       throw error;
     }
-    return { reference: `crm-file://${id}`, name, mimeType: verifiedMime, size: data.length };
+    return { reference: `crm-file://${id}`, name, mimeType: storedMime, size: data.length };
   }
   async authorizeReferences(
     context: RequestContext,

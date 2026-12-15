@@ -37,7 +37,7 @@ export class RequestDetailService {
     for (const file of files) {
       if (!attachmentType(file.name, file.type))
         throw new Error(
-          `O formato de “${file.name}” não é aceito. Escolha uma foto, áudio, PDF ou documento de texto, planilha ou apresentação.`,
+          `O formato de “${file.name}” não é aceito. Escolha uma foto, vídeo, áudio, PDF ou documento de texto, planilha ou apresentação.`,
         );
       if (file.size > MAX_ATTACHMENT_SIZE)
         throw new Error(`“${file.name}” excede o limite de 20 MB por arquivo.`);

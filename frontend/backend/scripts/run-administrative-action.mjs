@@ -13,6 +13,16 @@ await build({
   bundle: true,
   packages: 'external',
 });
+await build({
+  absWorkingDir: backend,
+  entryPoints: ['src/media-image.ts'],
+  outfile: 'lib/media-image.cjs',
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  bundle: true,
+  packages: 'external',
+});
 const child = spawn(
   process.execPath,
   ['lib/run-administrative-action.cjs', ...process.argv.slice(2)],
