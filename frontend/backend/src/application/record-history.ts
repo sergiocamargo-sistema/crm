@@ -141,18 +141,37 @@ export class RecordHistory {
       const key = this.key(context, subject);
       const cursor = this.cursor(page, key, version);
       const prefix = subjectPrefix(subject);
-      if (cursor && !cursor.after.startsWith(prefix))
+      if (
+        cursor &&
+        (!cursor.after.startsWith(prefix) ||
+          !/^\d{16}-[a-f0-9-]{36}$/u.test(cursor.after.slice(prefix.length)))
+      )
         throw new ApplicationError(400, 'INVALID_CURSOR', 'Continuação inválida.');
       const [rows, total] = await Promise.all([
-        reader.find<StoredHistoryEvent>('crmRecordHistory', {
-          filters: [
-            { field: '__name__', operator: 'greater-than', value: prefix },
-            { field: '__name__', operator: 'at-most', value: prefix + '\uf8ff' },
-          ],
-          order: { field: '__name__', direction: 'descending' },
-          startAfterId: cursor?.after,
-          limit: page.limit + 1,
-        }),
+        reader
+          .find<StoredHistoryEvent>('crmRecordHistory', {
+            filters: [
+              { field: 'subject.kind', operator: 'equals', value: subject.kind },
+              { field: 'subject.id', operator: 'equals', value: subject.id },
+            ],
+            order: { field: 'revision', direction: 'descending' },
+            startAfterId: cursor?.after,
+            ...(cursor
+              ? { startAfterValue: Number(cursor.after.slice(prefix.length, prefix.length + 16)) }
+              : {}),
+            limit: page.limit + 1,
+          })
+          .catch((error: unknown) => {
+            const code =
+              error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+            if (code === 9 || code === 'failed-precondition')
+              throw new ApplicationError(
+                503,
+                'HISTORY_INDEX_PENDING',
+                'O histórico está sendo preparado. Tente novamente em instantes.',
+              );
+            throw error;
+          }),
         reader.get<{ total: number }>('crmRecordHistoryHeads', prefix),
       ]);
       const selected = rows.slice(0, page.limit);

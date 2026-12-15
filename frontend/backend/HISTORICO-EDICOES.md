@@ -39,3 +39,11 @@ O gerador inclui o contrato de histórico e importa RecordHistorySubject. O arte
 Foram removidos os textos estáticos antigos de “dados fictícios/demonstração” da ficha e home ativas. Eles eram resíduos de apresentação, sem chave de seleção de persistência; providers continuam HTTP. Caixa de entrada arquivada e guia estático do design system não participam desse fluxo.
 
 Diagnóstico incluiu leitura de logs existentes da API; não foram feitas edições ou reversões de demonstração. Compilações de publicação e validação funcional seguem a preferência do usuário, sem execução de testes ou navegador.
+
+## Correção da ordenação no Firestore — 15/12/2026
+
+Após liberar o schema HTTP, o usuário relatou histórico ainda vazio. Diagnóstico somente leitura dos metadados existentes confirmou 3.297 entradas de índice e quatro eventos no munícipe consultado, incluindo updateCitizen e saveObservations recentes. A consulta anterior com intervalo de prefixo e `__name__ DESC` retornou FAILED_PRECONDITION solicitando índice; a consulta ascendente de diagnóstico confirmou que os eventos estavam íntegros. Não houve cadastro/edição/reversão de demonstração.
+
+A listagem passa a consultar igualdade por `subject.kind` e `subject.id`, ordenando `revision DESC` com ID como desempate. Índice composto declarado em firestore.indexes.json: subject.kind ASC, subject.id ASC, revision DESC. Os documentos existentes já têm esses campos; não há backfill, migração, recriação de eventos ou mudança no formato das chaves.
+
+O cursor existente continua contendo o ID prefixado. A revisão numérica de dezesseis dígitos é extraída desse ID para fornecer o startAfterValue ao adaptador, preservando o avanço exclusivo por revisão/ID. Prefixo e sufixo do cursor são validados. Enquanto o índice estiver indisponível, erro 503 HISTORY_INDEX_PENDING informa preparação e permite tentar novamente, sem apresentar a ausência do índice como resultado vazio. Autorização, isolamento por registro, limite de página e filtros de visibilidade permanecem no servidor.
