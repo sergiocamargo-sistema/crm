@@ -156,6 +156,7 @@ export interface CitizenDetail extends CitizenSummary {
     readonly type: string;
     readonly value: string;
     readonly issuer: string;
+    readonly name?: string;
   }[];
   readonly referrerId?: string;
   readonly cabinetRating: CabinetRating | null;

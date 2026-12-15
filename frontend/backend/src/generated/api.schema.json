@@ -3660,6 +3660,9 @@
               },
               "issuer": {
                 "type": "string"
+              },
+              "name": {
+                "type": "string"
               }
             },
             "required": [
@@ -3911,6 +3914,9 @@
                 "type": "string"
               },
               "issuer": {
+                "type": "string"
+              },
+              "name": {
                 "type": "string"
               }
             },

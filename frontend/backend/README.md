@@ -227,3 +227,13 @@ Referências oficiais consultadas em 25/11/2026: [backups](https://firebase.goog
 ## Histórico de edições — 07/12/2026
 
 Munícipes e solicitações possuem histórico próprio das edições cadastrais, com antes/depois, autoria verificada, data/hora e reversão transacional registrada como nova edição. A linha do tempo mantém atendimentos, comentários e demais ações; estes não fazem parte do histórico de edições. Ver [HISTORICO-EDICOES.md](HISTORICO-EDICOES.md) para escopo, permissões, limites de reversão, retenção e backups.
+
+## Documentos do munícipe — 15/12/2026
+
+Cadastro e edição usam a seção Documentos para CPF, RG, CRA e CNS. CRA não tem mais um controle nos dados gerais. O catálogo retornado pelo domínio inclui as opções atuais mesmo quando a configuração persistida é anterior, preservando tipos adicionais. Não há migração de configuração ou de registros reais na publicação.
+
+O formulário projeta o CRA legado como documento ao editar/recuperar rascunhos antigos. Na gravação explícita, o valor do documento CRA alimenta também o campo compatível `cra`, usado pelos resumos existentes. Remover o CRA envia a limpeza explícita desse campo. Apenas um CRA é permitido, com o limite anterior de 60 caracteres; o limite de vinte outros documentos é preservado para permitir editar acervos que já tinham vinte documentos e um CRA separado. A projeção não grava nada durante a leitura.
+
+Documento `other` recebe `name` opcional no contrato para leitura de dados anteriores, obrigatório ao concluir um documento desse tipo no novo fluxo, com até 100 caracteres. O nome aparece no cadastro e na projeção da ficha; identidade de documento `other` considera também o nome normalizado. Documentos antigos sem nome podem ser lidos e exigem identificação ao editar seus documentos pelo novo formulário.
+
+Órgão emissor foi retirado da interface; o campo legado `issuer` permanece no contrato e nos registros para evitar exclusão de informação existente. A nova projeção de dados pessoais mostra o número sem acrescentar órgão emissor. Rascunhos automáticos reutilizam os mesmos campos e a conclusão continua explícita. Foram executadas somente compilações necessárias à publicação; validação funcional pelo usuário.

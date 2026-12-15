@@ -8,5 +8,7 @@ export const CITIZEN_GENDERS = [
 export const CITIZEN_DOCUMENT_TYPES = [
   { value: 'cpf', label: 'CPF' },
   { value: 'rg', label: 'RG' },
+  { value: 'cra', label: 'CRA (Secretaria de Saúde)' },
+  { value: 'cns', label: 'CNS (Cartão Nacional de Saúde)' },
   { value: 'other', label: 'Outro documento' },
 ] as const;

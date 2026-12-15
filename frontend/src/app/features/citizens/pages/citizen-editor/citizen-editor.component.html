@@ -84,10 +84,6 @@
             ><span class="form-label">Profissão</span
             ><input class="form-input" [formField]="fields.occupation"
           /></label>
-          <label
-            ><span class="form-label">CRA (Secretaria de Saúde)</span
-            ><input class="form-input" [formField]="fields.cra"
-          /></label>
           <app-cabinet-rating
             class="wide"
             controlId="new-citizen-cabinet-rating"
@@ -273,10 +269,25 @@
                 ><span class="form-label">Número</span
                 ><input class="form-input" [formField]="fields.documents[index].value"
               /></label>
-              <label
-                ><span class="form-label">Órgão emissor</span
-                ><input class="form-input" [formField]="fields.documents[index].issuer"
-              /></label>
+              @if (doc.type === 'other') {
+                <label>
+                  <span class="form-label">Nome do documento</span>
+                  <input
+                    class="form-input"
+                    [formField]="fields.documents[index].name"
+                    aria-required="true"
+                    [attr.aria-describedby]="'document-name-error-' + doc.key"
+                  />
+                </label>
+                @if (
+                  (attempted() || fields.documents[index].name().touched()) &&
+                  fields.documents[index].name().invalid()
+                ) {
+                  <p class="form-error" [id]="'document-name-error-' + doc.key">
+                    Informe o nome do documento com até 100 caracteres.
+                  </p>
+                }
+              }
             </div>
             <button
               #removeDocument

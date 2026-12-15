@@ -18,7 +18,7 @@ export interface CitizenRegistrationDraft {
   phones: { key: string; number: string; label: string; whatsapp: boolean }[];
   emails: { key: string; address: string; label: string }[];
   addresses: CitizenAddressDraft[];
-  documents: { key: string; type: string; value: string; issuer: string }[];
+  documents: { key: string; type: string; value: string; issuer: string; name?: string }[];
   categories: string[];
   referrerId: string;
   cabinetRating: CabinetRating | null;
@@ -101,4 +101,12 @@ export function validCitizenPhone(value: string): boolean {
     !value.trim() ||
     (/^\+?[\d\s().-]+$/u.test(value) && /^\d{8,15}$/u.test(citizenPhoneDigits(value)))
   );
+}
+
+/** Normaliza campos de apresentação e recupera o CRA de rascunhos anteriores. */
+export function editableCitizenDraft(draft: CitizenRegistrationDraft) {
+  const documents = draft.documents.map((doc) => ({ ...doc, name: doc.name ?? '' }));
+  if (draft.cra && !documents.some((doc) => doc.type === 'cra'))
+    documents.push({ key: 'legacy-cra', type: 'cra', value: draft.cra, issuer: '', name: '' });
+  return { ...structuredClone(draft), documents };
 }

@@ -1,3 +1,4 @@
+import { CITIZEN_DOCUMENT_TYPES } from './registration-catalog';
 import { splitAddressLine } from './postal-address';
 import { postalAddressError } from './postal-address';
 import type { TeamContext } from './team-context';
@@ -48,8 +49,16 @@ const addressLine = ({ street, number }: CitizenAddressDraft): string =>
   [street, number].filter(Boolean).join(', ');
 const addressIdentity = ({ street, city }: { street: string; city: string }): string =>
   JSON.stringify([normalize(street), normalize(city)]);
-const documentIdentity = ({ type, value }: { type: string; value: string }): string =>
-  `${type}:${documentValue(value)}`;
+const documentIdentity = ({
+  type,
+  value,
+  name,
+}: {
+  type: string;
+  value: string;
+  name?: string;
+}): string =>
+  `${type}:${type === 'other' ? normalize(name ?? '') + ':' : ''}${documentValue(value)}`;
 
 const isDocumentField = (
   field: string,
@@ -62,12 +71,22 @@ const isDocumentField = (
   );
 
 export class CitizenRegistration {
+  private readonly config: CitizenRegistrationConfiguration;
   constructor(
     private readonly registry: CitizenRegistry,
     private readonly team: TeamContext,
-    private readonly config: CitizenRegistrationConfiguration,
+    config: CitizenRegistrationConfiguration,
     memory?: RegistrationMemory,
   ) {
+    this.config = {
+      ...config,
+      documentTypes: [
+        ...CITIZEN_DOCUMENT_TYPES,
+        ...config.documentTypes.filter(
+          (type) => !CITIZEN_DOCUMENT_TYPES.some(({ value }) => value === type.value),
+        ),
+      ],
+    };
     for (const [id, value] of memory?.completed ?? []) this.completed.set(id, value);
     for (const [id, value] of memory?.reviews ?? []) this.reviews.set(id, value);
   }
@@ -212,12 +231,14 @@ export class CitizenRegistration {
   }
 
   private documents(person: CitizenDetail): NonNullable<CitizenDetail['documents']> {
-    return (
+    const documents =
       person.documents ??
       person.personalData
         .filter(({ label }) => ['CPF', 'RG'].includes(label))
-        .map(({ label, value }) => ({ type: label.toLowerCase(), value, issuer: '' }))
-    );
+        .map(({ label, value }) => ({ type: label.toLowerCase(), value, issuer: '' }));
+    return person.cra && !documents.some((doc) => doc.type === 'cra')
+      ? [...documents, { type: 'cra', value: person.cra, issuer: '' }]
+      : documents;
   }
 
   private validateReferrer(id: string, referrerId: string): void {
@@ -255,10 +276,10 @@ export class CitizenRegistration {
     draft: CitizenRegistrationDraft,
     current: CitizenDetail,
   ): CitizenIdentity {
-    const { phones, emails, documents, addresses } = current;
+    const { phones, emails, addresses } = current;
     const phoneIds = new Set(phones.map(({ number }) => citizenPhoneIdentity(number)));
     const emailIds = new Set(emails.map(({ address }) => normalize(address)));
-    const documentIds = new Set((documents ?? this.documents(current)).map(documentIdentity));
+    const documentIds = new Set(this.documents(current).map(documentIdentity));
     const addressIds = new Set((addresses ?? [current.address]).map(addressIdentity));
     return {
       name: normalize(current.name) === normalize(draft.name) ? '' : draft.name,
@@ -425,7 +446,13 @@ export class CitizenRegistration {
           ) &&
           !(changes.gender !== undefined && label === 'Sexo') &&
           !(changes.occupation !== undefined && label === 'Profissão') &&
-          !(changes.documents !== undefined && isDocumentField(label, this.config.documentTypes)) &&
+          !(
+            changes.documents !== undefined &&
+            (isDocumentField(label, this.config.documentTypes) ||
+              current?.documents?.some(
+                (doc, index) => label === `${doc.name || 'Outro documento'} ${index + 1}`,
+              ))
+          ) &&
           !(changes.referrerId !== undefined && label === 'Indicado por'),
       ),
       ...(knownName && changes.name !== undefined
@@ -437,8 +464,8 @@ export class CitizenRegistration {
       ...(gender ? [{ label: 'Sexo', value: gender }] : []),
       ...(draft.occupation ? [{ label: 'Profissão', value: draft.occupation }] : []),
       ...draft.documents.map((doc, index) => ({
-        label: `${this.config.documentTypes.find((type) => type.value === doc.type)?.label ?? 'Documento'} ${index + 1}`,
-        value: [doc.value, doc.issuer].filter(Boolean).join(' · '),
+        label: `${doc.type === 'other' ? doc.name || 'Outro documento' : (this.config.documentTypes.find((type) => type.value === doc.type)?.label ?? 'Documento')} ${index + 1}`,
+        value: doc.value,
       })),
       ...(referrer ? [{ label: 'Indicado por', value: referrer.name }] : []),
     ];
@@ -461,7 +488,10 @@ export class CitizenRegistration {
         : (current?.neighborhood ?? ''),
       birthDate:
         changes.birthDate !== undefined ? draft.birthDate || null : (current?.birthDate ?? null),
-      cra: changes.cra !== undefined ? draft.cra || null : (current?.cra ?? null),
+      cra:
+        changes.cra !== undefined || changes.documents?.some((doc) => doc.type === 'cra')
+          ? draft.cra || null
+          : (current?.cra ?? null),
       observations:
         changes.observations !== undefined ? draft.observations : (current?.observations ?? ''),
       phones: phoneChanged ? draftPhones : (current?.phones ?? []),
@@ -474,7 +504,11 @@ export class CitizenRegistration {
       documents:
         changes.documents !== undefined
           ? draft.documents.map(({ key, ...doc }) => doc)
-          : current?.documents,
+          : changes.cra !== undefined && current?.documents?.some((doc) => doc.type === 'cra')
+            ? current.documents.flatMap((doc) =>
+                doc.type !== 'cra' ? [doc] : draft.cra ? [{ ...doc, value: draft.cra }] : [],
+              )
+            : current?.documents,
       referrerId:
         changes.referrerId !== undefined ? draft.referrerId || undefined : current?.referrerId,
       cabinetRating:
@@ -495,7 +529,7 @@ export class CitizenRegistration {
     const draft: CitizenRegistrationDraft = {
       ...input,
       name: input.name.trim().replace(/\s+/gu, ' '),
-      cra: trim(input.cra),
+      cra: trim(input.documents.find((doc) => doc.type === 'cra')?.value ?? input.cra),
       occupation: trim(input.occupation),
       observations: trim(input.observations),
       cabinetRating: input.cabinetRating ?? null,
@@ -525,8 +559,13 @@ export class CitizenRegistration {
           reference: trim(address.reference),
         })),
       documents: input.documents
-        .filter((doc) => doc.value.trim() || doc.issuer.trim())
-        .map((doc) => ({ ...doc, value: trim(doc.value), issuer: trim(doc.issuer) })),
+        .filter((doc) => doc.value.trim() || doc.issuer.trim() || doc.name?.trim())
+        .map((doc) => ({
+          ...doc,
+          value: trim(doc.value),
+          issuer: trim(doc.issuer),
+          ...(doc.name !== undefined ? { name: trim(doc.name) } : {}),
+        })),
       categories: [...new Set(input.categories)],
     };
     if (requireName && (!draft.name || draft.name.length > 200))
@@ -538,9 +577,12 @@ export class CitizenRegistration {
     if (draft.cra.length > 60 || draft.occupation.length > 120 || draft.observations.length > 20000)
       throw new Error('Revise os limites de CRA, profissão e observações.');
     if (
-      [draft.phones, draft.emails, draft.addresses, draft.documents].some(
-        (items) => items.length > 20,
-      )
+      [
+        draft.phones,
+        draft.emails,
+        draft.addresses,
+        draft.documents.filter((doc) => doc.type !== 'cra'),
+      ].some((items) => items.length > 20)
     )
       throw new Error('Use até 20 itens em cada grupo do cadastro.');
     if (
@@ -579,17 +621,18 @@ export class CitizenRegistration {
           !documentValue(doc.value) ||
           doc.value.length > 100 ||
           doc.issuer.length > 100 ||
+          (doc.name?.length ?? 0) > 100 ||
+          (doc.type === 'other' && !doc.name?.trim()) ||
           (doc.type === 'cpf' && !/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/u.test(doc.value)),
       )
     )
       throw new Error(
-        'Revise os documentos: CPF deve ter 11 dígitos; número e órgão emissor têm limite de 100 caracteres.',
+        'Revise os documentos: informe o nome para outro documento e use até 100 caracteres no nome e número. CPF deve ter 11 dígitos.',
       );
-    if (
-      new Set(draft.documents.map((doc) => `${doc.type}:${documentValue(doc.value)}`)).size !==
-      draft.documents.length
-    )
+    if (new Set(draft.documents.map(documentIdentity)).size !== draft.documents.length)
       throw new Error('Há um documento repetido neste cadastro.');
+    if (draft.documents.filter((doc) => doc.type === 'cra').length > 1)
+      throw new Error('Informe somente um CRA por munícipe.');
     if (draft.categories.some((category) => !categories.includes(category)))
       throw new Error('Uma das categorias selecionadas não está disponível.');
     if (draft.referrerId && !this.registry.citizens().some(({ id }) => id === draft.referrerId))

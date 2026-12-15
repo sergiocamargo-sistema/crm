@@ -39,6 +39,7 @@ import { CabinetRatingComponent } from '../../../../shared/components/cabinet-ra
 import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 import {
   emptyCitizenDraft,
+  editableCitizenDraft,
   validCitizenBirthDate,
   validCitizenPhone,
   type CitizenAddressDraft,
@@ -104,10 +105,17 @@ export class CitizenEditorComponent {
   private discarded = false;
   private leaveResolver: ((discard: boolean) => void) | null = null;
   private leavePromise: Promise<boolean> | null = null;
-  private readonly originalDraft = computed(
-    () => this.state.editingData()?.draft ?? emptyCitizenDraft(),
+  private readonly originalDraft = computed(() =>
+    editableCitizenDraft(this.state.editingData()?.draft ?? emptyCitizenDraft()),
   );
   protected readonly model = linkedSignal(() => structuredClone(this.originalDraft()));
+  private readonly registrationDraft = computed(() => ({
+    ...this.model(),
+    cra: this.model().documents.find((doc) => doc.type === 'cra')?.value ?? '',
+    documents: this.model().documents.map(({ name, ...doc }) =>
+      name.trim() ? { ...doc, name } : doc,
+    ),
+  }));
   protected readonly attempted = signal(false);
   protected readonly referrer = linkedSignal(() => this.state.editingData()?.referrer ?? null);
   protected readonly reason = signal({ text: '' });
@@ -134,7 +142,6 @@ export class CitizenEditorComponent {
         : { kind: 'date', message: 'Informe uma data de nascimento válida, até hoje.' },
     );
     maxLength(schema.occupation, 120, { message: 'Profissão: use até 120 caracteres.' });
-    maxLength(schema.cra, 60, { message: 'CRA: use até 60 caracteres.' });
     maxLength(schema.observations, 20000, { message: 'Observações: use até 20.000 caracteres.' });
     applyEach(schema.phones, (phone) => {
       validate(phone.number, ({ value }) =>
@@ -151,7 +158,17 @@ export class CitizenEditorComponent {
     });
     applyEach(schema.documents, (doc) => {
       maxLength(doc.value, 100, { message: 'Documento: use até 100 caracteres.' });
-      maxLength(doc.issuer, 100, { message: 'Órgão emissor: use até 100 caracteres.' });
+      validate(doc.value, ({ value, valueOf }) =>
+        valueOf(doc.type) === 'cra' && value().length > 60
+          ? { kind: 'cra-length', message: 'CRA: use até 60 caracteres.' }
+          : undefined,
+      );
+      maxLength(doc.name, 100, { message: 'Nome do documento: use até 100 caracteres.' });
+      validate(doc.name, ({ value, valueOf }) =>
+        valueOf(doc.type) === 'other' && !value().trim()
+          ? { kind: 'document-name', message: 'Informe o nome do documento.' }
+          : undefined,
+      );
     });
     applyEach(schema.addresses, postalAddressSchema);
   });
@@ -176,7 +193,7 @@ export class CitizenEditorComponent {
       if (this.id() || !this.autosave.ready()) return;
       const data = {
         kind: 'citizen' as const,
-        form: this.model(),
+        form: this.registrationDraft(),
         photos: this.state.photos(),
         referrer: this.referrer(),
       };
@@ -195,7 +212,7 @@ export class CitizenEditorComponent {
       { kind: 'citizen', slot: 'new' },
       {
         kind: 'citizen',
-        form: this.model(),
+        form: this.registrationDraft(),
         photos: this.state.photos(),
         referrer: this.referrer(),
       },
@@ -205,7 +222,7 @@ export class CitizenEditorComponent {
           : data,
     );
     if (restored?.kind === 'citizen') {
-      this.model.set(structuredClone(restored.form));
+      this.model.set(editableCitizenDraft(restored.form));
       this.state.photos.set(restored.photos);
       this.referrer.set(restored.referrer);
     }
@@ -252,6 +269,7 @@ export class CitizenEditorComponent {
           type: this.state.configuration()?.documentTypes[0]?.value ?? '',
           value: '',
           issuer: '',
+          name: '',
         },
       ],
     }));
@@ -341,7 +359,7 @@ export class CitizenEditorComponent {
       if (!this.id()) {
         this.autosave.schedule({
           kind: 'citizen',
-          form: this.model(),
+          form: this.registrationDraft(),
           photos: this.state.photos(),
           referrer: this.referrer(),
         });
@@ -349,7 +367,7 @@ export class CitizenEditorComponent {
       }
       const id = await this.service.save(
         this.id(),
-        this.model(),
+        this.registrationDraft(),
         confirm ? this.reason().text : undefined,
         this.id() ? undefined : this.autosave.confirmation(),
       );
@@ -389,7 +407,7 @@ export class CitizenEditorComponent {
       if (this.autosave.loading()) return false;
       this.autosave.schedule({
         kind: 'citizen',
-        form: this.model(),
+        form: this.registrationDraft(),
         photos: this.state.photos(),
         referrer: this.referrer(),
       });
