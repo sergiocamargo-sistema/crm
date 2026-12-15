@@ -71,6 +71,8 @@ export const ICON_PATHS = {
   instagram:
     'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17.5 6.5h.01',
   facebook: 'M14 22V13h3l1-4h-4V7a2 2 0 0 1 2-2h2V2h-3a5 5 0 0 0-5 5v2H7v4h3v9',
+  youtube: 'M22 8v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4 M10 8l6 4-6 4z',
+  x: 'M4 3h4l12 18h-4z M20 3L4 21',
   linkedin: 'M4 9v12 M4 4v.01 M9 21V9h4v2c1-3 7-3 7 2v8 M13 11v10',
 } as const;
 

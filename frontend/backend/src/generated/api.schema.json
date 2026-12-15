@@ -3615,6 +3615,33 @@
             "additionalProperties": false
           }
         },
+        "socialLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "icon": {
+                "$ref": "#/definitions/IconName"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "url",
+              "icon"
+            ],
+            "additionalProperties": false
+          }
+        },
         "emails": {
           "type": "array",
           "items": {
@@ -3710,6 +3737,78 @@
         "cabinetRating"
       ],
       "additionalProperties": false
+    },
+    "IconName": {
+      "type": "string",
+      "enum": [
+        "star",
+        "logout",
+        "print",
+        "kanban",
+        "filePen",
+        "scales",
+        "inbox",
+        "dashboard",
+        "users",
+        "clipboard",
+        "calendar",
+        "event",
+        "chart",
+        "tag",
+        "history",
+        "settings",
+        "workflow",
+        "tree",
+        "search",
+        "eye",
+        "eyeOff",
+        "filter",
+        "filterFunnel",
+        "chevron",
+        "down",
+        "arrow",
+        "back",
+        "plus",
+        "close",
+        "check",
+        "checks",
+        "circleCheck",
+        "clock",
+        "microphone",
+        "stop",
+        "message",
+        "whatsapp",
+        "bell",
+        "help",
+        "more",
+        "location",
+        "phone",
+        "user",
+        "transfer",
+        "send",
+        "attachment",
+        "smile",
+        "sparkles",
+        "lock",
+        "note",
+        "file",
+        "download",
+        "menu",
+        "building",
+        "refresh",
+        "arrowUp",
+        "arrowDown",
+        "link",
+        "image",
+        "expand",
+        "mail",
+        "share",
+        "instagram",
+        "facebook",
+        "youtube",
+        "x",
+        "linkedin"
+      ]
     },
     "CitizenAddressDraft": {
       "type": "object",
@@ -3866,6 +3965,33 @@
               "number",
               "label",
               "whatsapp"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "socialLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "icon": {
+                "$ref": "#/definitions/IconName"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "url",
+              "icon"
             ],
             "additionalProperties": false
           }

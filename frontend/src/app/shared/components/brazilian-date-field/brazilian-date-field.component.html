@@ -15,7 +15,7 @@
     [attr.aria-describedby]="parseMessage() ? controlId() + '-format-error' : null"
     [disabled]="disabled()"
     [value]="rawValue()"
-    (input)="enterDate(textInput)"
+    (input)="enterDate(textInput, $event)"
     (blur)="touch.emit()"
   />
   <input

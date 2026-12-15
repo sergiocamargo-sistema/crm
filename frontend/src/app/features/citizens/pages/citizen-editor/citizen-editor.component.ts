@@ -1,3 +1,4 @@
+import { citizenSocialUrl } from '../../../../domain/citizen-social-links';
 import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
 import { AutosaveStatusComponent } from '../../../../shared/components/autosave-status/autosave-status.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -116,6 +117,12 @@ export class CitizenEditorComponent {
       name.trim() ? { ...doc, name } : doc,
     ),
   }));
+  protected readonly socialNetworks = computed(
+    () => this.state.configuration()?.socialNetworks ?? [],
+  );
+  protected readonly socialNetworkLabels = computed(
+    () => new Set(this.socialNetworks().map((network) => network.label)),
+  );
   protected readonly attempted = signal(false);
   protected readonly referrer = linkedSignal(() => this.state.editingData()?.referrer ?? null);
   protected readonly reason = signal({ text: '' });
@@ -155,6 +162,18 @@ export class CitizenEditorComponent {
       email(item.address, { message: 'Informe um e-mail válido.' });
       maxLength(item.address, 254, { message: 'E-mail: use até 254 caracteres.' });
       maxLength(item.label, 120, { message: 'Descrição do e-mail: use até 120 caracteres.' });
+    });
+    applyEach(schema.socialLinks, (link) => {
+      required(link.label, { message: 'Selecione a rede social.' });
+      maxLength(link.url, 2048, { message: 'Link do perfil: use até 2.048 caracteres.' });
+      validate(link.url, ({ value }) =>
+        citizenSocialUrl(value()) === null
+          ? {
+              kind: 'social-url',
+              message: 'Informe um link válido do perfil, como https://site.com/perfil.',
+            }
+          : undefined,
+      );
     });
     applyEach(schema.documents, (doc) => {
       maxLength(doc.value, 100, { message: 'Documento: use até 100 caracteres.' });
@@ -244,6 +263,18 @@ export class CitizenEditorComponent {
     }));
     this.focusLast('email');
   }
+  protected addSocialLink(): void {
+    const network = this.socialNetworks()[0];
+    if (!network || this.state.saving() || this.model().socialLinks.length >= 20) return;
+    this.model.update((draft) => ({
+      ...draft,
+      socialLinks: [
+        ...draft.socialLinks,
+        { key: crypto.randomUUID(), label: network.label, icon: network.icon, url: '' },
+      ],
+    }));
+    this.focusLast('social');
+  }
   protected addAddress(): void {
     const address: CitizenAddressDraft = {
       key: crypto.randomUUID(),
@@ -276,7 +307,7 @@ export class CitizenEditorComponent {
     this.focusLast('document');
   }
   protected removeItem(
-    group: 'phones' | 'emails' | 'addresses' | 'documents',
+    group: 'phones' | 'emails' | 'addresses' | 'documents' | 'socialLinks',
     key: string,
     trigger: HTMLElement,
   ): void {

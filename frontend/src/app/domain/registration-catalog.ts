@@ -12,3 +12,11 @@ export const CITIZEN_DOCUMENT_TYPES = [
   { value: 'cns', label: 'CNS (Cartão Nacional de Saúde)' },
   { value: 'other', label: 'Outro documento' },
 ] as const;
+
+export const CITIZEN_SOCIAL_NETWORKS = [
+  { label: 'Instagram', icon: 'instagram' },
+  { label: 'Facebook', icon: 'facebook' },
+  { label: 'LinkedIn', icon: 'linkedin' },
+  { label: 'YouTube', icon: 'youtube' },
+  { label: 'X', icon: 'x' },
+] as const;

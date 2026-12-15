@@ -1,3 +1,4 @@
+import type { IconName } from '../../../core/models/icon-paths';
 import type { RegistrationDraftConfirmation } from '../../../domain/contracts/registration-draft';
 import type { PostalAddress } from '../../../domain/contracts/postal-address';
 import type { CitizenSummary } from '../../../core/models/citizen-summary';
@@ -16,6 +17,7 @@ export interface CitizenRegistrationDraft {
   cra: string;
   observations: string;
   phones: { key: string; number: string; label: string; whatsapp: boolean }[];
+  socialLinks?: { key: string; label: string; url: string; icon: IconName }[];
   emails: { key: string; address: string; label: string }[];
   addresses: CitizenAddressDraft[];
   documents: { key: string; type: string; value: string; issuer: string; name?: string }[];
@@ -25,6 +27,7 @@ export interface CitizenRegistrationDraft {
 }
 
 export interface CitizenRegistrationConfiguration {
+  readonly socialNetworks?: readonly { readonly label: string; readonly icon: IconName }[];
   readonly genders: readonly { readonly value: string; readonly label: string }[];
   readonly documentTypes: readonly { readonly value: string; readonly label: string }[];
 }
@@ -73,6 +76,7 @@ export const emptyCitizenDraft = (): CitizenRegistrationDraft => ({
   observations: '',
   phones: [],
   emails: [],
+  socialLinks: [],
   addresses: [],
   documents: [],
   categories: [],
@@ -108,5 +112,9 @@ export function editableCitizenDraft(draft: CitizenRegistrationDraft) {
   const documents = draft.documents.map((doc) => ({ ...doc, name: doc.name ?? '' }));
   if (draft.cra && !documents.some((doc) => doc.type === 'cra'))
     documents.push({ key: 'legacy-cra', type: 'cra', value: draft.cra, issuer: '', name: '' });
-  return { ...structuredClone(draft), documents };
+  return {
+    ...structuredClone(draft),
+    documents,
+    socialLinks: structuredClone(draft.socialLinks ?? []),
+  };
 }

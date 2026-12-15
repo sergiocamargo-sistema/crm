@@ -190,6 +190,79 @@
           <p class="field-hint">Nenhum e-mail adicionado.</p>
         }
       </section>
+      <section class="record-panel" aria-labelledby="citizen-social-title">
+        <div class="record-heading-row">
+          <h2 id="citizen-social-title">Redes sociais</h2>
+          <button
+            class="icon-button add-item"
+            type="button"
+            aria-label="Adicionar rede social"
+            title="Adicionar rede social"
+            [disabled]="
+              state.saving() || model().socialLinks.length >= 20 || !socialNetworks().length
+            "
+            (click)="addSocialLink()"
+          >
+            <app-icon name="plus" />
+          </button>
+        </div>
+        @for (link of model().socialLinks; track link.key; let index = $index) {
+          <fieldset class="collection-item" data-editor-group="social">
+            <legend>Rede social {{ index + 1 }}</legend>
+            <div class="editor-grid">
+              <label
+                ><span class="form-label">Rede social</span>
+                <select class="form-select" [formField]="fields.socialLinks[index].label">
+                  @if (!socialNetworkLabels().has(link.label)) {
+                    <option [value]="link.label">{{ link.label }}</option>
+                  }
+                  @for (network of socialNetworks(); track network.label) {
+                    <option [value]="network.label">{{ network.label }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                ><span class="form-label">Link do perfil</span>
+                <input
+                  class="form-input"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="https://..."
+                  [formField]="fields.socialLinks[index].url"
+                  [attr.aria-describedby]="'social-link-error-' + link.key"
+                />
+              </label>
+            </div>
+            <p
+              class="form-error"
+              [id]="'social-link-error-' + link.key"
+              [hidden]="
+                !(
+                  (attempted() || fields.socialLinks[index].url().touched()) &&
+                  fields.socialLinks[index].url().invalid()
+                )
+              "
+            >
+              Informe um link válido para o perfil.
+            </p>
+            <button
+              #removeSocial
+              class="icon-button item-remove"
+              type="button"
+              [attr.aria-label]="'Remover rede social ' + (index + 1)"
+              [disabled]="state.saving()"
+              (click)="removeItem('socialLinks', link.key, removeSocial)"
+            >
+              <app-icon name="close" />
+            </button>
+          </fieldset>
+        } @empty {
+          <p class="field-hint">Nenhuma rede social adicionada.</p>
+        }
+      </section>
       <section class="record-panel" aria-labelledby="citizen-addresses-title">
         <div class="record-heading-row">
           <h2 id="citizen-addresses-title">Endereços</h2>

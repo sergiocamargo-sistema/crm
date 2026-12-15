@@ -1,4 +1,5 @@
-import { CITIZEN_DOCUMENT_TYPES } from './registration-catalog';
+import { citizenSocialUrl } from './citizen-social-links';
+import { CITIZEN_SOCIAL_NETWORKS, CITIZEN_DOCUMENT_TYPES } from './registration-catalog';
 import { splitAddressLine } from './postal-address';
 import { postalAddressError } from './postal-address';
 import type { TeamContext } from './team-context';
@@ -80,6 +81,7 @@ export class CitizenRegistration {
   ) {
     this.config = {
       ...config,
+      socialNetworks: CITIZEN_SOCIAL_NETWORKS,
       documentTypes: [
         ...CITIZEN_DOCUMENT_TYPES,
         ...config.documentTypes.filter(
@@ -98,7 +100,11 @@ export class CitizenRegistration {
   private readonly reviews = new Map<string, string>();
 
   async configuration(): Promise<CitizenRegistrationConfiguration> {
-    return { genders: this.config.genders, documentTypes: this.config.documentTypes };
+    return {
+      genders: this.config.genders,
+      documentTypes: this.config.documentTypes,
+      socialNetworks: this.config.socialNetworks,
+    };
   }
 
   async loadForEdit(id: string): Promise<CitizenEditingData | null> {
@@ -139,7 +145,6 @@ export class CitizenRegistration {
       ...this.applyProfile(draft, draft),
       id,
       photos: [...command.photos],
-      socialLinks: [],
       interactions: [],
       requests: [],
       appointments: [],
@@ -175,6 +180,7 @@ export class CitizenRegistration {
       { ...emptyCitizenDraft(), ...changes },
       categories,
       changes.name !== undefined,
+      person.socialLinks,
     );
     if (photos) this.validatePhotos(photos, person.photos);
     if (changes.referrerId !== undefined) this.validateReferrer(id, draft.referrerId);
@@ -216,6 +222,10 @@ export class CitizenRegistration {
         whatsapp: !!whatsappUrl,
       })),
       emails: person.emails.map((email, index) => ({ ...email, key: `${id}-email-${index}` })),
+      socialLinks: person.socialLinks.map((link, index) => ({
+        ...link,
+        key: `${id}-social-${index}`,
+      })),
       addresses: addresses.map((address, index) => {
         const { street, number } = splitAddressLine(address);
         return { ...address, street, number, key: `${id}-address-${index}` };
@@ -499,6 +509,10 @@ export class CitizenRegistration {
         changes.emails !== undefined
           ? draft.emails.map(({ key, ...email }) => email)
           : (current?.emails ?? []),
+      socialLinks:
+        changes.socialLinks !== undefined
+          ? (draft.socialLinks ?? []).map(({ key, ...link }) => link)
+          : (current?.socialLinks ?? []),
       address,
       addresses: addressChanged ? draftAddresses : current?.addresses,
       documents:
@@ -524,6 +538,7 @@ export class CitizenRegistration {
     input: CitizenRegistrationDraft,
     categories: readonly string[],
     requireName = true,
+    existingSocialLinks: CitizenDetail['socialLinks'] = [],
   ): CitizenRegistrationDraft {
     const trim = (value: string): string => value.trim();
     const draft: CitizenRegistrationDraft = {
@@ -533,6 +548,23 @@ export class CitizenRegistration {
       occupation: trim(input.occupation),
       observations: trim(input.observations),
       cabinetRating: input.cabinetRating ?? null,
+      socialLinks: (input.socialLinks ?? [])
+        .filter((link) => link.url.trim())
+        .map((link) => {
+          const known = this.config.socialNetworks?.find(
+            (network) => normalize(network.label) === normalize(link.label),
+          );
+          const legacy = existingSocialLinks.find((network) => network.label === link.label);
+          const url = citizenSocialUrl(link.url);
+          if (!url || (!known && !legacy))
+            throw new Error('Revise as redes sociais e informe um link válido para cada perfil.');
+          return {
+            key: link.key,
+            label: known?.label ?? legacy!.label,
+            icon: known?.icon ?? legacy!.icon,
+            url,
+          };
+        }),
       phones: input.phones
         .filter((phone) => phone.number.trim() || phone.label.trim())
         .map((phone) => ({ ...phone, number: trim(phone.number), label: trim(phone.label) })),
@@ -580,6 +612,7 @@ export class CitizenRegistration {
       [
         draft.phones,
         draft.emails,
+        draft.socialLinks ?? [],
         draft.addresses,
         draft.documents.filter((doc) => doc.type !== 'cra'),
       ].some((items) => items.length > 20)
@@ -631,6 +664,11 @@ export class CitizenRegistration {
       );
     if (new Set(draft.documents.map(documentIdentity)).size !== draft.documents.length)
       throw new Error('Há um documento repetido neste cadastro.');
+    if (
+      new Set((draft.socialLinks ?? []).map((link) => `${link.label}:${link.url}`)).size !==
+      (draft.socialLinks ?? []).length
+    )
+      throw new Error('Há um perfil de rede social repetido neste cadastro.');
     if (draft.documents.filter((doc) => doc.type === 'cra').length > 1)
       throw new Error('Informe somente um CRA por munícipe.');
     if (draft.categories.some((category) => !categories.includes(category)))

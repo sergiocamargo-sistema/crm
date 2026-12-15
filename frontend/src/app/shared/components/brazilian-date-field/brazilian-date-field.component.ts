@@ -50,13 +50,38 @@ export class BrazilianDateFieldComponent implements FormValueControl<string> {
     this.textInput().nativeElement.focus(options);
   }
 
-  protected enterDate(input: HTMLInputElement): void {
+  protected enterDate(input: HTMLInputElement, event: Event): void {
+    const typing = event instanceof InputEvent ? event : null;
+    if (typing?.isComposing) return;
     const raw = input.value;
-    const value = /^\d{4}-\d{2}-\d{2}$/u.test(raw)
+    const start = input.selectionStart ?? raw.length;
+    const end = input.selectionEnd ?? start;
+    const deleting = typing?.inputType.startsWith('delete') ?? false;
+    const iso = /^\d{4}-\d{2}-\d{2}$/u.test(raw);
+    const digits = raw.replace(/\D/gu, '').slice(0, 8);
+    const value = iso
       ? formatDate(raw)
-      : raw.replace(/^(\d{2})(\d{2})(\d{4})$/u, '$1/$2/$3');
-    if (value !== raw) input.value = value;
+      : digits.slice(0, 2) +
+        (digits.length > 2 || (!deleting && digits.length === 2) ? '/' : '') +
+        digits.slice(2, 4) +
+        (digits.length > 4 || (!deleting && digits.length === 4) ? '/' : '') +
+        digits.slice(4);
+    const caret = (offset: number): number => {
+      if (iso) return value.length;
+      const count = raw.slice(0, offset).replace(/\D/gu, '').length;
+      let found = 0;
+      let position = 0;
+      while (position < value.length && found < count) {
+        if (/\d/u.test(value[position])) found++;
+        position++;
+      }
+      if ((!deleting || typing?.inputType === 'deleteContentForward') && value[position] === '/')
+        position++;
+      return position;
+    };
+    input.value = value;
     this.rawValue.set(value);
+    input.setSelectionRange(caret(start), caret(end));
   }
 
   protected selectDate(iso: string): void {
