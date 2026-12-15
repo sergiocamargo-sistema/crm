@@ -13,7 +13,7 @@ export class WorkspaceRecords {
   private readonly lookups = new Map<string, Promise<StateRecord | null>>();
   private readonly queries = new Map<string, Promise<readonly StateRecord[]>>();
 
-  constructor(private readonly reader: DatabaseReader) {}
+  constructor(readonly reader: DatabaseReader) {}
 
   include(id: string, record: StateRecord, fields?: readonly string[]): void {
     const previous = this.records.get(id);

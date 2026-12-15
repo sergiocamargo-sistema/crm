@@ -1,3 +1,4 @@
+import { TASK_VERSION, HAS_TASKS } from './performance-projections';
 import type { ApiInvocation } from '../../../src/app/domain/contracts/backend-api';
 import type {
   CitizenDetail,
@@ -459,6 +460,27 @@ async function loadTaskRequestChoices(records: WorkspaceRecords): Promise<void> 
  * A leitura do quadro descobre esses pais sem reconstruir os atendimentos do acervo.
  * O contrato legado acrescenta o catálogo e o histórico para o relatório existente.
  */
+async function taskMetadata(records: WorkspaceRecords) {
+  const filters = [equals('group', requestExtras)];
+  const reader = records.reader;
+  if (reader.count) {
+    try {
+      const [total, indexed] = await Promise.all([
+        reader.count('crmRecords', { filters }),
+        reader.count('crmRecords', { filters: [...filters, equals(TASK_VERSION, 1)] }),
+      ]);
+      if (total === indexed)
+        return records.find([...filters, equals(HAS_TASKS, true)], {
+          select: [...stateFields, 'value.departmentId', 'value.tasks'],
+        });
+    } catch (error: unknown) {
+      const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+      if (code !== 9 && code !== 'failed-precondition') throw error;
+    }
+  }
+  return records.find(filters, { select: [...stateFields, 'value.departmentId', 'value.tasks'] });
+}
+
 async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promise<void> {
   const [requestRecords, metadata, tasks] = await Promise.all([
     legacy
@@ -466,9 +488,7 @@ async function loadKanbanRead(records: WorkspaceRecords, legacy: boolean): Promi
           select: [...stateFields, ...kanbanRequestFields.map((field) => `value.${field}`)],
         })
       : null,
-    records.find([equals('group', requestExtras)], {
-      select: [...stateFields, 'value.departmentId', 'value.tasks'],
-    }),
+    taskMetadata(records),
     records.group<Task>(independentTasks),
     records.groups(
       departments,

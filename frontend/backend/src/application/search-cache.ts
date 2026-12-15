@@ -1,3 +1,9 @@
+import {
+  SEARCH_VERSION,
+  SEARCH_KEYS,
+  SEARCH_OVERFLOW,
+  querySearchKeys,
+} from './performance-projections';
 import type { ApiResult, SearchCachePage } from '../../../src/app/domain/contracts/backend-api';
 import type { CitizenSearchResult } from '../../../src/app/core/models/citizen-summary';
 import type { CitizenDetail } from '../../../src/app/features/citizens/models/citizen-detail';
@@ -70,11 +76,53 @@ export class SearchCache {
   constructor(private readonly database: DocumentDatabase) {}
 
   /** Índice leve somente no servidor; leitura consistente em páginas internas de 200. */
-  async index(): Promise<{
+  async index(query?: string): Promise<{
     readonly result: readonly SearchRecord[];
     readonly version: WorkspaceVersion;
   }> {
     return this.withSnapshot(async (reader, version) => {
+      if (query && reader.count) {
+        const filters = [{ field: 'group', operator: 'equals', value: 'crm.citizens' }] as const;
+        try {
+          const [total, indexed] = await Promise.all([
+            reader.count('crmRecords', { filters }),
+            reader.count('crmRecords', {
+              filters: [...filters, { field: SEARCH_VERSION, operator: 'equals', value: 1 }],
+            }),
+          ]);
+          if (total === indexed) {
+            const selected = new Map<string, SearchRecord>();
+            const candidateFilters = [
+              ...querySearchKeys(query).map((key) => ({
+                field: SEARCH_KEYS,
+                operator: 'array-contains' as const,
+                value: key,
+              })),
+              { field: SEARCH_OVERFLOW, operator: 'equals' as const, value: true },
+            ];
+            for (const candidateFilter of candidateFilters) {
+              let after: string | undefined;
+              for (;;) {
+                const rows = await reader.find<SearchDocument>('crmRecords', {
+                  filters: [...filters, candidateFilter],
+                  order: { field: '__name__', direction: 'ascending' },
+                  startAfterId: after,
+                  select: SEARCH_FIELDS,
+                  limit: PAGE_SIZE,
+                });
+                for (const row of rows)
+                  if (row.value.value) selected.set(row.id, searchRecord(row.value.value));
+                if (rows.length < PAGE_SIZE) break;
+                after = rows.at(-1)!.id;
+              }
+            }
+            return { result: [...selected.values()], version };
+          }
+        } catch (error: unknown) {
+          const code = error && typeof error === 'object' ? Reflect.get(error, 'code') : undefined;
+          if (code !== 9 && code !== 'failed-precondition') throw error;
+        }
+      }
       const result: SearchRecord[] = [];
       let after: string | null = null;
       for (;;) {

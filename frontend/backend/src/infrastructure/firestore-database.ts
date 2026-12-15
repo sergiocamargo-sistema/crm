@@ -1,3 +1,4 @@
+import { performanceProjections, PERFORMANCE_FIELDS } from '../application/performance-projections';
 import {
   getFirestore,
   FieldPath,
@@ -27,6 +28,7 @@ const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessH
 /** Datas de expiração nativas ficam restritas ao adaptador; o domínio usa ISO portátil. */
 export function encodeDocument(collection: string, value: unknown): Record<string, unknown> {
   const data = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+  if (collection === 'crmRecords') Object.assign(data, performanceProjections(data));
   if (ttlCollections.has(collection) && typeof data['expiresAt'] === 'string')
     data['expiresAt'] = Timestamp.fromDate(new Date(data['expiresAt']));
   if (collection === 'crmRecords') {
@@ -37,7 +39,10 @@ export function encodeDocument(collection: string, value: unknown): Record<strin
   return data;
 }
 export function decodeDocument<T>(collection: string, value: Record<string, unknown>): T {
-  if (collection === 'crmRecords') delete value[requestCreatedAtMsField];
+  if (collection === 'crmRecords') {
+    delete value[requestCreatedAtMsField];
+    for (const field of PERFORMANCE_FIELDS) delete value[field];
+  }
   if (ttlCollections.has(collection) && value['expiresAt'] instanceof Timestamp)
     return { ...value, expiresAt: value['expiresAt'].toDate().toISOString() } as T;
   return value as T;
@@ -119,7 +124,11 @@ export class FirestoreDatabase implements DocumentDatabase {
             const snapshot = await transaction.get(this.database.collection(collection).doc(id));
             return snapshot.exists ? decodeDocument<V>(collection, snapshot.data()!) : null;
           },
-          getMany: async <V>(collection: string, ids: readonly string[], select?: readonly string[]) => {
+          getMany: async <V>(
+            collection: string,
+            ids: readonly string[],
+            select?: readonly string[],
+          ) => {
             if (!ids.length) return [];
             const references = ids.map((id) => this.database.collection(collection).doc(id));
             const snapshots = select
@@ -204,8 +213,7 @@ export class FirestoreDatabase implements DocumentDatabase {
       }
     }
     if (options.endBeforeId !== undefined) {
-      if (options.order?.field !== '__name__')
-        throw new Error('O limite exige ordenação por ID.');
+      if (options.order?.field !== '__name__') throw new Error('O limite exige ordenação por ID.');
       query = query.endBefore(options.endBeforeId);
     }
     if (options.select) query = query.select(...options.select);

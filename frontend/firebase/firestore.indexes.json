@@ -4,82 +4,148 @@
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "position", "order": "ASCENDING" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "position",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "position", "order": "DESCENDING" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "position",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "value.record.protocol", "order": "ASCENDING" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value.record.protocol",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "value.record.labelIds", "arrayConfig": "CONTAINS" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value.record.labelIds",
+          "arrayConfig": "CONTAINS"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "requestCreatedAtMs", "order": "ASCENDING" },
-        { "fieldPath": "key", "order": "ASCENDING" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "requestCreatedAtMs",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "key",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "group", "order": "ASCENDING" },
-        { "fieldPath": "requestCreatedAtMs", "order": "DESCENDING" },
-        { "fieldPath": "key", "order": "ASCENDING" }
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "requestCreatedAtMs",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "key",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "value.citizenId", "order": "ASCENDING" },
-        { "fieldPath": "group", "order": "ASCENDING" }
+        {
+          "fieldPath": "value.citizenId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "value.requestId", "order": "ASCENDING" },
-        { "fieldPath": "group", "order": "ASCENDING" }
+        {
+          "fieldPath": "value.requestId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "value.taskId", "order": "ASCENDING" },
-        { "fieldPath": "group", "order": "ASCENDING" }
+        {
+          "fieldPath": "value.taskId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "key", "order": "ASCENDING" },
-        { "fieldPath": "group", "order": "ASCENDING" }
+        {
+          "fieldPath": "key",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
@@ -92,6 +158,76 @@
         },
         {
           "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "citizenSearchKeys",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "citizenSearchVersion",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "requestHasTasks",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "requestTaskIndexVersion",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmRecords",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "group",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "citizenSearchOverflow",
           "order": "ASCENDING"
         }
       ]

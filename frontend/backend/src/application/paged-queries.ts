@@ -351,10 +351,13 @@ export class PagedQueries {
       );
     const key = this.queryKey(context, 'search', query.trim());
     const data = await this.cached<readonly CitizenSearchResult[]>(key, async () => {
-      const index = await this.cached(this.queryKey(context, 'search-source', ''), async () => {
-        const data = await this.search.index();
-        return { value: data.result, version: data.version };
-      });
+      const index = await this.cached(
+        this.queryKey(context, 'search-source', query.trim()),
+        async () => {
+          const data = await this.search.index(query);
+          return { value: data.result, version: data.version };
+        },
+      );
       const matches = index.value
         .filter((item) => matchesSearch(item.searchText, query))
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id))
