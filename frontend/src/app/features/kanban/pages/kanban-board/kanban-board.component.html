@@ -107,12 +107,12 @@
   </div>
   <p class="sr-only" role="status" aria-atomic="true">{{ message() }}</p>
   @if (failure()) {
-    <p class="form-error" role="alert">{{ failure() }}</p>
+    <app-feedback-message [message]="failure()" />
   }
   @if (board.loading()) {
     <app-loading-spinner label="Carregando tarefas..." />
   } @else if (board.error(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   }
   @if (
     !board.loading() &&
@@ -253,7 +253,7 @@
         <p class="form-error" role="alert">Informe um nome de até 60 caracteres.</p>
       }
       @if (columnFailure()) {
-        <p class="form-error" role="alert">{{ columnFailure() }}</p>
+        <app-feedback-message [message]="columnFailure()" />
       }
     </div>
     <div class="dialog__footer">
@@ -310,10 +310,11 @@
     @if (board.departmentsLoading()) {
       <app-loading-spinner label="Carregando departamentos..." />
     } @else if (board.departmentsError(); as error) {
-      <p class="form-error" role="alert">{{ error }}</p>
-      <button type="button" class="text-button" (click)="board.retryDepartments()">
-        Tentar carregar departamentos novamente
-      </button>
+      <app-feedback-message
+        [message]="error"
+        retryLabel="Tentar carregar departamentos novamente"
+        (retried)="board.retryDepartments()"
+      />
     }
     <label
       ><span class="form-label">Prioridade</span>

@@ -4,6 +4,7 @@
   [id]="dialogId()"
   [attr.aria-busy]="busy()"
   [attr.aria-labelledby]="dialogId() + '-title'"
+  [attr.aria-describedby]="descriptionId()"
   (cancel)="onCancel($event)"
   (close)="onClosed()"
 >

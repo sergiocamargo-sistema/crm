@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 import {
   afterNextRender,
@@ -28,7 +29,7 @@ const normalize = (value: string): string =>
     .replace(/\s+/gu, ' ');
 
 @Component({
-  imports: [LoadingSpinnerComponent, IconComponent, FormField],
+  imports: [FeedbackMessageComponent, LoadingSpinnerComponent, IconComponent, FormField],
   providers: [CitizenCategoryService],
   selector: 'app-citizen-categories',
   styleUrl: './citizen-categories.component.scss',

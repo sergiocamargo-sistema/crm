@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe } from '@angular/common';
 import {
@@ -20,6 +21,7 @@ import type { RequestComment } from '../../../requests/models/request-detail';
 @Component({
   selector: 'app-task-comments',
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     DatePipe,
     FormField,

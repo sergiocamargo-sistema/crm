@@ -1,7 +1,10 @@
 <div #marker class="page-loader" [attr.aria-busy]="loading() || loadingMore()">
   @if (error()) {
-    <p role="alert">{{ error() }}</p>
-    <button type="button" class="button" (click)="retry.emit()">Tentar novamente</button>
+    <app-feedback-message
+      [message]="error()"
+      retryLabel="Tentar novamente"
+      (retried)="retry.emit()"
+    />
   } @else {
     @if (loading() || loadingMore()) {
       <app-loading-spinner

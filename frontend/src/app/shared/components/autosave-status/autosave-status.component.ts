@@ -1,9 +1,10 @@
+import { FeedbackMessageComponent } from '../feedback-message/feedback-message.component';
 import { Component, computed, input, output, signal, viewChild } from '@angular/core';
 import type { RegistrationDraftService } from '../../../core/services/registration-draft.service';
 import { ManagementDialogComponent } from '../management-dialog/management-dialog.component';
 @Component({
   selector: 'app-autosave-status',
-  imports: [ManagementDialogComponent],
+  imports: [FeedbackMessageComponent, ManagementDialogComponent],
   templateUrl: './autosave-status.component.html',
 })
 export class AutosaveStatusComponent {

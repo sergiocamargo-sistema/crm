@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   Component,
   DestroyRef,
@@ -29,7 +30,13 @@ import type { TaskTemplate } from '../../models/automation';
 
 @Component({
   selector: 'app-template-editor',
-  imports: [FormField, AssigneePickerComponent, TaskLabelPickerComponent, MentionEditorComponent],
+  imports: [
+    FeedbackMessageComponent,
+    FormField,
+    AssigneePickerComponent,
+    TaskLabelPickerComponent,
+    MentionEditorComponent,
+  ],
   templateUrl: './template-editor.component.html',
   styleUrl: '../../automation-editor.scss',
 })

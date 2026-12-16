@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -16,6 +17,7 @@ import { CitizenDetailService } from '../../services/citizen-detail';
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     DatePipe,
     ActivityShortcutsComponent,
     RouterLink,

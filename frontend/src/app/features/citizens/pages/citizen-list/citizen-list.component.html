@@ -198,8 +198,11 @@
           @if (listState.loading()) {
             <app-loading-spinner label="Carregando munícipes..." />
           } @else if (listState.error(); as error) {
-            <p role="alert">{{ error }}</p>
-            <button type="button" class="button" (click)="list.retry()">Tentar novamente</button>
+            <app-feedback-message
+              [message]="error"
+              retryLabel="Tentar novamente"
+              (retried)="list.retry()"
+            />
           } @else {
             <app-icon name="search" />
             <h2>Nenhum munícipe encontrado</h2>
@@ -225,7 +228,7 @@
       <app-loading-spinner label="Preparando todos os resultados..." />
     }
     @if (listState.bulkError()) {
-      <p role="alert">{{ listState.bulkError() }}</p>
+      <app-feedback-message [message]="listState.bulkError()" />
     }
   </section>
   <dialog
@@ -251,7 +254,7 @@
         <app-loading-spinner label="Preparando a impressão..." />
       }
       @if (listState.bulkError()) {
-        <p role="alert">{{ listState.bulkError() }}</p>
+        <app-feedback-message [message]="listState.bulkError()" />
       }
       <div class="print-option">
         <button
@@ -313,7 +316,7 @@
       </p>
     }
     @if (listState.labelError()) {
-      <p class="form-error" role="alert">{{ listState.labelError() }}</p>
+      <app-feedback-message [message]="listState.labelError()" />
     }
   </div>
   <div class="dialog__footer">

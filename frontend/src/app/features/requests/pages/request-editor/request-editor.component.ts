@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
 import { AutosaveStatusComponent } from '../../../../shared/components/autosave-status/autosave-status.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
@@ -79,6 +80,7 @@ function editorForm(workspace: RequestEditingData | null, citizenId = ''): Edito
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     AutosaveStatusComponent,
     MentionEditorComponent,
     TaskLabelPickerComponent,

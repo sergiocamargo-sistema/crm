@@ -86,8 +86,11 @@
         @if (state.loading()) {
           <app-loading-spinner label="Carregando categorias..." />
         } @else if (state.loadError(); as error) {
-          <p class="form-error" role="alert">{{ error }}</p>
-          <button type="button" class="button" (click)="service.retry()">Tentar novamente</button>
+          <app-feedback-message
+            [message]="error"
+            retryLabel="Tentar novamente"
+            (retried)="service.retry()"
+          />
         } @else {
           <div
             class="category-suggestions"
@@ -133,7 +136,7 @@
         <p class="form-error" role="alert">Informe uma categoria de até 80 caracteres.</p>
       }
       @if (state.error(); as error) {
-        <p class="form-error" role="alert">{{ error }}</p>
+        <app-feedback-message [message]="error" />
       }
       @if (busy()) {
         <app-loading-spinner label="Adicionando categoria..." />
@@ -158,7 +161,7 @@
         {{ selectionOnly() ? 'da seleção?' : 'deste munícipe?' }}
       </p>
       @if (state.error(); as error) {
-        <p class="form-error" role="alert">{{ error }}</p>
+        <app-feedback-message [message]="error" />
       }
     </div>
     <div class="dialog__footer">

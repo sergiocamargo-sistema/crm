@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { OnVisibleDirective } from '../../../../shared/directives/on-visible.directive';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -70,6 +71,7 @@ const batchPermissionLabels: Readonly<Record<BatchDraft['mode'], string>> = {
 @Component({
   selector: 'app-user-management',
   imports: [
+    FeedbackMessageComponent,
     OnVisibleDirective,
     PageLoaderComponent,
     LoadingSpinnerComponent,

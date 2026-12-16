@@ -24,7 +24,7 @@
       <app-icon name="plus" />
     </button>
   </header>
-  <p role="status" aria-atomic="true">{{ status() }}</p>
+  <app-feedback-message [message]="status()" tone="info" />
   <section
     class="directory layout-stack"
     aria-label="Catálogo de categorias"
@@ -48,10 +48,11 @@
       }
     </p>
     @if (state.loadError()) {
-      <p class="form-error" role="alert">{{ state.loadError() }}</p>
-      <button type="button" class="text-button retry-button" (click)="reload()">
-        Tentar novamente
-      </button>
+      <app-feedback-message
+        [message]="state.loadError()"
+        retryLabel="Tentar novamente"
+        (retried)="reload()"
+      />
     } @else if (!state.loading()) {
       <ul class="labels" aria-label="Categorias encontradas">
         @for (label of state.results(); track label.id) {
@@ -162,10 +163,11 @@
             <app-loading-spinner label="Consultando solicitações vinculadas" />
           }
           @case ('error') {
-            <p class="form-error" role="status">Não foi possível consultar os vínculos.</p>
-            <button type="button" class="text-button retry-button" (click)="retryRequestCount()">
-              Tentar novamente
-            </button>
+            <app-feedback-message
+              message="Não foi possível consultar os vínculos."
+              retryLabel="Tentar novamente"
+              (retried)="retryRequestCount()"
+            />
           }
           @case ('ready') {
             <p role="status">
@@ -179,7 +181,7 @@
         }
       }
       @if (state.actionError()) {
-        <p class="form-error" role="alert">{{ state.actionError() }}</p>
+        <app-feedback-message [message]="state.actionError()" />
       }
     </div>
     <div class="dialog__footer">

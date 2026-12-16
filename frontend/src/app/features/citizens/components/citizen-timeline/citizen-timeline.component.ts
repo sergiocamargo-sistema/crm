@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import {
   Component,
@@ -56,6 +57,7 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     IconComponent,
     FormField,

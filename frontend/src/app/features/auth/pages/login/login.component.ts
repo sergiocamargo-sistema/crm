@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { NgOptimizedImage } from '@angular/common';
 import { afterNextRender, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -5,7 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { AuthStore } from '../../../../core/stores/auth.store';
 
 @Component({
-  imports: [NgOptimizedImage],
+  imports: [FeedbackMessageComponent, NgOptimizedImage],
   selector: 'app-login',
   styleUrl: './login.component.scss',
   templateUrl: './login.component.html',

@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { PageLoaderComponent } from '../../../../shared/components/page-loader/page-loader.component';
 import type { TaskRequestChoice } from '../../models/kanban';
 import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
@@ -57,6 +58,7 @@ const localDateTime = (value: string): string => {
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     DismissOnNavigationDirective,
     AuthorizedRouteDirective,
     FormField,

@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   afterNextRender,
   Component,
@@ -41,6 +42,7 @@ const fieldLabels: Record<AddressReviewField, string> = {
 @Component({
   selector: 'app-citizen-address-review',
   imports: [
+    FeedbackMessageComponent,
     RouterLink,
     IconComponent,
     ManagementDialogComponent,

@@ -95,7 +95,7 @@
         (retry)="changes.retry()"
       />
       @if (state.error()) {
-        <p class="form-error" role="alert">{{ state.error() }}</p>
+        <app-feedback-message [message]="state.error()" />
       }
       @if (!entry.canRevert) {
         <p class="muted">{{ entry.revertRestriction }}</p>

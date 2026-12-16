@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../feedback-message/feedback-message.component';
 import { PageLoaderComponent } from '../page-loader/page-loader.component';
 import { DismissOnNavigationDirective } from '../../directives/dismiss-on-navigation.directive';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
@@ -11,6 +12,7 @@ import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.comp
 @Component({
   selector: 'app-notifications',
   imports: [
+    FeedbackMessageComponent,
     DismissOnNavigationDirective,
     DatePipe,
     NgTemplateOutlet,

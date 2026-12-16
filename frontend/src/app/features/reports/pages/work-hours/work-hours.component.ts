@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
@@ -20,6 +21,7 @@ import { adjacentDay, reportDay, reportDayWindow } from '../../models/work-hours
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,

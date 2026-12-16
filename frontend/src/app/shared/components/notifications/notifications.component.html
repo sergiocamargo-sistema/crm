@@ -57,13 +57,14 @@
       </button>
     }
     @if (notifications.markError(); as error) {
-      <p class="form-error" role="alert">{{ error }}</p>
+      <app-feedback-message [message]="error" />
     }
     @if (notifications.error(); as error) {
-      <p class="form-error" role="alert">{{ error }}</p>
-      <button type="button" class="text-button" (click)="notifications.refresh()">
-        Tentar novamente
-      </button>
+      <app-feedback-message
+        [message]="error"
+        retryLabel="Tentar novamente"
+        (retried)="notifications.refresh()"
+      />
     }
 
     <ul class="notification-list">

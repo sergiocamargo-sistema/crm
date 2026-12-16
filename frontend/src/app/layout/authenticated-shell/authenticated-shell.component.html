@@ -2,10 +2,12 @@
   <app-header />
   <main class="app-main" id="main-content" tabindex="-1">
     @if (data.error()) {
-      <div role="alert">
-        <p>{{ data.error() }}</p>
-        <button type="button" (click)="data.refresh()">Tentar novamente</button>
-      </div>
+      <app-feedback-message
+        [message]="data.error()"
+        title="Falha de conexão"
+        retryLabel="Tentar novamente"
+        (retried)="data.refresh()"
+      />
     }
     <div [style.display]="routeAllowed() ? 'contents' : 'none'"><router-outlet /></div>
   </main>

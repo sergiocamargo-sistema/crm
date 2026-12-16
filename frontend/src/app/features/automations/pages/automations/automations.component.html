@@ -37,7 +37,7 @@
       >
     }
   </nav>
-  <p [class.sr-only]="!status()" class="muted" role="status" aria-atomic="true">{{ status() }}</p>
+  <app-feedback-message [message]="status()" tone="info" />
   <section
     class="directory layout-stack"
     [attr.aria-busy]="state.loading()"
@@ -51,8 +51,11 @@
       [formField]="searchForm.text"
     />
     @if (state.loadError()) {
-      <p class="form-error" role="alert">{{ state.loadError() }}</p>
-      <button type="button" class="text-button" (click)="reload()">Tentar novamente</button>
+      <app-feedback-message
+        [message]="state.loadError()"
+        retryLabel="Tentar novamente"
+        (retried)="reload()"
+      />
     } @else if (state.loading()) {
       <app-loading-spinner label="Carregando automações..." />
     } @else {
@@ -297,7 +300,11 @@
                   </ul>
                 </details>
                 @if (run.error) {
-                  <p class="form-error" role="alert">{{ run.error }}</p>
+                  <app-feedback-message
+                    [message]="run.error"
+                    [autoOpen]="false"
+                    linkLabel="Ver falha da execução"
+                  />
                   <button
                     type="button"
                     class="text-button"
@@ -322,7 +329,7 @@
       }
     }
     @if (state.actionError() && !activeEditor() && !removal()) {
-      <p class="form-error" role="alert">{{ state.actionError() }}</p>
+      <app-feedback-message [message]="state.actionError()" />
     }
   </section>
 </div>
@@ -407,7 +414,7 @@
       Registros em uso não podem ser excluídos. As execuções iniciadas preservam suas versões.
     </p>
     @if (state.actionError()) {
-      <p class="form-error" role="alert">{{ state.actionError() }}</p>
+      <app-feedback-message [message]="state.actionError()" />
     }
   </div>
   <div class="dialog__footer">

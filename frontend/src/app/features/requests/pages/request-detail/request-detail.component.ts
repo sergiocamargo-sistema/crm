@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import type { RequestDetailSection } from '../../../../domain/contracts/request-screen';
 import type { RequestWorkspace } from '../../models/request-detail';
 import { OnVisibleDirective } from '../../../../shared/directives/on-visible.directive';
@@ -42,6 +43,7 @@ import { INTERACTION_TYPES } from '../../../citizens/models/citizen-detail';
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     OnVisibleDirective,
     RecordHistoryComponent,

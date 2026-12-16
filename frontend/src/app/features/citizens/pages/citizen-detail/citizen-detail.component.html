@@ -124,11 +124,12 @@
               Salvar avaliação
             </button>
             @if (cabinetRatingError(); as error) {
-              <p class="form-error" role="alert">{{ error }}</p>
+              <app-feedback-message [message]="error" />
             }
-            <p role="status" [class.sr-only]="cabinetRatingChanged() || !cabinetRatingStatus()">
-              {{ cabinetRatingChanged() ? '' : cabinetRatingStatus() }}
-            </p>
+            <app-feedback-message
+              [message]="cabinetRatingChanged() ? '' : cabinetRatingStatus()"
+              tone="info"
+            />
           </form>
           <section class="info-card" aria-labelledby="address-title">
             <div class="card-heading">
@@ -267,7 +268,7 @@
       <a appAuthorizedRoute class="button button--primary" routerLink="/">Voltar ao início</a>
     </section>
   }
-  <p class="share-status" role="status">{{ shareStatus() }}</p>
+  <app-feedback-message [message]="shareStatus()" tone="info" />
   @defer (on viewport) {
     <app-record-history [subject]="{ kind: 'citizen', id: id() }" />
   } @placeholder {

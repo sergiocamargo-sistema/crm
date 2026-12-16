@@ -1,0 +1,30 @@
+<app-management-dialog
+  dialogId="application-feedback"
+  descriptionId="application-feedback-message"
+  [heading]="current()?.title ?? 'Aviso'"
+  [fallbackFocus]="returnFocus()"
+  initialFocus="[data-feedback-close]"
+  (closed)="closed()"
+>
+  @if (current(); as entry) {
+    <div class="dialog__body layout-stack">
+      <p id="application-feedback-message">{{ message() }}</p>
+      @if (technicalDetails()) {
+        <details>
+          <summary>Detalhes técnicos</summary>
+          <p>{{ technicalDetails() }}</p>
+        </details>
+      }
+    </div>
+    <div class="dialog__footer">
+      <button data-feedback-close type="button" class="button" (click)="dismiss()">
+        {{ entry.actionLabel ? 'Fechar' : 'Entendi' }}
+      </button>
+      @if (entry.actionLabel) {
+        <button type="button" class="button button--primary" (click)="retry()">
+          {{ entry.actionLabel }}
+        </button>
+      }
+    </div>
+  }
+</app-management-dialog>

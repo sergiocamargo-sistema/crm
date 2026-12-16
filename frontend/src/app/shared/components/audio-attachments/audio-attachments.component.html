@@ -23,9 +23,9 @@
         Seu navegador não oferece reprodução de áudio. Use o botão para baixar o arquivo.
       </audio>
       @if (failedIds().includes(attachment.id)) {
-        <p class="form-error" role="status">
-          Não foi possível reproduzir este áudio. Baixe o arquivo para ouvir em outro aplicativo.
-        </p>
+        <app-feedback-message
+          message="Não foi possível reproduzir este áudio. Baixe o arquivo para ouvir em outro aplicativo."
+        />
       }
     </li>
   }

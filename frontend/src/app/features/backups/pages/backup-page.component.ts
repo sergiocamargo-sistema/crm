@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../shared/directives/authorized-route.directive';
 import { DatePipe } from '@angular/common';
@@ -15,6 +16,7 @@ import { sameBackupVersion } from '../stores/backup.store';
 @Component({
   selector: 'app-backup-page',
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     DatePipe,

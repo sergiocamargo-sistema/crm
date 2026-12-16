@@ -59,8 +59,11 @@
         }
       </p>
       @if (state.loadError()) {
-        <p class="form-error" role="alert">{{ state.loadError() }}</p>
-        <button type="button" class="text-button" (click)="reload()">Tentar novamente</button>
+        <app-feedback-message
+          [message]="state.loadError()"
+          retryLabel="Tentar novamente"
+          (retried)="reload()"
+        />
       } @else if (!state.loading()) {
         @if (selection().size) {
           <div class="batch-toolbar">
@@ -393,7 +396,7 @@
         }
       }
       @if (state.actionError()) {
-        <p class="form-error" role="alert">{{ state.actionError() }}</p>
+        <app-feedback-message [message]="state.actionError()" />
       }
       @if (state.conflict()) {
         <button
@@ -405,7 +408,7 @@
           {{ refreshing() ? 'Recarregando...' : 'Recarregar dados atuais e preservar rascunho' }}
         </button>
       }
-      <p class="muted" role="status" aria-atomic="true">{{ status() }}</p>
+      <app-feedback-message [message]="status()" tone="info" />
     </div>
     <div class="dialog__footer">
       @if (confirming()) {

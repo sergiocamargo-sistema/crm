@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   Component,
   computed,
@@ -61,7 +62,7 @@ function triggersOverlap(a: AutomationTrigger, b: AutomationTrigger): boolean {
 
 @Component({
   selector: 'app-rule-editor',
-  imports: [FormField, TaskSetFlowComponent],
+  imports: [FeedbackMessageComponent, FormField, TaskSetFlowComponent],
   templateUrl: './rule-editor.component.html',
   styleUrl: '../../automation-editor.scss',
 })

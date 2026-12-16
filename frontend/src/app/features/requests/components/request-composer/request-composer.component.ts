@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import {
   afterNextRender,
@@ -21,6 +22,7 @@ import { TaskLabelPickerComponent } from '../../../../shared/components/task-lab
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     MentionEditorComponent,
     IconComponent,
     FormField,

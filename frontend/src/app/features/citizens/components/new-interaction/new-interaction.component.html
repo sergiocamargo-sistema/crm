@@ -80,7 +80,7 @@
             }
           </div>
           @if (failure()) {
-            <p class="form-error" role="alert">{{ failure() }}</p>
+            <app-feedback-message [message]="failure()" />
           }
         </div>
         <div class="dialog__footer">
@@ -154,10 +154,11 @@
             </div>
           } @else if (departmentState.error(); as error) {
             <div class="full-width">
-              <p class="form-error" role="alert">{{ error }}</p>
-              <button type="button" class="text-button" (click)="retryDepartments()">
-                Tentar carregar departamentos novamente
-              </button>
+              <app-feedback-message
+                [message]="error"
+                retryLabel="Tentar carregar departamentos novamente"
+                (retried)="retryDepartments()"
+              />
             </div>
           }
           <label class="full-width"
@@ -195,7 +196,7 @@
             }
           </div>
           @if (failure()) {
-            <p class="form-error full-width" role="alert">{{ failure() }}</p>
+            <app-feedback-message [message]="failure()" />
           }
         </div>
         <div class="dialog__footer">

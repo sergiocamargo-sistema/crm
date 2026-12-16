@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { KanbanService } from '../../services/kanban.service';
@@ -8,6 +9,7 @@ import { ATTACHMENT_ACCEPT, attachmentSize } from '../../../requests/models/atta
 @Component({
   selector: 'app-task-attachments',
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     PhotoGalleryComponent,
     AudioAttachmentsComponent,

@@ -106,7 +106,7 @@
   @if (loading()) {
     <app-loading-spinner label="Carregando linha do tempo..." />
   } @else if (loadError(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   }
   <div id="timeline-content" role="region" aria-labelledby="timeline-title" [hidden]="!expanded()">
     @if (expanded() && ready() && !loading() && !loadError()) {

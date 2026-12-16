@@ -19,8 +19,11 @@
     </section>
   } @else if (state.loadError(); as error) {
     <section class="record-panel">
-      <p role="alert">{{ error }}</p>
-      <button class="button" type="button" (click)="loadEditor(id())">Tentar novamente</button>
+      <app-feedback-message
+        [message]="error"
+        retryLabel="Tentar novamente"
+        (retried)="loadEditor(id())"
+      />
     </section>
   } @else if (state.configuration(); as configuration) {
     <div
@@ -46,7 +49,7 @@
         </ul>
       }
       @if (state.error(); as error) {
-        <p class="form-error" role="alert">{{ error }}</p>
+        <app-feedback-message [message]="error" />
       }
     </div>
     <form

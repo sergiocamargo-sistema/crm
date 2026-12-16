@@ -2,8 +2,11 @@
   @if (!requested() || counts.loading()) {
     <app-loading-spinner label="Carregando resumo de atividades..." />
   } @else if (counts.error(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
-    <button type="button" class="text-button" (click)="retryCounts()">Tentar novamente</button>
+    <app-feedback-message
+      [message]="error"
+      retryLabel="Tentar novamente"
+      (retried)="retryCounts()"
+    />
   } @else if (counts.state()) {
     <app-activity-shortcuts
       [items]="shortcuts()"

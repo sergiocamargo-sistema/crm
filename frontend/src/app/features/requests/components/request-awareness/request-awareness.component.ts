@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   afterNextRender,
   Component,
@@ -18,7 +19,7 @@ import type { RequestAwarenessView, RequestWorkspace } from '../../models/reques
 import { RequestDetailService } from '../../services/request-detail.service';
 
 @Component({
-  imports: [CitizenSearchComponent, RouterLink, IconComponent],
+  imports: [FeedbackMessageComponent, CitizenSearchComponent, RouterLink, IconComponent],
   selector: 'app-request-awareness',
   styleUrl: './request-awareness.component.scss',
   templateUrl: './request-awareness.component.html',

@@ -1,0 +1,5 @@
+@if (message()) {
+  <button type="button" class="text-button" (click)="open()" aria-haspopup="dialog">
+    {{ tone() === 'error' ? linkLabel() : 'Ver informação' }}
+  </button>
+}

@@ -12,12 +12,14 @@
       <p class="account-email">{{ user.email }}</p>
     }
     @if (store.session().status === 'denied') {
-      <p role="status">
-        Sua conta ainda não tem acesso ao gabinete. Solicite a liberação ao administrador.
-      </p>
+      <app-feedback-message
+        tone="info"
+        title="Acesso não autorizado"
+        message="Sua conta ainda não tem acesso ao gabinete. Solicite a liberação ao administrador."
+      />
     }
     @if (store.error(); as error) {
-      <p class="login-error" role="alert">{{ error }}</p>
+      <app-feedback-message [message]="error" />
     }
     <p class="login-status" role="status" aria-live="polite">
       @if (store.action() === 'sign-in') {

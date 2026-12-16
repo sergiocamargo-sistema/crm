@@ -1,3 +1,4 @@
+import { FeedbackDialogComponent } from './shared/components/feedback-dialog/feedback-dialog.component';
 import { NavigationRecoveryService } from './core/services/navigation-recovery.service';
 import { ToastComponent } from './shared/components/toast/toast.component';
 import {
@@ -17,7 +18,7 @@ import { supportsNativePopover } from './shared/browser/popover-support';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, LoadingSpinnerComponent, ToastComponent],
+  imports: [RouterOutlet, LoadingSpinnerComponent, ToastComponent, FeedbackDialogComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

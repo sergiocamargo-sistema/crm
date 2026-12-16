@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
@@ -44,6 +45,7 @@ type Removal = { kind: 'template' | 'set' | 'rule'; id: string; version: number;
 @Component({
   selector: 'app-automations',
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,

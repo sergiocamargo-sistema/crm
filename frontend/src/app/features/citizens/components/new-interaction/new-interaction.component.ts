@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -53,6 +54,7 @@ function initialContact(department: string): NewCitizenInteraction {
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     DismissOnNavigationDirective,
     MentionEditorComponent,
     LoadingSpinnerComponent,

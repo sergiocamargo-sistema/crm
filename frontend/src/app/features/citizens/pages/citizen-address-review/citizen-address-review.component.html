@@ -203,7 +203,7 @@
             />
           </fieldset>
           @if (state.saveError()) {
-            <p class="form-error" role="alert">{{ state.saveError() }}</p>
+            <app-feedback-message [message]="state.saveError()" />
           }
         </div>
         <footer class="dialog__footer">

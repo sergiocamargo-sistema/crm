@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   Component,
   computed,
@@ -26,7 +27,7 @@ const listFormat = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
 
 @Component({
   selector: 'app-set-editor',
-  imports: [FormField, IconComponent],
+  imports: [FeedbackMessageComponent, FormField, IconComponent],
   templateUrl: './set-editor.component.html',
   styleUrl: '../../automation-editor.scss',
 })

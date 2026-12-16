@@ -33,6 +33,6 @@
   </div>
   <div class="brand-line" aria-hidden="true"><span></span></div>
   @if (auth.error(); as error) {
-    <p class="session-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   }
 </header>

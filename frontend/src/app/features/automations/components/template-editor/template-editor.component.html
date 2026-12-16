@@ -51,7 +51,7 @@
       </details>
     </fieldset>
     @if (error() || state.actionError()) {
-      <p class="form-error" role="alert">{{ error() || state.actionError() }}</p>
+      <app-feedback-message [message]="error() || state.actionError()" />
     }
   </div>
 

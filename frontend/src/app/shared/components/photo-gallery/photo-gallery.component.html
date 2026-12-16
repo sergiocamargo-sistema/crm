@@ -75,7 +75,9 @@
       <div class="photo-view">
         @if (brokenPhotos().has(photo.src)) {
           <div class="photo-unavailable">
-            <p role="status">Não foi possível exibir a prévia desta foto.</p>
+            <app-feedback-message
+              message="Não foi possível exibir a prévia desta foto. Use Abrir arquivo para tentar visualizar a imagem."
+            />
             <a class="button" [href]="photo.src" target="_blank" rel="noopener noreferrer"
               >Abrir arquivo</a
             >

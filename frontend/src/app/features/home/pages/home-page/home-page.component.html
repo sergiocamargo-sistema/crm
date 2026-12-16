@@ -30,18 +30,10 @@
     />
   </footer>
 </div>
-<div class="module-notice-region" role="status" aria-atomic="true">
-  @if (selectedModule()) {
-    <div class="module-notice">
-      <span>{{ selectedModule() }} <span class="notice-divider">·</span> Em breve</span
-      ><button
-        type="button"
-        class="icon-button icon-button--compact"
-        (click)="dismissNotice()"
-        aria-label="Fechar aviso"
-      >
-        <app-icon name="close" />
-      </button>
-    </div>
-  }
-</div>
+@if (selectedModule(); as module) {
+  <app-feedback-message
+    [message]="module + ' · Em breve'"
+    tone="info"
+    (dismissed)="dismissNotice()"
+  />
+}

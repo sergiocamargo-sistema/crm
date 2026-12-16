@@ -38,7 +38,7 @@
     @if (service.loading()) {
       <app-loading-spinner label="Carregando departamentos..." />
     } @else if (service.error(); as error) {
-      <p class="form-error" role="alert">{{ error }}</p>
+      <app-feedback-message [message]="error" />
     } @else {
       <p class="muted" role="status">
         {{ state.results().length }} de {{ state.departments().length }} unidades
@@ -129,7 +129,7 @@
         </label>
       }
       @if (failure()) {
-        <p class="form-error" role="alert">{{ failure() }}</p>
+        <app-feedback-message [message]="failure()" />
       }
     </div>
     <div class="dialog__footer">

@@ -112,7 +112,7 @@
     <p class="sr-only" role="status">{{ announcement() }}</p>
     @let message = error() || (steps().length ? graphError() : '') || state.actionError();
     @if (message) {
-      <p class="form-error" role="alert">{{ message }}</p>
+      <app-feedback-message [message]="message" />
     }
   </div>
   <div class="dialog__footer">

@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { ModuleAccessService } from '../../core/services/module-access.service';
 import { Component, computed, effect, inject } from '@angular/core';
@@ -8,7 +9,7 @@ import { AuthStore } from '../../core/stores/auth.store';
 import { AppHeaderComponent } from '../app-header/app-header.component';
 
 @Component({
-  imports: [LoadingSpinnerComponent, RouterOutlet, AppHeaderComponent],
+  imports: [FeedbackMessageComponent, LoadingSpinnerComponent, RouterOutlet, AppHeaderComponent],
   selector: 'app-authenticated-shell',
   styleUrl: './authenticated-shell.component.scss',
   templateUrl: './authenticated-shell.component.html',

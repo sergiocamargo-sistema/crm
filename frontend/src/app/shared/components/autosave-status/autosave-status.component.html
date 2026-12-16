@@ -1,8 +1,12 @@
-<p role="status" aria-live="polite">{{ session().message() }}</p>
-@if (session().error() && session().ready()) {
-  <button class="text-button" type="button" [disabled]="working()" (click)="retry()">
-    Tentar salvar rascunho novamente
-  </button>
+@if (session().error()) {
+  <app-feedback-message
+    [message]="session().error()"
+    title="Não foi possível salvar o rascunho"
+    [retryLabel]="!working() && session().ready() ? 'Tentar novamente' : ''"
+    (retried)="retry()"
+  />
+} @else {
+  <p role="status" aria-live="polite">{{ session().message() }}</p>
 }
 <button
   #discardButton
@@ -21,7 +25,7 @@
   <div class="dialog__body">
     <p>O preenchimento salvo será excluído. Nenhum cadastro será criado.</p>
     @if (session().error()) {
-      <p role="alert">{{ session().error() }}</p>
+      <app-feedback-message [message]="session().error()" />
     }
   </div>
   <div class="dialog__footer">

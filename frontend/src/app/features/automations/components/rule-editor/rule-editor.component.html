@@ -156,7 +156,7 @@
       }
     </fieldset>
     @if (state.actionError()) {
-      <p class="form-error" role="alert">{{ state.actionError() }}</p>
+      <app-feedback-message [message]="state.actionError()" />
     }
   </div>
   <div class="dialog__footer">

@@ -1,4 +1,5 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ModuleAccessService } from '../../../../core/services/module-access.service';
 import { NgOptimizedImage } from '@angular/common';
 import { IconComponent, type IconName } from '../../../../shared/components/icon/icon.component';
@@ -14,16 +15,14 @@ interface HomeModule {
 
 @Component({
   selector: 'app-home-page',
-  imports: [IconComponent, NgOptimizedImage, RouterLink],
+  imports: [FeedbackMessageComponent, IconComponent, NgOptimizedImage, RouterLink],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss',
 })
 export class HomePageComponent {
-  private readonly destroyRef = inject(DestroyRef);
   private readonly access = inject(ModuleAccessService);
   protected readonly firstName = inject(TeamCollaborationService).actor.name.split(' ')[0];
   protected readonly selectedModule = signal('');
-  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly moduleCatalog: readonly HomeModule[] = [
     { id: 'municipes', label: 'Munícipes', icon: 'users', route: '/municipes' },
     { id: 'kanban', label: 'Tarefas', icon: 'kanban', route: '/kanban' },
@@ -50,16 +49,10 @@ export class HomePageComponent {
     this.moduleCatalog.filter((module) => this.access.canOpen(module.route ?? '/' + module.id)),
   );
 
-  constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.noticeTimer));
-  }
   protected selectModule(label: string): void {
-    clearTimeout(this.noticeTimer);
     this.selectedModule.set(label);
-    this.noticeTimer = setTimeout(() => this.selectedModule.set(''), 3500);
   }
   protected dismissNotice(): void {
-    clearTimeout(this.noticeTimer);
     this.selectedModule.set('');
   }
 }

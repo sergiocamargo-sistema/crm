@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
   afterNextRender,
@@ -23,6 +24,7 @@ type EditorMode = { kind: 'create' } | { kind: 'edit' | 'remove'; label: TaskLab
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     AuthorizedRouteDirective,
     RouterLink,
     FormField,

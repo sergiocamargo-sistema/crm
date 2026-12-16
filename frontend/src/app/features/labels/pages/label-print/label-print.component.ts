@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
 import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
 import { Location } from '@angular/common';
@@ -82,6 +83,7 @@ const normalizeCode = (value: string): string =>
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     AuthorizedRouteDirective,
     FormField,
     RouterLink,

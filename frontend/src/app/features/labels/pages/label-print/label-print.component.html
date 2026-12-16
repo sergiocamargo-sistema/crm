@@ -34,10 +34,11 @@
     </section>
   } @else if (preparation.error()) {
     <section class="preview-panel empty-labels">
-      <p class="form-error" role="alert">{{ preparation.error() }}</p>
-      <button type="button" class="button" (click)="retry.set(retry() + 1)">
-        Tentar novamente
-      </button>
+      <app-feedback-message
+        [message]="preparation.error()"
+        retryLabel="Tentar novamente"
+        (retried)="retry.set(retry() + 1)"
+      />
     </section>
   } @else if (preparation.state().length) {
     <div class="label-workspace">
@@ -415,7 +416,7 @@
             </p>
           }
           @if (failure()) {
-            <p class="form-error" role="alert">{{ failure() }}</p>
+            <app-feedback-message [message]="failure()" />
           }
           @if (preview(); as pdf) {
             <div class="pdf-actions">

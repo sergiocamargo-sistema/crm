@@ -86,7 +86,7 @@
   @if (service.loading()) {
     <app-loading-spinner label="Carregando relatório de horas..." />
   } @else if (service.error(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   } @else if (groups().length) {
     <app-work-timeline [groups]="groups()" [day]="service.query().day" />
   } @else {

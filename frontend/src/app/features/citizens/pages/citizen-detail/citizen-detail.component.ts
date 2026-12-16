@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { supportsNativePopover } from '../../../../shared/browser/popover-support';
 import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -41,6 +42,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     DismissOnNavigationDirective,
     LoadingSpinnerComponent,
     RecordHistoryComponent,

@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { citizenSocialUrl } from '../../../../domain/citizen-social-links';
 import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
 import { AutosaveStatusComponent } from '../../../../shared/components/autosave-status/autosave-status.component';
@@ -51,6 +52,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     AutosaveStatusComponent,
     LoadingSpinnerComponent,
     MentionEditorComponent,

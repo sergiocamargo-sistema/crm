@@ -96,13 +96,15 @@
       </button>
     </div>
     @if (state.management()?.overdue) {
-      <p class="backup-warning" role="status">
-        {{
+      <app-feedback-message
+        tone="info"
+        title="Backup local pendente"
+        [message]="
           state.management()?.lastCompletedAt
             ? 'O gabinete está há mais de uma semana sem concluir um backup local.'
             : 'O gabinete ainda não tem um backup local concluído.'
-        }}
-      </p>
+        "
+      />
     }
     <ul class="backup-devices">
       @for (device of state.management()?.devices ?? []; track device.id) {
@@ -161,7 +163,7 @@
       A pasta será escolhida na próxima etapa. O cadastro identifica este navegador nesta máquina.
     </p>
     @if (state.error()) {
-      <p class="form-error" role="alert">{{ state.error() }}</p>
+      <app-feedback-message [message]="state.error()" />
     }
     <div class="backup-actions">
       <button
@@ -233,7 +235,7 @@
       cópia terminar.
     </p>
     @if (state.error()) {
-      <p class="form-error" role="alert">{{ state.error() }}</p>
+      <app-feedback-message [message]="state.error()" />
     }
     @if (state.busy()) {
       <app-loading-spinner [label]="state.progress()?.message || 'Preparando backup...'" />
@@ -268,7 +270,7 @@
       no disco permanecem disponíveis.
     </p>
     @if (state.error()) {
-      <p class="form-error" role="alert">{{ state.error() }}</p>
+      <app-feedback-message [message]="state.error()" />
     }
     <div class="backup-actions">
       <button

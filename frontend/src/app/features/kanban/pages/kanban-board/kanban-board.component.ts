@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { AuthorizedRouteDirective } from '../../../../shared/directives/authorized-route.directive';
 import {
@@ -34,6 +35,7 @@ import type { KanbanDisplayColumn, KanbanView } from '../../models/kanban';
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     LoadingSpinnerComponent,
     AuthorizedRouteDirective,
     RouterLink,

@@ -57,10 +57,7 @@
     @if (state.loading()) {
       <app-loading-spinner label="Carregando indicações..." />
     } @else if (state.error(); as error) {
-      <p role="alert">{{ error }}</p>
-      <button class="text-button recovery-action" type="button" (click)="retry()">
-        Tentar novamente
-      </button>
+      <app-feedback-message [message]="error" retryLabel="Tentar novamente" (retried)="retry()" />
     } @else if (state.branch(); as branch) {
       @if (current(); as person) {
         <div class="list-heading">

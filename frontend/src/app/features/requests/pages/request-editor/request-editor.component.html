@@ -16,7 +16,7 @@
   @if (id() && !workspace() && requestState.loading()) {
     <app-loading-spinner label="Carregando solicitação" />
   } @else if (id() && !workspace() && requestState.error()) {
-    <p class="form-error" role="alert">{{ requestState.error() }}</p>
+    <app-feedback-message [message]="requestState.error()" />
   } @else if (id() && !workspace()) {
     <div class="record-header">
       <h1 #pageTitle tabindex="-1">Solicitação não encontrada</h1>
@@ -170,7 +170,7 @@
           </p>
         }
         @if (failure()) {
-          <p class="form-error" role="alert">{{ failure() }}</p>
+          <app-feedback-message [message]="failure()" />
         }
       </section>
 

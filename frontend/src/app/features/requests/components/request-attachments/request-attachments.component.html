@@ -69,5 +69,5 @@
   </p>
 }
 @if (failure()) {
-  <p class="form-error" role="alert">{{ failure() }}</p>
+  <app-feedback-message [message]="failure()" />
 }

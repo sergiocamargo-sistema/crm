@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../feedback-message/feedback-message.component';
 import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
@@ -20,7 +21,7 @@ export interface GalleryPhoto {
 }
 
 @Component({
-  imports: [NgOptimizedImage, IconComponent],
+  imports: [FeedbackMessageComponent, NgOptimizedImage, IconComponent],
   selector: 'app-photo-gallery',
   styleUrl: './photo-gallery.component.scss',
   templateUrl: './photo-gallery.component.html',

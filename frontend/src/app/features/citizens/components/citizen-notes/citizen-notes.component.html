@@ -49,7 +49,7 @@
           </p>
         }
         @if (failure()) {
-          <p class="form-error" role="alert">{{ failure() }}</p>
+          <app-feedback-message [message]="failure()" />
         }
       </div>
       <div class="dialog__footer">
@@ -65,4 +65,4 @@
     </form>
   }
 </dialog>
-<p class="sr-only" role="status">{{ status() }}</p>
+<app-feedback-message [message]="status()" tone="info" />

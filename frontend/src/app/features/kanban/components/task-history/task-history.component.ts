@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
@@ -6,7 +7,7 @@ import { TASK_HISTORY_FIELDS } from '../../../../core/models/task-history';
 import { KanbanService } from '../../services/kanban.service';
 
 @Component({
-  imports: [LoadingSpinnerComponent, DatePipe, IconComponent],
+  imports: [FeedbackMessageComponent, LoadingSpinnerComponent, DatePipe, IconComponent],
   selector: 'app-task-history',
   styleUrl: './task-history.component.scss',
   templateUrl: './task-history.component.html',

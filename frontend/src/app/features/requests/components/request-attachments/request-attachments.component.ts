@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { PhotoGalleryComponent } from '../../../../shared/components/photo-gallery/photo-gallery.component';
@@ -7,7 +8,12 @@ import type { RequestAttachment } from '../../models/request-detail';
 import { RequestDetailService } from '../../services/request-detail.service';
 
 @Component({
-  imports: [PhotoGalleryComponent, AudioAttachmentsComponent, IconComponent],
+  imports: [
+    FeedbackMessageComponent,
+    PhotoGalleryComponent,
+    AudioAttachmentsComponent,
+    IconComponent,
+  ],
   selector: 'app-request-attachments',
   styleUrl: './request-attachments.component.scss',
   templateUrl: './request-attachments.component.html',

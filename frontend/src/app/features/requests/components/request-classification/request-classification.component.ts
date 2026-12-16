@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import {
   afterNextRender,
   Component,
@@ -18,7 +19,7 @@ import { departmentOptions } from '../../models/department-options';
 import { RequestDetailService } from '../../services/request-detail.service';
 
 @Component({
-  imports: [FormField, IconComponent],
+  imports: [FeedbackMessageComponent, FormField, IconComponent],
   selector: 'app-request-classification',
   styleUrl: './request-classification.component.scss',
   templateUrl: './request-classification.component.html',

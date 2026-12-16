@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
 import { CitizenCategoriesComponent } from '../../../../shared/components/citizen-categories/citizen-categories.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
@@ -24,6 +25,7 @@ import { CitizenListService } from '../../services/citizen-list.service';
 
 @Component({
   imports: [
+    FeedbackMessageComponent,
     ManagementDialogComponent,
     CitizenCategoriesComponent,
     ToastComponent,

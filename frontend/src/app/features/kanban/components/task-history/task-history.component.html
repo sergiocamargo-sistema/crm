@@ -3,7 +3,7 @@
   @if (taskState.loading()) {
     <app-loading-spinner label="Carregando histórico do cartão..." />
   } @else if (taskState.error(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   }
   <ol class="history-list">
     @for (event of history(); track event.id) {

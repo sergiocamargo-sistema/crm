@@ -130,10 +130,11 @@
           @if (board.requestChoicesLoading()) {
             <app-loading-spinner label="Carregando solicitações disponíveis..." />
           } @else if (board.requestChoicesError(); as error) {
-            <p class="form-error" role="alert">{{ error }}</p>
-            <button type="button" class="text-button" (click)="board.retryRequestChoices()">
-              Tentar carregar solicitações novamente
-            </button>
+            <app-feedback-message
+              [message]="error"
+              retryLabel="Tentar carregar solicitações novamente"
+              (retried)="board.retryRequestChoices()"
+            />
           }
           @if (!taskId()) {
             <app-page-loader
@@ -159,7 +160,7 @@
             </p>
           }
           @if (failure()) {
-            <p class="form-error" role="alert">{{ failure() }}</p>
+            <app-feedback-message [message]="failure()" />
           }
           <p class="sr-only" role="status">{{ saveStatus() }}</p>
           <div class="task-save-actions">

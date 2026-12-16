@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../shared/components/feedback-message/feedback-message.component';
 import { AuthorizedRouteDirective } from '../../shared/directives/authorized-route.directive';
 import { ModuleAccessService } from '../../core/services/module-access.service';
 import { AuthStore } from '../../core/stores/auth.store';
@@ -11,6 +12,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-header',
   imports: [
+    FeedbackMessageComponent,
     AuthorizedRouteDirective,
     RouterLink,
     NgOptimizedImage,

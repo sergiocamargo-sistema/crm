@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../feedback-message/feedback-message.component';
 import { SessionContext } from '../../../core/backend/session-context';
 import { Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -14,6 +15,7 @@ import { ToastComponent } from '../toast/toast.component';
 @Component({
   selector: 'app-record-history',
   imports: [
+    FeedbackMessageComponent,
     DatePipe,
     ManagementDialogComponent,
     PageLoaderComponent,

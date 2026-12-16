@@ -15,7 +15,7 @@
   @if (taskState.loading()) {
     <app-loading-spinner label="Carregando comentários do cartão..." />
   } @else if (taskState.error(); as error) {
-    <p class="form-error" role="alert">{{ error }}</p>
+    <app-feedback-message [message]="error" />
   }
   <form (submit)="publish($event)" novalidate class="comment-composer">
     @if (parent(); as original) {
@@ -41,7 +41,7 @@
       <p class="form-error" role="alert">Escreva um comentário de até 5.000 caracteres.</p>
     }
     @if (failure()) {
-      <p class="form-error" role="alert">{{ failure() }}</p>
+      <app-feedback-message [message]="failure()" />
     }
     <div class="comment-actions">
       <button type="submit" class="button button--primary" [disabled]="commentForm().submitting()">

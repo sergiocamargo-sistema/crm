@@ -109,10 +109,11 @@
           @if (sectionState.loading()) {
             <app-loading-spinner label="Carregando seção da solicitação..." />
           } @else if (sectionState.error(); as error) {
-            <p class="form-error" role="alert">{{ error }}</p>
-            <button type="button" class="text-button" (click)="retrySections()">
-              Tentar novamente
-            </button>
+            <app-feedback-message
+              [message]="error"
+              retryLabel="Tentar novamente"
+              (retried)="retrySections()"
+            />
           }
           @if (
             selectedActivity() === 'attachments' && !sectionState.loading() && !sectionState.error()
@@ -180,9 +181,11 @@
                   }}
                 </p>
                 @if (run.error) {
-                  <p class="form-error" role="alert">
-                    {{ run.error }} Abra a execução para retomar.
-                  </p>
+                  <app-feedback-message
+                    [message]="run.error + ' Abra a execução para retomar.'"
+                    [autoOpen]="false"
+                    linkLabel="Ver falha da execução"
+                  />
                 }
               }
               <div class="task-list">
@@ -273,10 +276,11 @@
           @if (!awarenessRequested() || awarenessState.loading()) {
             <app-loading-spinner label="Carregando vínculos de ciência..." />
           } @else if (awarenessState.error(); as error) {
-            <p class="form-error" role="alert">{{ error }}</p>
-            <button type="button" class="text-button" (click)="retrySections()">
-              Tentar novamente
-            </button>
+            <app-feedback-message
+              [message]="error"
+              retryLabel="Tentar novamente"
+              (retried)="retrySections()"
+            />
           } @else {
             <app-request-awareness [workspace]="detail" (changed)="saved()" />
           }
@@ -324,9 +328,9 @@
     </section>
   }
   @if (failure()) {
-    <p class="form-error" role="alert">{{ failure() }}</p>
+    <app-feedback-message [message]="failure()" />
   }
-  <p class="share-status" role="status">{{ status() }}</p>
+  <app-feedback-message [message]="status()" tone="info" />
   @defer (on viewport) {
     <app-record-history [subject]="{ kind: 'request', id: id() }" />
   } @placeholder {

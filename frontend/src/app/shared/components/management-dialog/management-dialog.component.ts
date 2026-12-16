@@ -20,6 +20,7 @@ import { IconComponent } from '../icon/icon.component';
 export class ManagementDialogComponent {
   readonly dialogId = input.required<string>();
   readonly heading = input.required<string>();
+  readonly descriptionId = input<string | null>(null);
   readonly busy = input(false);
   readonly initialFocus = input('[data-dialog-first]');
   readonly fallbackFocus = input<HTMLElement | null>(null);
@@ -55,7 +56,9 @@ export class ManagementDialogComponent {
   }
   protected onClosed(): void {
     const target =
-      this.trigger?.isConnected && !this.trigger.matches(':disabled')
+      this.trigger?.isConnected &&
+      !this.trigger.matches(':disabled') &&
+      !this.trigger.closest('[hidden], dialog:not([open])')
         ? this.trigger
         : this.fallbackFocus();
     target?.focus({ preventScroll: true });

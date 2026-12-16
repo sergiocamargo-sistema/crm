@@ -1,3 +1,4 @@
+import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { MentionEditorComponent } from '../../../../shared/components/mention-editor/mention-editor.component';
 import {
   afterNextRender,
@@ -24,7 +25,13 @@ import type { CitizenProfile } from '../../../../domain/contracts/citizen-profil
 import { CitizenDetailService } from '../../services/citizen-detail';
 
 @Component({
-  imports: [MentionEditorComponent, IconComponent, FormField, CitizenCategoriesComponent],
+  imports: [
+    FeedbackMessageComponent,
+    MentionEditorComponent,
+    IconComponent,
+    FormField,
+    CitizenCategoriesComponent,
+  ],
   selector: 'app-citizen-notes',
   styleUrl: './citizen-notes.component.scss',
   templateUrl: './citizen-notes.component.html',
