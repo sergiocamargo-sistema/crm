@@ -1,5 +1,11 @@
 # Backend do Gabinete CRM
 
+## Resumo do munícipe nos rascunhos — 17/12/2026
+
+O serviço compartilhado `RegistrationDraftService` projeta explicitamente ID, nome, iniciais, bairro e telefone antes de enviar o indicador do cadastro de munícipe ou o solicitante do cadastro de solicitação. O picker retorna `CitizenSearchResult`, com ações e avatar adicionais, enquanto esses vínculos do rascunho aceitam apenas `CitizenSummary`. A tipagem estrutural não remove propriedades extras em execução; enviá-las fazia a validação fechada da API recusar `saveRegistrationDraft`.
+
+A projeção preserva o formulário, as fotos preparadas pelo fluxo existente e os IDs dos vínculos, sem modificar a seleção em memória. O schema da API, controle de versão, idempotência e autorização permanecem iguais. Correção somente no frontend, sem migração nem reenvio de dados reais. Compilação incluída na publicação; sem testes, navegador ou smoke checks. Validação funcional pelo usuário.
+
 ## Abertura dos ramos da Árvore — 17/12/2026
 
 Relato do usuário: erro ao abrir `/arvore/:id`. Os logs mostram a consulta da raiz concluída e falhas nas aberturas seguintes. O recorte de `loadReferralBranch` consulta `crmRecords` por `group` e `value.referrerId`, mas o segundo campo herda a exclusão de índices de `value`; não havia índice composto correspondente na configuração local nem no banco publicado.

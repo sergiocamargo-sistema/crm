@@ -73,7 +73,7 @@ export class RegistrationDraftService {
       const controller = new AutosaveStore<RegistrationDraftData>(async (data) => {
         if (generation !== this.generation || this.owner() !== this.currentOwner)
           throw new Error('A sessão mudou. Reabra o cadastro.');
-        const prepared = await prepare(data);
+        const prepared = registrationDraftPayload(await prepare(data));
         if (generation !== this.generation || this.owner() !== this.currentOwner)
           throw new Error('A sessão mudou. Reabra o cadastro.');
         const version = await this.repository.saveRegistrationDraft(key, this.version, prepared);
@@ -124,4 +124,21 @@ export class RegistrationDraftService {
     this.ready.set(false);
     this.controller()?.stop();
   }
+}
+
+/** Resultados do picker podem conter ações e avatar, ausentes do contrato do rascunho. */
+function registrationDraftPayload(data: RegistrationDraftData): RegistrationDraftData {
+  const person = data.kind === 'citizen' ? data.referrer : data.citizen;
+  const summary = person
+    ? {
+        id: person.id,
+        name: person.name,
+        initials: person.initials,
+        neighborhood: person.neighborhood,
+        phone: person.phone,
+      }
+    : null;
+  return data.kind === 'citizen'
+    ? { ...data, referrer: summary }
+    : { ...data, citizen: summary };
 }
