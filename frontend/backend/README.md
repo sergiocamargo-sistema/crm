@@ -10,6 +10,8 @@ O backend lê uma projeção leve do grafo (ID, nome, iniciais, indicador e aval
 
 Interface reutiliza `ManagementDialogComponent`, `CitizenSearchComponent` em modo picker, `CheckboxOptionComponent`, `CabinetRatingComponent` e Signal Forms. Consultas passam por Service → Repository, com store por consulta, atraso de 250 ms e descarte de respostas anteriores. Valores inválidos suspendem o envio e exibem orientação junto aos filtros. Somente compilações necessárias à publicação, sem testes, navegador, consultas funcionais reais ou smoke checks; validação funcional pelo usuário.
 
+Publicação concluída em 17/12/2026: API `crm:crmApi` atualizada pelo Firebase CLI, com compilação estrita/bundle; frontend do commit `2993b80` compilado e publicado pelo [GitHub Actions, execução 50182159930](https://github.com/sergiocamargo-sistema/crm/actions/runs/50182159930), concluída com sucesso. Não houve publicação da manutenção, regras ou índices nesta alteração.
+
 ## Resumo do munícipe nos rascunhos — 17/12/2026
 
 O serviço compartilhado `RegistrationDraftService` projeta explicitamente ID, nome, iniciais, bairro e telefone antes de enviar o indicador do cadastro de munícipe ou o solicitante do cadastro de solicitação. O picker retorna `CitizenSearchResult`, com ações e avatar adicionais, enquanto esses vínculos do rascunho aceitam apenas `CitizenSummary`. A tipagem estrutural não remove propriedades extras em execução; enviá-las fazia a validação fechada da API recusar `saveRegistrationDraft`.
