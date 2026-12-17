@@ -72,6 +72,12 @@
     </nav>
   }
 
+  @if (id()) {
+    <app-checkbox-option [checked]="descendants()" (checkedChange)="descendants.set($event)">
+      Ver descendentes de todos os níveis
+    </app-checkbox-option>
+  }
+
   <section class="directory layout-stack" aria-label="Rede de indicações">
     @if (filterError(); as error) {
       <p role="status">{{ error }}</p>
@@ -82,10 +88,10 @@
     } @else if (state.branch(); as branch) {
       @if (current(); as person) {
         <div class="list-heading">
-          <h2>{{ filters().descendants ? 'Todos os descendentes' : 'Filhos diretos' }}</h2>
+          <h2>{{ descendants() ? 'Todos os descendentes' : 'Filhos diretos' }}</h2>
           <p class="muted">
             {{
-              filters().descendants
+              descendants()
                 ? 'Todos os níveis de indicações de'
                 : 'Pessoas indicadas diretamente por'
             }}
@@ -95,13 +101,7 @@
       } @else {
         <div class="list-heading">
           <h2>Pais</h2>
-          <p class="muted">
-            {{
-              filters().rootsOnly
-                ? 'Pessoas que indicaram alguém e não foram indicadas.'
-                : 'Todos que indicaram alguém, inclusive quem também é filho.'
-            }}
-          </p>
+          <p class="muted">Todos que indicaram alguém, inclusive quem também é filho.</p>
         </div>
       }
       <p class="muted" role="status">{{ branch.entries.length }} resultado(s) encontrado(s).</p>
@@ -142,10 +142,10 @@
                       }
                     }
                   </span>
-                  @if (query().ratedChildrenMoreThan !== null) {
+                  @if (query().starsMoreThan !== null) {
                     <span class="muted"
-                      >{{ person.ratedChildCount }} filhos diretos com
-                      {{ query().rating }} estrela(s).</span
+                      >{{ person.ratedChildCount }} filhos diretos com mais de
+                      {{ query().starsMoreThan }} estrela(s).</span
                     >
                   }
                 </span>
@@ -179,66 +179,39 @@
 
 <app-management-dialog dialogId="referral-filters" heading="Buscar e filtrar +20">
   <div class="dialog__body layout-stack">
-    <div class="layout-stack">
-      <label class="form-label" for="referral-parent-picker">Selecionar pai</label>
-      <app-citizen-search
-        mode="picker"
-        inputId="referral-parent-picker"
-        (citizenSelected)="selectParent($event)"
-      />
-      <p class="muted">Selecione um munícipe para ver suas indicações.</p>
-    </div>
-    @if (id()) {
-      <app-checkbox-option
-        [checked]="filters().descendants"
-        (checkedChange)="setDescendants($event)"
-      >
-        Incluir descendentes de todos os níveis
-      </app-checkbox-option>
-    } @else {
-      <app-checkbox-option [checked]="filters().rootsOnly" (checkedChange)="setRootsOnly($event)">
-        Somente pais que não são filhos
-      </app-checkbox-option>
-    }
     <label class="layout-stack">
-      <span class="form-label">{{ id() ? 'Buscar nos filhos' : 'Buscar pai' }}</span>
+      <span class="form-label">Buscar pai</span>
       <input data-dialog-first type="search" class="form-input" [formField]="fields.search" />
     </label>
     <label class="layout-stack">
-      <span class="form-label">Pais com mais de quantos filhos diretos?</span>
+      <span class="form-label">Com mais de quantos filhos</span>
       <input
         class="form-input"
         type="text"
         inputmode="numeric"
         [formField]="fields.childrenMoreThan"
-        placeholder="Sem limite mínimo"
-        aria-describedby="referral-count-hint referral-filter-error"
+        placeholder="Qualquer quantidade"
+        aria-describedby="referral-filter-hint referral-filter-error"
         [attr.aria-invalid]="filterError() ? true : null"
       />
     </label>
-    <p class="muted" id="referral-count-hint">
-      Mais de 20 exige pelo menos 21 filhos diretos. Os filtros são combinados.
+    <label class="layout-stack">
+      <span class="form-label">Com mais de quantas estrelas</span>
+      <select
+        class="form-select"
+        [formField]="fields.starsMoreThan"
+        aria-describedby="referral-filter-hint referral-filter-error"
+      >
+        <option value="">Qualquer avaliação</option>
+        @for (level of ratingThresholds; track level) {
+          <option [value]="level">{{ level }}</option>
+        }
+      </select>
+    </label>
+    <p class="muted" id="referral-filter-hint">
+      Conta filhos diretos. Com estrelas preenchidas, só entram na contagem os filhos com nota acima
+      do valor escolhido. Sem quantidade, basta um filho acima dessa nota.
     </p>
-    <fieldset class="layout-stack rating-filter">
-      <legend class="form-label">Pais por avaliação dos filhos</legend>
-      <label class="layout-stack">
-        <span class="form-label">Mais de quantos filhos diretos com a avaliação escolhida?</span>
-        <input
-          class="form-input"
-          type="text"
-          inputmode="numeric"
-          [formField]="fields.ratedChildrenMoreThan"
-          placeholder="Sem filtro por avaliação"
-          aria-describedby="referral-filter-error"
-          [attr.aria-invalid]="filterError() ? true : null"
-        />
-      </label>
-      <app-cabinet-rating controlId="referral-filter-rating" [formField]="fields.rating" />
-      <p class="muted">
-        Conta apenas filhos diretos com a nota exata escolhida. A nota do pai não altera esta
-        contagem.
-      </p>
-    </fieldset>
     <p id="referral-filter-error" class="form-error" role="status">{{ filterError() }}</p>
   </div>
   <div class="dialog__footer">

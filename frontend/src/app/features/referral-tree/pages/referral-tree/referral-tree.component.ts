@@ -14,13 +14,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import type { CabinetRating } from '../../../../core/models/cabinet-rating';
-import type { CitizenSummary } from '../../../../core/models/citizen-summary';
+import { CABINET_RATING_LEVELS } from '../../../../core/models/cabinet-rating';
 import type { ReferralTreeQuery } from '../../models/referral-tree';
-import { CitizenSearchComponent } from '../../../../shared/components/citizen-search/citizen-search.component';
 import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
 import { ManagementDialogComponent } from '../../../../shared/components/management-dialog/management-dialog.component';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CabinetRatingComponent } from '../../../../shared/components/cabinet-rating/cabinet-rating.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ReferralTreeService } from '../../services/referral-tree.service';
@@ -28,7 +26,6 @@ import { ReferralTreeService } from '../../services/referral-tree.service';
 @Component({
   imports: [
     FormField,
-    CitizenSearchComponent,
     ManagementDialogComponent,
     CheckboxOptionComponent,
     FeedbackMessageComponent,
@@ -44,42 +41,31 @@ import { ReferralTreeService } from '../../services/referral-tree.service';
 })
 export class ReferralTreeComponent {
   readonly id = input<string>();
-  private readonly router = inject(Router);
+  protected readonly descendants = signal(false);
+  protected readonly ratingThresholds = [0, ...CABINET_RATING_LEVELS];
   protected readonly filters = signal({
-    rootsOnly: false,
-    descendants: false,
     search: '',
     childrenMoreThan: '',
-    ratedChildrenMoreThan: '',
-    rating: null as CabinetRating | null,
+    starsMoreThan: '',
   });
   protected readonly fields = form(this.filters);
   protected readonly filterError = computed(() => {
     const filters = this.filters();
-    for (const text of [filters.childrenMoreThan, filters.ratedChildrenMoreThan]) {
-      if (text.trim() && (!/^\d+$/u.test(text.trim()) || !Number.isSafeInteger(Number(text))))
-        return 'Informe quantidades inteiras maiores ou iguais a zero.';
-    }
-    return filters.ratedChildrenMoreThan.trim() && filters.rating === null
-      ? 'Escolha a avaliação dos filhos para filtrar a quantidade.'
-      : '';
+    const count = filters.childrenMoreThan.trim();
+    if (count && (!/^\d+$/u.test(count) || !Number.isSafeInteger(Number(count))))
+      return 'Informe uma quantidade inteira maior ou igual a zero.';
+    const stars = filters.starsMoreThan.trim();
+    return stars && !/^[0-5]$/u.test(stars) ? 'Informe um número de estrelas entre 0 e 5.' : '';
   });
   protected readonly query = computed<ReferralTreeQuery>(() => {
     const filters = this.filters();
     return {
-      scope: this.id()
-        ? filters.descendants
-          ? 'descendants'
-          : 'direct'
-        : filters.rootsOnly
-          ? 'roots'
-          : 'parents',
+      scope: this.id() ? (this.descendants() ? 'descendants' : 'direct') : 'parents',
       search: filters.search,
       childrenMoreThan: filters.childrenMoreThan.trim() ? Number(filters.childrenMoreThan) : null,
-      ratedChildrenMoreThan: filters.ratedChildrenMoreThan.trim()
-        ? Number(filters.ratedChildrenMoreThan)
-        : null,
-      rating: filters.rating,
+      ratedChildrenMoreThan: null,
+      rating: null,
+      starsMoreThan: filters.starsMoreThan.trim() ? Number(filters.starsMoreThan) : null,
     };
   });
   protected readonly state = inject(ReferralTreeService).observeBranch(
@@ -88,36 +74,16 @@ export class ReferralTreeComponent {
     computed(() => !this.filterError()),
   );
   protected readonly filterDialog = viewChild.required(ManagementDialogComponent);
-  protected selectParent(person: CitizenSummary): void {
-    this.filterDialog().close();
-    this.filters.update((filters) => ({ ...filters, search: '' }));
-    void this.router.navigate(['/arvore', person.id]);
-  }
-  protected setRootsOnly(value: boolean): void {
-    this.filters.update((filters) => ({ ...filters, rootsOnly: value }));
-  }
-  protected setDescendants(value: boolean): void {
-    this.filters.update((filters) => ({ ...filters, descendants: value }));
-  }
   protected readonly filterCount = computed(() => {
     const filters = this.filters();
     return (
       Number(!!filters.search.trim()) +
-      Number(filters.rootsOnly && !this.id()) +
-      Number(filters.descendants && !!this.id()) +
       Number(!!filters.childrenMoreThan.trim()) +
-      Number(!!filters.ratedChildrenMoreThan.trim())
+      Number(!!filters.starsMoreThan.trim())
     );
   });
   protected clearFilters(): void {
-    this.filters.set({
-      rootsOnly: false,
-      descendants: false,
-      search: '',
-      childrenMoreThan: '',
-      ratedChildrenMoreThan: '',
-      rating: null,
-    });
+    this.filters.set({ search: '', childrenMoreThan: '', starsMoreThan: '' });
   }
   private readonly injector = inject(Injector);
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');

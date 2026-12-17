@@ -1,5 +1,13 @@
 # Backend do Gabinete CRM
 
+## Simplificação dos filtros +20 — 17/12/2026
+
+Esta revisão substitui a interface e a regra de avaliação da seção de filtros abaixo. O modal contém somente **Buscar pai**, **Com mais de quantos filhos** e **Com mais de quantas estrelas**. A busca por texto é única; a lista inicial mantém todos os pais, inclusive quem também é filho. A alternância entre filhos diretos e todos os descendentes permanece na própria lista de um pai, fora do modal.
+
+Conforme confirmação do usuário, o limite de estrelas se refere aos **filhos diretos**, com comparação estrita. `ReferralTreeQuery.starsMoreThan` é opcional, de 0 a 5 ou null. Quando preenchido, somente filhos com avaliação superior a esse valor entram na contagem comparada a `childrenMoreThan`. Exemplo: quantidade 20 e estrelas 3 exige pelo menos 21 filhos diretos com 4 ou 5 estrelas. Sem quantidade e com estrelas, exige ao menos um filho acima da nota. Sem estrelas, a quantidade considera todos os filhos diretos, inclusive sem avaliação; ausência de avaliação nunca satisfaz o limite de estrelas. Ambos vazios não restringem os pais.
+
+Os campos anteriores `rating` e `ratedChildrenMoreThan` continuam aceitos para compatibilidade com abas antigas; o novo frontend os envia como null e não os apresenta. O contrato/schema é regenerado na compilação de publicação. A API e o frontend precisam ser publicados nessa ordem. Sem migração ou alteração de registros, permissões ou índices; somente compilações necessárias ao deploy, sem testes, navegador ou consultas funcionais reais. Validação pelo usuário.
+
 ## Filtros da lista +20 — 17/12/2026
 
 `loadReferralBranch` aceita um segundo argumento opcional `ReferralTreeQuery`. Sem ele, conserva a consulta anterior para clientes já abertos. O frontend novo lista todos os pais por padrão, inclusive os que também são filhos, e oferece o recorte anterior de pais sem indicador. Ao selecionar um pai pela busca compartilhada ou pela lista, é possível listar seus filhos diretos ou todos os descendentes. Busca nominal ignora acentos/caixa e combina os termos; resultados ficam em ordem alfabética.

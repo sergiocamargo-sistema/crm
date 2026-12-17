@@ -5841,6 +5841,12 @@
               "type": "null"
             }
           ]
+        },
+        "starsMoreThan": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [

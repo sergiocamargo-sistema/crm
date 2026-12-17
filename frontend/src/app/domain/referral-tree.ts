@@ -76,6 +76,12 @@ function filteredBranch(
       throw new Error('Informe uma quantidade inteira maior ou igual a zero.');
   if (query.ratedChildrenMoreThan !== null && query.rating === null)
     throw new Error('Escolha a avaliação dos filhos para filtrar a quantidade.');
+  const starsMoreThan = query.starsMoreThan ?? null;
+  if (
+    starsMoreThan !== null &&
+    (!Number.isInteger(starsMoreThan) || starsMoreThan < 0 || starsMoreThan > 5)
+  )
+    throw new Error('Informe um número de estrelas entre 0 e 5.');
   const byId = new Map(people.map((person) => [person.id, person]));
   if (id !== null && !byId.has(id)) return null;
   const descendants = (parentId: string): readonly ReferralTreePerson[] => {
@@ -120,12 +126,23 @@ function filteredBranch(
   for (const person of candidates) {
     if (!terms.every((term) => normalize(person.name).includes(term))) continue;
     const direct = children.get(person.id) ?? [];
-    const counted = direct;
+    const counted =
+      starsMoreThan === null
+        ? direct
+        : direct.filter(
+            (child) => child.cabinetRating !== null && child.cabinetRating > starsMoreThan,
+          );
     const ratedChildCount =
-      query.rating === null
-        ? 0
-        : counted.filter((child) => child.cabinetRating === query.rating).length;
-    if (query.childrenMoreThan !== null && counted.length <= query.childrenMoreThan) continue;
+      starsMoreThan !== null
+        ? counted.length
+        : query.rating === null
+          ? 0
+          : counted.filter((child) => child.cabinetRating === query.rating).length;
+    if (
+      (query.childrenMoreThan !== null || starsMoreThan !== null) &&
+      counted.length <= (query.childrenMoreThan ?? 0)
+    )
+      continue;
     if (query.ratedChildrenMoreThan !== null && ratedChildCount <= query.ratedChildrenMoreThan)
       continue;
     entries.push({

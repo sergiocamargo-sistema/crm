@@ -23,4 +23,5 @@ export interface ReferralTreeQuery {
   readonly childrenMoreThan: number | null;
   readonly ratedChildrenMoreThan: number | null;
   readonly rating: CabinetRating | null;
+  readonly starsMoreThan?: number | null;
 }
