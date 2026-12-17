@@ -9,9 +9,18 @@ export interface ReferralTreePerson {
 
 export interface ReferralTreeEntry extends ReferralTreePerson {
   readonly childCount: number;
+  readonly ratedChildCount?: number;
 }
 
 export interface ReferralTreeBranch {
   readonly ancestry: readonly ReferralTreePerson[];
   readonly entries: readonly ReferralTreeEntry[];
+}
+
+export interface ReferralTreeQuery {
+  readonly scope: 'roots' | 'parents' | 'direct' | 'descendants';
+  readonly search: string;
+  readonly childrenMoreThan: number | null;
+  readonly ratedChildrenMoreThan: number | null;
+  readonly rating: CabinetRating | null;
 }

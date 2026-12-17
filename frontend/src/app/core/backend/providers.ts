@@ -148,7 +148,10 @@ export const BACKEND_PROVIDERS: Provider[] = [
     provide: REFERRAL_TREE_REPOSITORY,
     useFactory: () => {
       const api = inject(ApiClient);
-      return { loadBranch: (id: string | null) => api.call('loadReferralBranch', id) };
+      return {
+        loadBranch: (...args: Parameters<BackendApi['loadReferralBranch']>) =>
+          api.call('loadReferralBranch', ...args),
+      };
     },
   },
   {

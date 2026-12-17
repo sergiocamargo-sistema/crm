@@ -1404,7 +1404,8 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
       return async (records) => {
         const fields = ['id', 'name', 'initials', 'referrerId', 'cabinetRating'];
         const select = [...stateFields, ...fields.map((field) => `value.${field}`)];
-        if (args[0] === null) {
+        if (args[0] === null || args[1]) {
+          // Os filtros precisam do grafo leve completo; a API devolve só o resultado.
           // A raiz mantém compatibilidade com registros antigos sem referrerId.
           const people = await records.find([equals('group', citizens)], { select });
           await records.many(

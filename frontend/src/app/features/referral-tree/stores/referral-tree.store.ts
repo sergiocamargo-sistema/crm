@@ -2,7 +2,7 @@ import { computed, signal, type Signal } from '@angular/core';
 import type { ReferralTreeBranch } from '../models/referral-tree';
 
 type BranchResult = {
-  readonly id: string | null;
+  readonly key: string;
   readonly revision: number;
 } & (
   | { readonly kind: 'loaded'; readonly branch: ReferralTreeBranch | null }
@@ -15,7 +15,9 @@ export class ReferralTreeStore {
   readonly reloadVersion = this.revision.asReadonly();
   private readonly current = computed(() => {
     const result = this.result();
-    return result && result.id === this.id() && result.revision === this.revision() ? result : null;
+    return result && result.key === this.key() && result.revision === this.revision()
+      ? result
+      : null;
   });
 
   readonly branch = computed(() => {
@@ -27,7 +29,7 @@ export class ReferralTreeStore {
     this.current()?.kind === 'failed' ? 'Não foi possível carregar as indicações.' : '',
   );
 
-  constructor(private readonly id: Signal<string | null>) {}
+  constructor(private readonly key: Signal<string>) {}
 
   receive(result: BranchResult): void {
     this.result.set(result);

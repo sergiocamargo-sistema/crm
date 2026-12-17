@@ -319,7 +319,7 @@ export class Dispatcher {
             ),
           );
         } else if (operation === 'loadReferralBranch')
-          result = referralBranch(state.crm.citizens, state.crm.profileEdits, args[0]);
+          result = referralBranch(state.crm.citizens, state.crm.profileEdits, args[0], args[1]);
         else {
           // A união ApiInvocation validada por JSON Schema é a lista fechada das operações públicas.
           const handler = (

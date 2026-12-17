@@ -3358,15 +3358,21 @@
             },
             "args": {
               "type": "array",
-              "items": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "title": "id"
-              },
               "minItems": 1,
-              "maxItems": 1
+              "items": [
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/ReferralTreeQuery",
+                  "title": "query"
+                }
+              ],
+              "maxItems": 2
             }
           },
           "required": [
@@ -5796,6 +5802,53 @@
         "gapY",
         "columns",
         "rows"
+      ],
+      "additionalProperties": false
+    },
+    "ReferralTreeQuery": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "roots",
+            "parents",
+            "direct",
+            "descendants"
+          ]
+        },
+        "search": {
+          "type": "string"
+        },
+        "childrenMoreThan": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ratedChildrenMoreThan": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CabinetRating"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "search",
+        "childrenMoreThan",
+        "ratedChildrenMoreThan",
+        "rating"
       ],
       "additionalProperties": false
     }

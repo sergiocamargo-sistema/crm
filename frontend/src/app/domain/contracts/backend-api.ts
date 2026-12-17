@@ -11,7 +11,10 @@ import type {
   LabelFormat,
   LabelTemplate,
 } from '../../features/labels/models/label-print';
-import type { ReferralTreeBranch } from '../../features/referral-tree/models/referral-tree';
+import type {
+  ReferralTreeBranch,
+  ReferralTreeQuery,
+} from '../../features/referral-tree/models/referral-tree';
 import type {
   CrmNotification,
   TaskMentionNotification,
@@ -88,7 +91,7 @@ export interface BackendApi
   loadLabelConfiguration(): LabelConfiguration;
   saveLabelTemplate(template: LabelTemplate, asNew: boolean): LabelTemplate;
   saveLabelFormat(format: LabelFormat): LabelFormat;
-  loadReferralBranch(id: string | null): ReferralTreeBranch | null;
+  loadReferralBranch(id: string | null, query?: ReferralTreeQuery): ReferralTreeBranch | null;
   loadNotifications(): readonly TaskMentionNotification[];
   loadNotificationCenter(): readonly CrmNotification[];
   loadNotificationSummary(): Promise<NotificationSummary>;

@@ -1,5 +1,15 @@
 # Backend do Gabinete CRM
 
+## Filtros da lista +20 — 17/12/2026
+
+`loadReferralBranch` aceita um segundo argumento opcional `ReferralTreeQuery`. Sem ele, conserva a consulta anterior para clientes já abertos. O frontend novo lista todos os pais por padrão, inclusive os que também são filhos, e oferece o recorte anterior de pais sem indicador. Ao selecionar um pai pela busca compartilhada ou pela lista, é possível listar seus filhos diretos ou todos os descendentes. Busca nominal ignora acentos/caixa e combina os termos; resultados ficam em ordem alfabética.
+
+Os filtros combinados de quantidade usam **mais de X**, estritamente, com inteiros não negativos. As duas contagens são de filhos diretos. A contagem por avaliação considera exclusivamente filhos com a nota exata selecionada, conforme confirmação do usuário, sem usar a nota do pai nem tratar ausência de avaliação como estrela. Campo vazio desativa a respectiva quantidade; informar quantidade por avaliação exige escolher de 1 a 5 estrelas.
+
+O backend lê uma projeção leve do grafo (ID, nome, iniciais, indicador e avaliação), mais as avaliações editadas, para calcular os filtros antes de devolver os resultados. Não devolve o grafo integral ao navegador, nem carrega fichas completas; este fluxo ainda percorre todos os munícipes na consulta filtrada, sem paginação nova. Travessia de descendentes usa IDs únicos, exclui o próprio selecionado e termina em ciclos; pais que também são filhos não são ocultados. A API conserva permissões/App Check e os índices existentes, sem migração ou alteração de registros.
+
+Interface reutiliza `ManagementDialogComponent`, `CitizenSearchComponent` em modo picker, `CheckboxOptionComponent`, `CabinetRatingComponent` e Signal Forms. Consultas passam por Service → Repository, com store por consulta, atraso de 250 ms e descarte de respostas anteriores. Valores inválidos suspendem o envio e exibem orientação junto aos filtros. Somente compilações necessárias à publicação, sem testes, navegador, consultas funcionais reais ou smoke checks; validação funcional pelo usuário.
+
 ## Resumo do munícipe nos rascunhos — 17/12/2026
 
 O serviço compartilhado `RegistrationDraftService` projeta explicitamente ID, nome, iniciais, bairro e telefone antes de enviar o indicador do cadastro de munícipe ou o solicitante do cadastro de solicitação. O picker retorna `CitizenSearchResult`, com ações e avatar adicionais, enquanto esses vínculos do rascunho aceitam apenas `CitizenSummary`. A tipagem estrutural não remove propriedades extras em execução; enviá-las fazia a validação fechada da API recusar `saveRegistrationDraft`.

@@ -28,7 +28,7 @@ import type { BackupCredentials, BackupChunkRequest, LocalBackupOperations } fro
 import type { NotificationSummary, NotificationPage } from '../../../src/app/domain/contracts/notification-center';
 import type { CitizenDetailOperations } from '../../../src/app/domain/contracts/citizen-operations';
 import type { AutomationOperations } from '../../../src/app/domain/contracts/automation-operations';
-import type { ReferralTreeBranch } from '../../../src/app/features/referral-tree/models/referral-tree';
+import type { ReferralTreeBranch, ReferralTreeQuery } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
   | { readonly operation: 'loadRequestOverview'; readonly requestId: string; readonly args: [id: string] }
@@ -146,7 +146,7 @@ export type ConcreteInvocation =
   | { readonly operation: 'loadLabelConfiguration'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'saveLabelTemplate'; readonly requestId: string; readonly args: [template: LabelTemplate, asNew: boolean] }
   | { readonly operation: 'saveLabelFormat'; readonly requestId: string; readonly args: [format: LabelFormat] }
-  | { readonly operation: 'loadReferralBranch'; readonly requestId: string; readonly args: [id: string | null] }
+  | { readonly operation: 'loadReferralBranch'; readonly requestId: string; readonly args: [id: string | null, query?: ReferralTreeQuery] }
   | { readonly operation: 'loadNotifications'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadNotificationCenter'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadNotificationSummary'; readonly requestId: string; readonly args: [] }
