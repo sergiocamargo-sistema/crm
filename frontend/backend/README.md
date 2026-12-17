@@ -1,5 +1,11 @@
 # Backend do Gabinete CRM
 
+## Abertura dos ramos da Árvore — 17/12/2026
+
+Relato do usuário: erro ao abrir `/arvore/:id`. Os logs mostram a consulta da raiz concluída e falhas nas aberturas seguintes. O recorte de `loadReferralBranch` consulta `crmRecords` por `group` e `value.referrerId`, mas o segundo campo herda a exclusão de índices de `value`; não havia índice composto correspondente na configuração local nem no banco publicado.
+
+Adicionado o índice composto ascendente `group` + `value.referrerId` em `firebase/firestore.indexes.json`, utilizado tanto para os filhos diretos quanto para contar o próximo nível. Publicação somente de `firestore:indexes` concluída no projeto `sergio-6ceff`, com estado `READY` confirmado pela consulta administrativa de índices. Nenhuma alteração de registros, permissões, API ou frontend, sem necessidade de compilação. Não foram executados testes, consultas funcionais de registros, navegador ou smoke checks; validação funcional pelo usuário.
+
 ## Abertura da ficha de munícipe — 14/12/2026
 
 `loadDetail` passa a ler a metadata de solicitações em lote com somente o departamento e a identificação do indicador com ID/nome. A linha do tempo deixa de reconstruir fichas e solicitações de terceiros para apresentar um vínculo de ciência; projeta apenas os campos dos eventos e preserva todos os eventos apresentados. Formulários fechados deixam de disparar catálogos; consultas repetidas usam o cache limitado por sessão/permissões/revisão. Detalhes em [MUNICIPES-DESEMPENHO.md](MUNICIPES-DESEMPENHO.md). Não há migração nem alteração de registros reais; somente compilações necessárias à publicação, com validação funcional e temporal pelo usuário.
