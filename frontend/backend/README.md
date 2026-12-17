@@ -6,6 +6,8 @@ O serviço compartilhado `RegistrationDraftService` projeta explicitamente ID, n
 
 A projeção preserva o formulário, as fotos preparadas pelo fluxo existente e os IDs dos vínculos, sem modificar a seleção em memória. O schema da API, controle de versão, idempotência e autorização permanecem iguais. Correção somente no frontend, sem migração nem reenvio de dados reais. Compilação incluída na publicação; sem testes, navegador ou smoke checks. Validação funcional pelo usuário.
 
+Compilação e publicação de Hosting concluídas pelo [GitHub Actions, execução 50135008394](https://github.com/sergiocamargo-sistema/crm/actions/runs/50135008394), commit `8dce7e3`, em 17/12/2026.
+
 ## Abertura dos ramos da Árvore — 17/12/2026
 
 Relato do usuário: erro ao abrir `/arvore/:id`. Os logs mostram a consulta da raiz concluída e falhas nas aberturas seguintes. O recorte de `loadReferralBranch` consulta `crmRecords` por `group` e `value.referrerId`, mas o segundo campo herda a exclusão de índices de `value`; não havia índice composto correspondente na configuração local nem no banco publicado.
