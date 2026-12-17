@@ -8,6 +8,8 @@ Conforme confirmação do usuário, o limite de estrelas se refere aos **filhos 
 
 Os campos anteriores `rating` e `ratedChildrenMoreThan` continuam aceitos para compatibilidade com abas antigas; o novo frontend os envia como null e não os apresenta. O contrato/schema é regenerado na compilação de publicação. A API e o frontend precisam ser publicados nessa ordem. Sem migração ou alteração de registros, permissões ou índices; somente compilações necessárias ao deploy, sem testes, navegador ou consultas funcionais reais. Validação pelo usuário.
 
+Publicação concluída em 17/12/2026: API `crm:crmApi` compilada e atualizada pelo Firebase CLI; frontend do commit `caed7ec` compilado e publicado pelo [GitHub Actions, execução 50185391513](https://github.com/sergiocamargo-sistema/crm/actions/runs/50185391513), com sucesso.
+
 ## Filtros da lista +20 — 17/12/2026
 
 `loadReferralBranch` aceita um segundo argumento opcional `ReferralTreeQuery`. Sem ele, conserva a consulta anterior para clientes já abertos. O frontend novo lista todos os pais por padrão, inclusive os que também são filhos, e oferece o recorte anterior de pais sem indicador. Ao selecionar um pai pela busca compartilhada ou pela lista, é possível listar seus filhos diretos ou todos os descendentes. Busca nominal ignora acentos/caixa e combina os termos; resultados ficam em ordem alfabética.
