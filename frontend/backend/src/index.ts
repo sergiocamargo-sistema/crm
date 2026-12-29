@@ -6,11 +6,14 @@ import { FirebaseFiles } from './infrastructure/firebase-files';
 import { maintenance } from './maintenance';
 import { createApi } from './http/api';
 import { FirebaseAttestation } from './infrastructure/firebase-attestation';
+import { createMessagingProvider } from './config/messaging';
+import { messagingMaintenance } from './messaging-maintenance';
 
 initializeApp({ storageBucket: 'sergio-6ceff.firebasestorage.app' });
 const database = createDatabase();
 const storage = new FirebaseFiles();
 const handle = createApi({
+  messaging: createMessagingProvider(),
   database,
   storage,
   identity: new FirebaseIdentity(),
@@ -27,6 +30,7 @@ const handle = createApi({
   logAudit: (entry) => console.info('crm_security_event', entry),
 });
 export const crmMaintenance = maintenance(database, storage);
+export const crmMessagingMaintenance = messagingMaintenance(database);
 export const crmApi = onRequest(
   {
     region: 'southamerica-east1',

@@ -18,6 +18,7 @@ import { FilesService } from '../application/files';
 import { ApplicationError } from '../application/error';
 import { readVersion } from '../application/workspace-repository';
 import type { AppAttestation } from '../ports/app-attestation';
+import type { MessagingProvider } from '../ports/messaging-provider';
 import {
   AdmissionLimiter,
   RequestQuota,
@@ -41,6 +42,7 @@ export interface ApiReply {
   readonly body: unknown;
 }
 export interface ApiDependencies {
+  readonly messaging?: MessagingProvider | null;
   readonly database: DocumentDatabase;
   readonly identity: IdentityProvider;
   readonly storage: FileStorage;
@@ -65,7 +67,7 @@ export function createApi(
   const database = instrumentDatabase(dependencies.database);
   const access = new AccessService(dependencies.identity, database);
   const files = new FilesService(database, dependencies.storage);
-  const dispatcher = new Dispatcher(database, files, undefined, dependencies.storage);
+  const dispatcher = new Dispatcher(database, files, undefined, dependencies.storage, dependencies.messaging);
   if (dependencies.requireAppCheck && !dependencies.attestation)
     throw new Error('App Check obrigatório sem adaptador de verificação.');
   const admission = new AdmissionLimiter();

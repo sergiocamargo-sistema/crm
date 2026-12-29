@@ -1,4 +1,5 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
+import type { MessagingLimits, ContactImportState, ContactReviewCommand, MessagingOperations } from '../../../src/app/domain/contracts/messaging';
 import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
@@ -31,6 +32,17 @@ import type { AutomationOperations } from '../../../src/app/domain/contracts/aut
 import type { ReferralTreeBranch, ReferralTreeQuery } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
+  | { readonly operation: 'loadMessagingStatus'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'connectMessaging'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'disconnectMessaging'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'saveMessagingLimits'; readonly requestId: string; readonly args: [limits: MessagingLimits] }
+  | { readonly operation: 'synchronizeMessagingContacts'; readonly requestId: string; readonly args: [restart: boolean] }
+  | { readonly operation: 'loadMessagingContacts'; readonly requestId: string; readonly args: [state: ContactImportState | null, after: string | null] }
+  | { readonly operation: 'reviewMessagingContact'; readonly requestId: string; readonly args: [command: ContactReviewCommand] }
+  | { readonly operation: 'startMessagingImport'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadMessagingImport'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'advanceMessagingImport'; readonly requestId: string; readonly args: [id: string] }
+  | { readonly operation: 'cancelMessagingImport'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadRequestOverview'; readonly requestId: string; readonly args: [id: string] }
   | { readonly operation: 'loadRequestSection'; readonly requestId: string; readonly args: [id: string, section: RequestDetailSection] }
   | { readonly operation: 'loadCitizenProfile'; readonly requestId: string; readonly args: [id: string] }

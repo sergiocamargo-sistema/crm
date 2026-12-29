@@ -6,6 +6,7 @@ const output = path.resolve('src/generated/invocation.ts');
 const imports = new Map();
 const methods = [];
 for (const [filename, interfaceName] of [
+  ['../src/app/domain/contracts/messaging.ts', 'MessagingOperations'],
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
   ['../src/app/domain/contracts/record-history.ts', 'RecordHistoryOperations'],
   ['../src/app/domain/contracts/registration-draft.ts', 'RegistrationDraftOperations'],
@@ -22,7 +23,7 @@ for (const [filename, interfaceName] of [
   );
   source.forEachChild((node) => {
     // Operation contracts may declare their input types beside the interface itself.
-    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && ['BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData', 'RecordHistorySubject'].includes(node.name.text)) {
+    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && ['MessagingLimits', 'ContactImportState', 'ContactReviewCommand', 'BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData', 'RecordHistorySubject'].includes(node.name.text)) {
       let relative = path.relative(path.dirname(output), path.resolve(filename)).replaceAll('\\', '/').replace(/\.ts$/u, '');
       if (!relative.startsWith('.')) relative = `./${relative}`;
       if (!imports.has(relative)) imports.set(relative, new Set());

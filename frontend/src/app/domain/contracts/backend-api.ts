@@ -1,3 +1,4 @@
+import type { MessagingOperations } from './messaging';
 import type { RegistrationDraftOperations } from './registration-draft';
 import type { TaskRequestChoice } from '../../features/kanban/models/kanban';
 import type { CitizenActivityItem, CitizenActivitySection } from './citizen-profile';
@@ -53,6 +54,7 @@ export interface SearchCachePage {
 
 export interface BackendApi
   extends
+    MessagingOperations,
     RegistrationDraftOperations,
     CitizenDetailOperations,
     AutomationOperations,

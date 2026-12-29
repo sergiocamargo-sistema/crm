@@ -10,6 +10,9 @@
     /></a>
     <h1 #title tabindex="-1">Usuários e permissões</h1>
     @if (allowed()) {
+      <a appAuthorizedRoute class="text-button" routerLink="/configuracoes/whatsapp">WhatsApp</a>
+    }
+    @if (allowed()) {
       <a appAuthorizedRoute class="text-button" routerLink="/configuracoes/backups"
         >Backups locais</a
       >

@@ -1,4 +1,6 @@
 import { RegistrationDrafts } from './registration-drafts';
+import { Messaging } from './messaging';
+import type { MessagingProvider } from '../ports/messaging-provider';
 import type { KanbanBoard, KanbanMoveResult } from '../../../src/app/features/kanban/models/kanban';
 import { measurePhase } from './performance';
 import { RecordHistory } from './record-history';
@@ -38,6 +40,7 @@ import { canManageUsers, grantedPermissions } from './security';
 export const isQuery = (operation: BackendOperation): boolean =>
   /^(load|list|prepare|search|sync)/u.test(operation);
 export class Dispatcher {
+  private readonly messaging: Messaging;
   private readonly workspaces: WorkspaceRepository;
   private readonly search: SearchCache;
   private readonly userManagement: UserManagement;
@@ -53,7 +56,9 @@ export class Dispatcher {
       context: RequestContext,
     ) => Promise<void>,
     backupStorage?: FileStorage,
+    messagingProvider?: MessagingProvider | null,
   ) {
+    this.messaging = new Messaging(database, messagingProvider ?? null);
     this.workspaces = new WorkspaceRepository(database);
     this.history = new RecordHistory(database, this.workspaces, files);
     this.pages = new PagedQueries(database);
@@ -86,6 +91,17 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     if (operation !== 'saveRegistrationDraft') validateBusinessInput(args);
+    if (operation === 'loadMessagingStatus') return { result: await this.messaging.status(context), revision: 0 };
+    if (operation === 'connectMessaging') return { result: await this.messaging.connect(context), revision: 0 };
+    if (operation === 'disconnectMessaging') return { result: (await this.messaging.disconnect(context)) ?? null, revision: 0 };
+    if (operation === 'saveMessagingLimits') return { result: (await this.messaging.limits(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'synchronizeMessagingContacts') return { result: await this.messaging.synchronize(context, args[0]), revision: 0 };
+    if (operation === 'loadMessagingContacts') return { result: await this.messaging.list(context, ...args), revision: 0 };
+    if (operation === 'reviewMessagingContact') return { result: (await this.messaging.review(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'startMessagingImport') return { result: await this.messaging.start(context, requestId), revision: 0 };
+    if (operation === 'loadMessagingImport') return { result: await this.messaging.current(context), revision: 0 };
+    if (operation === 'advanceMessagingImport') return { result: await this.messaging.advance(context, args[0]), revision: 0 };
+    if (operation === 'cancelMessagingImport') return { result: (await this.messaging.cancel(context, args[0])) ?? null, revision: 0 };
     const drafts = new RegistrationDrafts(this.database, this.files);
     if (operation === 'loadRegistrationDraft')
       return { result: await this.files.hydrate(await drafts.load(context, args[0])), revision: 0 };

@@ -147,6 +147,18 @@ export function operationPermission(operation: BackendOperation): Permission | n
 
 // A lista fechada abaixo é verificada pelo TypeScript ao adicionar uma operação à API.
 const operationPermissions = {
+  loadMessagingStatus: 'access.manage',
+  connectMessaging: 'access.manage',
+  disconnectMessaging: 'access.manage',
+  saveMessagingLimits: 'access.manage',
+  synchronizeMessagingContacts: 'access.manage',
+  loadMessagingContacts: 'access.manage',
+  reviewMessagingContact: 'access.manage',
+  startMessagingImport: 'access.manage',
+  loadMessagingImport: 'access.manage',
+  advanceMessagingImport: 'access.manage',
+  cancelMessagingImport: 'access.manage',
+
   loadRegistrationDraft: 'records.write',
   saveRegistrationDraft: 'records.write',
   removeRegistrationDraft: 'records.write',
@@ -266,6 +278,18 @@ const operationPermissions = {
 
 /** Qualquer módulo listado pode usar a consulta compartilhada; ações continuam exigindo sua permissão própria. */
 const operationModules = {
+  loadMessagingStatus: ['citizens.access'],
+  connectMessaging: ['citizens.access'],
+  disconnectMessaging: ['citizens.access'],
+  saveMessagingLimits: ['citizens.access'],
+  synchronizeMessagingContacts: ['citizens.access'],
+  loadMessagingContacts: ['citizens.access'],
+  reviewMessagingContact: ['citizens.access'],
+  startMessagingImport: ['citizens.access'],
+  loadMessagingImport: ['citizens.access'],
+  advanceMessagingImport: ['citizens.access'],
+  cancelMessagingImport: ['citizens.access'],
+
   loadRegistrationDraft: ['citizens.access', 'requests.access'],
   saveRegistrationDraft: ['citizens.access', 'requests.access'],
   removeRegistrationDraft: ['citizens.access', 'requests.access'],

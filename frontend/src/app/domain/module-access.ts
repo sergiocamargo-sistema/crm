@@ -69,8 +69,10 @@ export function routePermissions(path: string): readonly AccessPermission[] | nu
   ): readonly AccessPermission[] => ['records.read', permission, ...extra];
   switch (parts[0]) {
     case 'configuracoes':
+      if (parts.length === 2 && parts[1] === 'whatsapp')
+        return ['access.manage', 'citizens.access', 'records.read'];
       return parts.length === 1 ||
-        (parts.length === 2 && ['usuarios', 'backups'].includes(parts[1]))
+        (parts.length === 2 && ['usuarios', 'backups', 'whatsapp'].includes(parts[1]))
         ? ['access.manage']
         : null;
     case 'municipes':

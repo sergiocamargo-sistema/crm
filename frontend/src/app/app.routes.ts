@@ -21,6 +21,12 @@ const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<bo
 
 const workspaceRoutes: Routes = [
   {
+    path: 'configuracoes/whatsapp',
+    title: 'WhatsApp · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () => import('./features/messaging/pages/messaging-settings/messaging-settings.component').then((module) => module.MessagingSettingsComponent),
+  },
+  {
     path: 'configuracoes/backups',
     title: 'Backups locais · Gabinete Sérgio Camargo',
     canActivate: [userManagementGuard],

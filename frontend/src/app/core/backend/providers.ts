@@ -1,4 +1,5 @@
 import { REGISTRATION_DRAFT_REPOSITORY } from '../repositories/registration-draft.repository';
+import { MESSAGING_REPOSITORY } from '../../features/messaging/messaging.repository';
 import { RECORD_HISTORY_REPOSITORY } from '../../shared/repositories/record-history.repository';
 import { inject, type Provider } from '@angular/core';
 import { ApiClient } from './api-client';
@@ -71,6 +72,25 @@ function apiRepository(): AsyncRepository<BackendApi> {
 }
 /** A aplicação escolhe os contratos aqui; nenhum componente conhece o provedor do banco. */
 export const BACKEND_PROVIDERS: Provider[] = [
+  {
+    provide: MESSAGING_REPOSITORY,
+    useFactory: () => {
+      const api = inject(ApiClient);
+      return {
+        loadMessagingStatus: () => api.call('loadMessagingStatus'),
+        connectMessaging: () => api.call('connectMessaging'),
+        disconnectMessaging: () => api.call('disconnectMessaging'),
+        saveMessagingLimits: (...args: Parameters<BackendApi['saveMessagingLimits']>) => api.call('saveMessagingLimits', ...args),
+        synchronizeMessagingContacts: (...args: Parameters<BackendApi['synchronizeMessagingContacts']>) => api.call('synchronizeMessagingContacts', ...args),
+        loadMessagingContacts: (...args: Parameters<BackendApi['loadMessagingContacts']>) => api.call('loadMessagingContacts', ...args),
+        reviewMessagingContact: (...args: Parameters<BackendApi['reviewMessagingContact']>) => api.call('reviewMessagingContact', ...args),
+        startMessagingImport: () => api.call('startMessagingImport'),
+        loadMessagingImport: () => api.call('loadMessagingImport'),
+        advanceMessagingImport: (...args: Parameters<BackendApi['advanceMessagingImport']>) => api.call('advanceMessagingImport', ...args),
+        cancelMessagingImport: (...args: Parameters<BackendApi['cancelMessagingImport']>) => api.call('cancelMessagingImport', ...args),
+      } satisfies import('../../domain/contracts/messaging').MessagingOperations;
+    },
+  },
   { provide: REGISTRATION_DRAFT_REPOSITORY, useFactory: apiRepository },
   { provide: RECORD_HISTORY_REPOSITORY, useFactory: apiRepository },
   { provide: BACKUP_REPOSITORY, useFactory: apiRepository },

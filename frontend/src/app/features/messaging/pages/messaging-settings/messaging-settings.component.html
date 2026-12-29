@@ -1,0 +1,262 @@
+<div class="layout-stack messaging-page">
+  <header class="page-heading">
+    <a
+      class="icon-button"
+      routerLink="/configuracoes/usuarios"
+      aria-label="Voltar para Configurações"
+      ><app-icon name="back"
+    /></a>
+    <h1>WhatsApp</h1>
+    <button class="text-button" type="button" [disabled]="state.busy()" (click)="service.load()">
+      Atualizar
+    </button>
+  </header>
+  @if (state.error()) {
+    <p class="feedback" role="alert">{{ state.error() }}</p>
+  }
+  @if (state.notice()) {
+    <p role="status">{{ state.notice() }}</p>
+  }
+  @if (state.status(); as status) {
+    <section class="directory layout-stack" aria-labelledby="connection-heading">
+      <h2 id="connection-heading">Conexão</h2>
+      <p role="status">{{ connectionLabels[status.state] }}</p>
+      @if (status.state === 'unconfigured') {
+        <p>
+          O serviço de conexão precisa ser configurado no servidor para vincular o número do
+          gabinete.
+        </p>
+      } @else {
+        <div class="actions">
+          <button
+            class="button"
+            type="button"
+            [disabled]="state.busy() || status.state === 'connected'"
+            (click)="service.connect()"
+          >
+            Conectar
+          </button>
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="state.busy() || status.state === 'stopped'"
+            (click)="service.disconnect()"
+          >
+            Desconectar
+          </button>
+        </div>
+        @if (status.qr) {
+          <p>
+            No WhatsApp do celular, abra Aparelhos conectados e leia o código. Atualize o estado
+            após conectar.
+          </p>
+          <img
+            [src]="status.qr"
+            width="240"
+            height="240"
+            alt="QR Code para conectar o WhatsApp do gabinete"
+          />
+        }
+      }
+    </section>
+    <section class="directory layout-stack" aria-labelledby="contacts-heading">
+      <h2 id="contacts-heading">Importar para Munícipes</h2>
+      <div class="actions">
+        <button
+          class="button"
+          type="button"
+          [disabled]="state.busy() || status.state !== 'connected'"
+          (click)="service.synchronize(status.synchronized)"
+        >
+          Sincronizar contatos
+        </button>
+        <button
+          #importButton
+          class="button"
+          type="button"
+          [disabled]="state.busy() || !status.synchronized || !status.counts.new"
+          (click)="confirmImport(importButton)"
+        >
+          Cadastrar todos os novos contatos ({{ status.counts.new }})
+        </button>
+      </div>
+      <p>
+        {{
+          status.synchronized
+            ? 'Leitura dos contatos disponíveis concluída.'
+            : 'A sincronização pode ser retomada do último progresso salvo.'
+        }}
+      </p>
+      @if (state.progress(); as job) {
+        <div class="progress" role="status">
+          <p>
+            Cadastro
+            {{
+              job.state === 'running'
+                ? 'em andamento'
+                : job.state === 'completed'
+                  ? 'concluído'
+                  : job.state === 'cancelled'
+                    ? 'cancelado'
+                    : 'pendente de revisão'
+            }}
+            · {{ job.created }} criados · {{ job.review }} para revisar ·
+            {{ job.processed }} verificados
+          </p>
+          @if (job.error) {
+            <p>{{ job.error }}</p>
+          }
+          @if (job.state === 'running') {
+            <div class="actions">
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="state.busy()"
+                (click)="service.advance()"
+              >
+                Continuar cadastro
+              </button>
+              <button type="button" class="text-button" (click)="service.cancel()">
+                Cancelar pendentes
+              </button>
+            </div>
+          }
+        </div>
+      }
+      <label
+        ><span class="form-label">Mostrar contatos</span>
+        <select
+          class="form-input"
+          [disabled]="state.busy()"
+          [value]="state.filter() || ''"
+          (change)="filter($event)"
+        >
+          <option value="">Todos</option>
+          @for (option of filterOptions; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }} ({{ status.counts[option[0]] }})</option>
+          }
+        </select>
+      </label>
+      <ul class="contact-list">
+        @for (item of state.contacts(); track item.id) {
+          <li>
+            <div>
+              <strong>{{ item.name || 'Nome pendente' }}</strong>
+              <p>{{ item.phone || 'Telefone indisponível' }} · {{ filterLabels[item.state] }}</p>
+              <p>{{ item.reason }}</p>
+            </div>
+            <div class="actions">
+              @if (item.citizenId) {
+                <a class="text-button" [routerLink]="['/municipes', item.citizenId]">Abrir ficha</a>
+              }
+              @if (item.state !== 'imported') {
+                <button
+                  #reviewButton
+                  class="text-button"
+                  type="button"
+                  [disabled]="state.busy()"
+                  (click)="open(item, reviewButton)"
+                >
+                  Revisar
+                </button>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li>Sem contatos nesta seleção.</li>
+        }
+      </ul>
+      <app-page-loader
+        [hasMore]="!!state.next()"
+        [loadingMore]="state.busy()"
+        [loadedCount]="state.contacts().length"
+        (loadMore)="service.more()"
+      />
+    </section>
+    <section class="directory layout-stack" aria-labelledby="limits-heading">
+      <h2 id="limits-heading">Limites para comunicados</h2>
+      <form class="layout-stack" (submit)="saveLimits($event)">
+        <div class="limit-fields">
+          <label
+            ><span class="form-label">Destinos por dia</span
+            ><input class="form-input" type="number" step="1" [formField]="limitForm.daily"
+          /></label>
+          <label
+            ><span class="form-label">Mensagens</span
+            ><input class="form-input" type="number" step="1" [formField]="limitForm.messages"
+          /></label>
+          <label
+            ><span class="form-label">A cada quantos segundos</span
+            ><input class="form-input" type="number" step="1" [formField]="limitForm.seconds"
+          /></label>
+        </div>
+        <p>
+          Os envios serão distribuídos pelo intervalo. A cota diária considera o horário de São
+          Paulo.
+        </p>
+        <button class="button" type="submit" [disabled]="state.busy() || !limitForm().valid()">
+          Salvar limites
+        </button>
+      </form>
+    </section>
+  } @else if (state.busy()) {
+    <app-loading-spinner label="Carregando configuração..." />
+  }
+</div>
+<app-management-dialog
+  #editor
+  dialogId="messaging-contact-review"
+  heading="Revisar contato"
+  [busy]="state.busy()"
+  (closed)="selected.set(null)"
+>
+  <div class="dialog__body layout-stack">
+    @if (state.error()) {
+      <p role="alert">{{ state.error() }}</p>
+    }
+    <label
+      ><span class="form-label">Nome</span
+      ><input data-dialog-first class="form-input" [formField]="editorForm.name"
+    /></label>
+    <button
+      type="button"
+      class="button"
+      [disabled]="state.busy() || !editorModel().name.trim()"
+      (click)="resolve('name')"
+    >
+      Salvar nome na revisão
+    </button>
+    <app-citizen-search
+      mode="picker"
+      inputId="messaging-citizen-picker"
+      (citizenSelected)="choose($event)"
+    />
+    @if (selectedCitizen(); as person) {
+      <p>{{ person.name }}</p>
+      <button type="button" class="button" [disabled]="state.busy()" (click)="resolve('link')">
+        Vincular à ficha selecionada
+      </button>
+    }
+    <button type="button" class="text-button" [disabled]="state.busy()" (click)="resolve('ignore')">
+      Ignorar contato
+    </button>
+  </div>
+</app-management-dialog>
+<app-management-dialog
+  #confirmation
+  dialogId="messaging-import-confirmation"
+  heading="Cadastrar novos munícipes"
+>
+  <div class="dialog__body layout-stack">
+    <p>
+      Serão cadastrados {{ state.status()?.counts?.new || 0 }} contatos com nome, telefone e a
+      observação “Contato importado do WhatsApp”. Contatos com identificação pendente ficam para
+      revisão.
+    </p>
+    <div class="actions">
+      <button data-dialog-first class="button" type="button" (click)="startImport()">
+        Confirmar cadastro</button
+      ><button class="text-button" type="button" (click)="confirmation.close()">Voltar</button>
+    </div>
+  </div>
+</app-management-dialog>
