@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { form, FormField, min, max, required } from '@angular/forms/signals';
 import { MessagingService } from '../../messaging.service';
@@ -35,6 +35,8 @@ export class MessagingSettingsComponent {
   protected readonly selectedCitizen = signal<CitizenSummary | null>(null);
   private readonly editor = viewChild.required<ManagementDialogComponent>('editor');
   private readonly confirmation = viewChild.required<ManagementDialogComponent>('confirmation');
+  protected readonly computerModel = signal({ name: '' });
+  protected readonly computerForm = form(this.computerModel, (path) => required(path.name));
   protected readonly editorModel = signal({ name: '' });
   protected readonly editorForm = form(this.editorModel);
   protected readonly limitModel = signal({ daily: 0, messages: 0, seconds: 0 });
@@ -46,7 +48,7 @@ export class MessagingSettingsComponent {
     }
   });
   protected readonly connectionLabels = {
-    unconfigured: 'Aguardando configuração da hospedagem',
+    unconfigured: 'Vincule o computador do gabinete',
     stopped: 'Desconectado',
     connecting: 'Conectando',
     qr: 'Aguardando leitura do QR Code',
@@ -66,9 +68,18 @@ export class MessagingSettingsComponent {
     string,
   ][];
   constructor() {
+    let previousLimits = '';
+    const timer = setInterval(() => {
+      void this.service.refreshStatus();
+    }, 15000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => {
       const status = this.state.status();
-      if (status) this.limitModel.set({ ...status.limits });
+      const key = JSON.stringify(status?.limits);
+      if (status && key !== previousLimits) {
+        this.limitModel.set({ ...status.limits });
+        previousLimits = key;
+      }
     });
     void this.service.load();
   }

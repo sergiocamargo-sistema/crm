@@ -1,0 +1,67 @@
+<div class="layout-stack messaging-page">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/" aria-label="Voltar ao início"><app-icon name="back" /></a>
+    <h1>Conversas</h1>
+    <a class="text-button" routerLink="/configuracoes/whatsapp">Conexão</a
+    ><a class="text-button" routerLink="/comunicados">Comunicados</a>
+  </header>
+  @if (state.error()) {
+    <p role="alert">{{ state.error() }}</p>
+  }
+  @if (state.notice()) {
+    <p role="status">{{ state.notice() }}</p>
+  }
+  <button
+    type="button"
+    class="text-button"
+    [disabled]="state.busy()"
+    (click)="service.conversations()"
+  >
+    Atualizar conversas
+  </button>
+  <div class="conversation-layout">
+    <section class="directory layout-stack" aria-label="Conversas sincronizadas">
+      <app-conversation-list
+        [conversations]="service.conversationViews()"
+        [counts]="service.counts()"
+        [selectedId]="state.selectedConversation()?.id || ''"
+        currentUserId=""
+        [filtersEnabled]="false"
+        (conversationSelected)="select($event)"
+      />
+      <app-page-loader
+        [hasMore]="!!state.conversationNext()"
+        [loadingMore]="state.busy()"
+        [loadedCount]="state.conversations().length"
+        (loadMore)="service.conversations(true)"
+      />
+    </section>
+    <section class="directory layout-stack" aria-label="Mensagens da conversa">
+      @if (service.selectedView(); as conversation) {
+        <app-conversation-panel
+          [conversation]="conversation"
+          currentUserId=""
+          [managementEnabled]="false"
+          [attachmentsEnabled]="false"
+          [busy]="state.busy()"
+          [queued]="true"
+          [initialDraft]="initialDraft()"
+          [revision]="revision()"
+          (messageSubmitted)="send($event)"
+          (citizenRequested)="showCitizen()"
+        />
+        <app-page-loader
+          [hasMore]="!!state.messageNext()"
+          [loadingMore]="state.busy()"
+          [loadedCount]="state.messages().length"
+          (loadMore)="service.moreMessages()"
+        />
+        <button type="button" class="text-button" [disabled]="state.busy()" (click)="askName()">
+          Preparar pergunta de nome
+        </button>
+      } @else {
+        <p>Selecione uma conversa para ler e responder.</p>
+      }
+    </section>
+  </div>
+</div>

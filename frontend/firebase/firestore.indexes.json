@@ -687,6 +687,76 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "campaignId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmMessagingMessages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "conversationId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "outgoing",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmMessagingMessages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "conversationId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "occurredAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "campaignId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "kind",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -759,6 +829,47 @@
           "queryScope": "COLLECTION"
         }
       ]
+    },
+    {
+      "collectionGroup": "crmMessagingDevices",
+      "fieldPath": "context",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "fieldPath": "context",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "fieldPath": "text",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingMessages",
+      "fieldPath": "text",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingResults",
+      "fieldPath": "result",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingCampaigns",
+      "fieldPath": "context",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingCampaigns",
+      "fieldPath": "draft",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "crmMessagingResults",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

@@ -27,7 +27,7 @@ export class HomePageComponent {
     { id: 'municipes', label: 'Munícipes', icon: 'users', route: '/municipes' },
     { id: 'kanban', label: 'Tarefas', icon: 'kanban', route: '/kanban' },
     { id: 'solicitacoes', label: 'Solicitações', icon: 'clipboard', route: '/solicitacoes' },
-    { id: 'conversas', label: 'Conversas', icon: 'message' },
+    { id: 'conversas', label: 'Conversas', icon: 'message', route: '/conversas' },
     { id: 'projetos-de-lei', label: 'Projetos de lei', icon: 'filePen' },
     { id: 'leis', label: 'Leis', icon: 'scales' },
     {

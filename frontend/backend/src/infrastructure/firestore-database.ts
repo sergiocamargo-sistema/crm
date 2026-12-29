@@ -24,7 +24,7 @@ const operators = {
   'array-contains': 'array-contains',
   in: 'in',
 } as const;
-const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory']);
+const ttlCollections = new Set(['crmRateLimits', 'crmSecurityAudit', 'crmAccessHistory', 'crmMessagingResults']);
 
 /** Datas de expiração nativas ficam restritas ao adaptador; o domínio usa ISO portátil. */
 export function encodeDocument(collection: string, value: unknown): Record<string, unknown> {

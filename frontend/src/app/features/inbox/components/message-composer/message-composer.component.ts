@@ -27,6 +27,9 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 export class MessageComposerComponent {
   readonly conversation = input.required<Conversation>();
   readonly connected = input(true);
+  readonly attachmentsEnabled = input(true);
+  readonly busy = input(false);
+  readonly queued = input(false);
   readonly initialDraft = input<ComposerDraft>(EMPTY_DRAFT);
   readonly revision = input(0);
   readonly messageSubmitted = output<ComposeMessage>();
@@ -51,6 +54,7 @@ export class MessageComposerComponent {
   protected readonly firstName = computed(() => this.conversation().citizen.name.split(' ')[0]);
   protected readonly canSend = computed(
     () =>
+      !this.busy() &&
       (this.mode() === 'note' || this.connected()) &&
       (this.composerModel().message.trim().length > 0 || this.attachments().length > 0),
   );

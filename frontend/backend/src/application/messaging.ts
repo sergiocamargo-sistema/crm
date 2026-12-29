@@ -1,3 +1,4 @@
+import { BrowserChannel } from './browser-channel';
 import { createHash } from 'node:crypto';
 import type {
   MessagingStatus,
@@ -84,7 +85,11 @@ export class Messaging {
     validateAccess(context.identity, member);
     requireOperationPermission(member!, context.operation!);
     requirePermission(member!, 'citizens.access');
-    if (['reviewMessagingContact', 'startMessagingImport', 'advanceMessagingImport'].includes(context.operation!))
+    if (
+      ['reviewMessagingContact', 'startMessagingImport', 'advanceMessagingImport'].includes(
+        context.operation!,
+      )
+    )
       requirePermission(member!, 'records.write');
   }
 
@@ -129,6 +134,7 @@ export class Messaging {
     ]);
     return {
       ...connection,
+      browserDevice: (await new BrowserChannel(this.database).status()).device,
       limits: limits ?? { daily: 0, messages: 0, seconds: 0 },
       synchronized: sync?.complete ?? false,
       counts,
@@ -274,6 +280,7 @@ export class Messaging {
       ...(state
         ? { filters: [{ field: 'state', operator: 'equals' as const, value: state }] }
         : {}),
+      order: { field: '__name__', direction: 'ascending' },
       ...(after ? { startAfterId: after } : {}),
       limit: 51,
     });
@@ -391,6 +398,7 @@ export class Messaging {
     const ownerContext = job.context;
     await this.authorize(this.database, ownerContext);
     const rows = await this.database.find<Contact>(contacts, {
+      order: { field: '__name__', direction: 'ascending' },
       ...(job.cursor ? { startAfterId: job.cursor } : {}),
       limit: 6,
     });

@@ -27,6 +27,10 @@ export class ConversationPanelComponent {
   readonly conversation = input.required<Conversation>();
   readonly currentUserId = input.required<string>();
   readonly connected = input(true);
+  readonly managementEnabled = input(true);
+  readonly attachmentsEnabled = input(true);
+  readonly queued = input(false);
+  readonly busy = input(false);
   readonly initialDraft = input<ComposerDraft>(EMPTY_DRAFT);
   readonly revision = input(0);
   readonly messageSubmitted = output<ComposeMessage>();

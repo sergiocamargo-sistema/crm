@@ -1,0 +1,328 @@
+<div class="layout-stack messaging-page">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/" aria-label="Voltar ao início"><app-icon name="back" /></a>
+    <h1>Comunicados</h1>
+    <a class="text-button" routerLink="/configuracoes/whatsapp">Configurar WhatsApp</a>
+  </header>
+  @if (state.error()) {
+    <p role="alert">{{ state.error() }}</p>
+  }
+  @if (state.notice()) {
+    <p role="status">{{ state.notice() }}</p>
+  }
+  <section class="directory layout-stack" aria-labelledby="draft-title">
+    <h2 id="draft-title">Preparar comunicado</h2>
+    <label
+      ><span class="form-label">Título interno</span
+      ><input class="form-input" [formField]="editor.title"
+    /></label>
+    <label
+      ><span class="form-label">Mensagem</span
+      ><textarea class="form-input" rows="6" [formField]="editor.text"></textarea>
+    </label>
+    <div class="actions">
+      <button type="button" class="text-button" (click)="insert('nome')">
+        Inserir nome completo</button
+      ><button type="button" class="text-button" (click)="insert('primeiroNome')">
+        Inserir primeiro nome
+      </button>
+    </div>
+    <app-checkbox-option [checked]="everyone()" (checkedChange)="everyone.set($event)"
+      >Todos os munícipes com autorização registrada</app-checkbox-option
+    >
+    @if (!everyone()) {
+      <app-citizen-search
+        mode="picker"
+        inputId="communication-recipients"
+        [excludedIds]="excluded()"
+        (citizenSelected)="add($event)"
+      />
+      <ul>
+        @for (person of recipients(); track person.id) {
+          <li>
+            {{ person.name }}
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-label]="'Remover ' + person.name"
+              (click)="remove(person.id)"
+            >
+              Remover
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <h3>Prévia</h3>
+    <p class="message-text">{{ preview() ?? 'Confira os campos da mensagem.' }}</p>
+    <p>
+      A preparação confere as autorizações e os telefones atuais. Depois, confira o total antes de
+      iniciar.
+    </p>
+    <button
+      type="button"
+      class="button"
+      [disabled]="
+        state.busy() ||
+        !model().title.trim() ||
+        !model().text.trim() ||
+        preview() === null ||
+        (!everyone() && !recipients().length)
+      "
+      (click)="prepare()"
+    >
+      Preparar destinatários
+    </button>
+  </section>
+  <section class="directory layout-stack" aria-labelledby="campaigns-title">
+    <h2 id="campaigns-title">Comunicados preparados</h2>
+    <button
+      type="button"
+      class="text-button"
+      [disabled]="state.busy()"
+      (click)="service.deliveries(null)"
+    >
+      Consultar fila de respostas dos atendimentos
+    </button>
+    <button
+      type="button"
+      class="text-button"
+      [disabled]="state.busy()"
+      (click)="service.loadCampaigns()"
+    >
+      Atualizar
+    </button>
+    @for (campaign of state.campaigns(); track campaign.id) {
+      <article class="list-item layout-stack">
+        <h3>{{ campaign.title }}</h3>
+        <p>{{ campaignLabels[campaign.state] }} · {{ campaign.total }} destinatários elegíveis</p>
+        <p class="message-text">{{ campaign.text }}</p>
+        <p>
+          {{ campaign.counts.sent }} aceitos ·
+          {{ campaign.counts.queued + campaign.counts.leased }} pendentes ·
+          {{ campaign.counts.uncertain }} para conferir · {{ campaign.excluded }} excluídos na
+          preparação · {{ campaign.counts.cancelled + campaign.counts.suppressed }} cancelados ou
+          suprimidos
+        </p>
+        @if (campaign.error) {
+          <p role="status">{{ campaign.error }}</p>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="state.busy()"
+            (click)="service.deliveries(campaign.id)"
+          >
+            Conferir destinatários
+          </button>
+          @if (campaign.state === 'paused') {
+            <button
+              type="button"
+              class="button"
+              [disabled]="state.busy()"
+              (click)="service.control(campaign.id, 'resume')"
+            >
+              Iniciar / retomar envios
+            </button>
+          }
+          @if (campaign.state === 'running' || campaign.state === 'creating') {
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="state.busy()"
+              (click)="service.control(campaign.id, 'pause')"
+            >
+              Pausar
+            </button>
+          }
+          @if (campaign.state !== 'cancelled' && campaign.state !== 'completed') {
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="state.busy()"
+              (click)="service.control(campaign.id, 'cancel')"
+            >
+              Cancelar pendentes
+            </button>
+          }
+        </div>
+      </article>
+    } @empty {
+      <p>Os comunicados preparados aparecerão aqui.</p>
+    }
+    @if (state.deliveryVisible()) {
+      <h3>
+        {{
+          state.selectedCampaign()
+            ? 'Destinatários do comunicado selecionado'
+            : 'Respostas dos atendimentos'
+        }}
+      </h3>
+      <ul class="contact-list">
+        @for (delivery of state.deliveries(); track delivery.id) {
+          <li>
+            <strong>{{ delivery.name }}</strong>
+            <p>{{ delivery.phone }} · {{ deliveryLabels[delivery.state] }}</p>
+            <p>{{ delivery.reason }}</p>
+            @if (delivery.state === 'uncertain') {
+              <button
+                #resolveButton
+                type="button"
+                class="text-button"
+                [disabled]="state.busy()"
+                (click)="openResolution(delivery, resolveButton)"
+              >
+                Registrar conferência
+              </button>
+            }
+            <details>
+              <summary>Mensagem preparada</summary>
+              <p class="message-text">{{ delivery.text }}</p>
+            </details>
+          </li>
+        }
+      </ul>
+      <app-page-loader
+        [hasMore]="!!state.deliveryNext()"
+        [loadingMore]="state.busy()"
+        [loadedCount]="state.deliveries().length"
+        (loadMore)="service.moreDeliveries()"
+      />
+    }
+  </section>
+  <section class="directory layout-stack" aria-labelledby="preferences-title">
+    <div class="actions">
+      <h2 id="preferences-title">Autorizações para comunicados</h2>
+      <button
+        #choiceButton
+        type="button"
+        class="text-button"
+        [disabled]="state.busy()"
+        (click)="openChoice(choiceButton)"
+      >
+        Registrar escolha</button
+      ><button
+        type="button"
+        class="text-button"
+        [disabled]="state.busy()"
+        (click)="service.preferences()"
+      >
+        Atualizar
+      </button>
+    </div>
+    <ul class="contact-list">
+      @for (preference of state.preferences(); track preference.phone) {
+        <li>
+          <a [routerLink]="['/municipes', preference.citizenId]">{{
+            preference.name || preference.phone
+          }}</a>
+          <p>
+            {{ preference.phone }} ·
+            {{ preference.allowed ? 'Autorizado' : 'Recusado ou revogado' }}
+          </p>
+          <p>{{ preference.evidence }}</p>
+        </li>
+      } @empty {
+        <li>Registre a escolha informada pelo munícipe antes de incluí-lo em comunicados.</li>
+      }
+    </ul>
+    <app-page-loader
+      [hasMore]="!!state.preferenceNext()"
+      [loadingMore]="state.busy()"
+      [loadedCount]="state.preferences().length"
+      (loadMore)="service.preferences(true)"
+    />
+  </section>
+</div>
+<app-management-dialog
+  #choiceDialog
+  dialogId="communication-choice"
+  heading="Registrar escolha do munícipe"
+  [busy]="state.busy()"
+>
+  <div class="dialog__body layout-stack">
+    @if (state.error()) {
+      <p role="alert">{{ state.error() }}</p>
+    }
+    <app-citizen-search
+      mode="picker"
+      inputId="communication-choice-citizen"
+      (citizenSelected)="choose($event)"
+    />
+    @if (selectedChoice(); as person) {
+      <p>{{ person.name }}</p>
+      <label
+        ><span class="form-label">Telefone confirmado da ficha</span
+        ><input class="form-input" type="tel" [formField]="choiceForm.phone"
+      /></label>
+      <label
+        ><span class="form-label">Como e quando a escolha foi informada</span
+        ><textarea class="form-input" rows="3" [formField]="choiceForm.evidence"></textarea>
+      </label>
+      <p>
+        Finalidade de receber comunicados e novidades do gabinete. Uma conversa ou cadastro anterior
+        mantém essa escolha pendente até confirmação.
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          [disabled]="state.busy() || !choiceModel().evidence.trim()"
+          (click)="saveChoice(true)"
+        >
+          Registrar autorização</button
+        ><button
+          type="button"
+          class="text-button"
+          [disabled]="state.busy() || !choiceModel().evidence.trim()"
+          (click)="saveChoice(false)"
+        >
+          Registrar recusa ou retirada
+        </button>
+      </div>
+    }
+  </div>
+</app-management-dialog>
+
+<app-management-dialog
+  #resolutionDialog
+  dialogId="communication-resolution"
+  heading="Conferir tentativa sem confirmação"
+  [busy]="state.busy()"
+>
+  <div class="dialog__body layout-stack">
+    @if (state.error()) {
+      <p role="alert">{{ state.error() }}</p>
+    }
+    <p>
+      Confira a conversa com {{ resolving()?.name }} no WhatsApp Web antes de registrar o resultado.
+    </p>
+    <label
+      ><span class="form-label">Resultado da conferência</span
+      ><textarea
+        data-dialog-first
+        class="form-input"
+        rows="3"
+        [formField]="resolutionForm.reason"
+      ></textarea>
+    </label>
+    <div class="actions">
+      <button
+        type="button"
+        class="button"
+        [disabled]="state.busy() || !resolutionModel().reason.trim()"
+        (click)="resolve('confirmed')"
+      >
+        Envio conferido na conversa</button
+      ><button
+        type="button"
+        class="text-button"
+        [disabled]="state.busy() || !resolutionModel().reason.trim()"
+        (click)="resolve('cancelled')"
+      >
+        Encerrar esta tentativa
+      </button>
+    </div>
+  </div>
+</app-management-dialog>

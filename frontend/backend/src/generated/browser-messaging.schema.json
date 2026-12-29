@@ -1,0 +1,241 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/BrowserInvocation",
+  "definitions": {
+    "BrowserInvocation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "poll"
+            },
+            "heartbeat": {
+              "$ref": "#/definitions/BrowserHeartbeat"
+            }
+          },
+          "required": [
+            "operation",
+            "heartbeat"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "prepare"
+            },
+            "id": {
+              "type": "string"
+            },
+            "token": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id",
+            "token"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "complete"
+            },
+            "id": {
+              "type": "string"
+            },
+            "token": {
+              "type": "string"
+            },
+            "result": {
+              "$ref": "#/definitions/BrowserCommandResult"
+            }
+          },
+          "required": [
+            "operation",
+            "id",
+            "token",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "BrowserHeartbeat": {
+      "type": "object",
+      "properties": {
+        "pendingMessages": {
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/definitions/MessagingConnectionState"
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BrowserMessage"
+          }
+        }
+      },
+      "required": [
+        "pendingMessages",
+        "state",
+        "account",
+        "messages"
+      ],
+      "additionalProperties": false
+    },
+    "MessagingConnectionState": {
+      "type": "string",
+      "enum": [
+        "unconfigured",
+        "stopped",
+        "connecting",
+        "qr",
+        "connected",
+        "failed"
+      ]
+    },
+    "BrowserMessage": {
+      "type": "object",
+      "properties": {
+        "internalNote": {
+          "type": "boolean"
+        },
+        "author": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "outgoing": {
+          "type": "boolean"
+        },
+        "occurredAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "phone",
+        "name",
+        "text",
+        "outgoing",
+        "occurredAt"
+      ],
+      "additionalProperties": false
+    },
+    "BrowserCommandResult": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "contacts"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/BrowserContact"
+              }
+            },
+            "next": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "items",
+            "next"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "sent"
+            },
+            "externalId": {
+              "type": "string"
+            },
+            "occurredAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "externalId",
+            "occurredAt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "failed"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "BrowserContact": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "phone",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

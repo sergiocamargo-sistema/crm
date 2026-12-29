@@ -2,41 +2,45 @@
   <h2>
     Conversas <span>{{ counts().all }}</span>
   </h2>
-  <button
-    type="button"
-    class="icon-button unread-filter"
-    [class.unread-filter--active]="onlyUnread()"
-    [attr.aria-pressed]="onlyUnread()"
-    (click)="unreadChanged.emit(!onlyUnread())"
-    aria-label="Mostrar somente conversas não lidas"
-    title="Somente não lidas"
-  >
-    <app-icon name="filter" />
-  </button>
-</div>
-<div class="search-wrap">
-  <app-icon name="search" /><input
-    #searchInput
-    type="search"
-    autocomplete="off"
-    aria-label="Buscar conversa ou protocolo"
-    placeholder="Buscar conversa ou protocolo"
-    [value]="query()"
-    (input)="queryChanged.emit(searchInput.value)"
-  /><kbd>⌘ K</kbd>
-</div>
-<div class="queue-filters" aria-label="Filtrar conversas">
-  @for (item of filters; track item.value) {
+  @if (filtersEnabled()) {
     <button
       type="button"
-      [class.active]="filter() === item.value"
-      [attr.aria-pressed]="filter() === item.value"
-      (click)="filterChanged.emit(item.value)"
+      class="icon-button unread-filter"
+      [class.unread-filter--active]="onlyUnread()"
+      [attr.aria-pressed]="onlyUnread()"
+      (click)="unreadChanged.emit(!onlyUnread())"
+      aria-label="Mostrar somente conversas não lidas"
+      title="Somente não lidas"
     >
-      {{ item.label }}<span>{{ counts()[item.value] }}</span>
+      <app-icon name="filter" />
     </button>
   }
 </div>
+@if (filtersEnabled()) {
+  <div class="search-wrap">
+    <app-icon name="search" /><input
+      #searchInput
+      type="search"
+      autocomplete="off"
+      aria-label="Buscar conversa ou protocolo"
+      placeholder="Buscar conversa ou protocolo"
+      [value]="query()"
+      (input)="queryChanged.emit(searchInput.value)"
+    /><kbd>⌘ K</kbd>
+  </div>
+  <div class="queue-filters" aria-label="Filtrar conversas">
+    @for (item of filters; track item.value) {
+      <button
+        type="button"
+        [class.active]="filter() === item.value"
+        [attr.aria-pressed]="filter() === item.value"
+        (click)="filterChanged.emit(item.value)"
+      >
+        {{ item.label }}<span>{{ counts()[item.value] }}</span>
+      </button>
+    }
+  </div>
+}
 <div class="queue-list" tabindex="0" role="region" aria-label="Lista de conversas">
   @if (onlyUnread()) {
     <div class="active-filter">
@@ -71,7 +75,9 @@
               }}</time></span
             ><span class="message-preview">{{ conversation.preview }}</span
             ><span class="conversation-meta">
-              @if (conversation.status === 'waiting') {
+              @if (!filtersEnabled()) {
+                <span class="queue-status">WhatsApp</span>
+              } @else if (conversation.status === 'waiting') {
                 <span class="queue-status queue-status--waiting"
                   ><span class="dot dot--amber"></span>Aguardando</span
                 >
@@ -103,10 +109,12 @@
     } @empty {
       <li class="empty-queue">
         <span><app-icon name="search" /></span><strong>Nenhuma conversa encontrada</strong>
-        <p>Tente outro nome ou protocolo, ou ajuste os filtros.</p>
-        <button type="button" class="text-button" (click)="clearFilters.emit()">
-          Limpar filtros
-        </button>
+        @if (filtersEnabled()) {
+          <p>Tente outro nome ou protocolo, ou ajuste os filtros.</p>
+          <button type="button" class="text-button" (click)="clearFilters.emit()">
+            Limpar filtros
+          </button>
+        }
       </li>
     }
   </ul>

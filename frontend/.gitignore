@@ -84,3 +84,6 @@ firebase-adminsdk*.json
 *.backup.enc
 
 /backend/.tests/
+
+# Pacote da extensão gerado na compilação do Hosting
+/public/downloads/gabinete-whatsapp-extensao.zip

@@ -6,6 +6,7 @@ const output = path.resolve('src/generated/invocation.ts');
 const imports = new Map();
 const methods = [];
 for (const [filename, interfaceName] of [
+  ['../src/app/domain/contracts/browser-messaging.ts', 'BrowserMessagingOperations'],
   ['../src/app/domain/contracts/messaging.ts', 'MessagingOperations'],
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
   ['../src/app/domain/contracts/record-history.ts', 'RecordHistoryOperations'],
@@ -23,7 +24,7 @@ for (const [filename, interfaceName] of [
   );
   source.forEachChild((node) => {
     // Operation contracts may declare their input types beside the interface itself.
-    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && ['MessagingLimits', 'ContactImportState', 'ContactReviewCommand', 'BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData', 'RecordHistorySubject'].includes(node.name.text)) {
+    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && (filename.endsWith('/browser-messaging.ts') || ['MessagingLimits', 'ContactImportState', 'ContactReviewCommand', 'BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData', 'RecordHistorySubject'].includes(node.name.text))) {
       let relative = path.relative(path.dirname(output), path.resolve(filename)).replaceAll('\\', '/').replace(/\.ts$/u, '');
       if (!relative.startsWith('.')) relative = `./${relative}`;
       if (!imports.has(relative)) imports.set(relative, new Set());
@@ -89,3 +90,9 @@ const schema = createGenerator({
 if (!schema.definitions?.ConcreteInvocation?.anyOf?.length)
   throw new Error('O contrato precisa conter a união fechada das operações.');
 await writeFile('src/generated/api.schema.json', JSON.stringify(schema, null, 2) + '\n');
+
+const browserSchema = createGenerator({
+  path: '../src/app/domain/contracts/browser-messaging.ts', tsconfig: 'tsconfig.json',
+  type: 'BrowserInvocation', expose: 'all', skipTypeCheck: true, additionalProperties: false,
+}).createSchema('BrowserInvocation');
+await writeFile('src/generated/browser-messaging.schema.json', JSON.stringify(browserSchema, null, 2) + '\n');

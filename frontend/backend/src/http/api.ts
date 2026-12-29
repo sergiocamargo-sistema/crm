@@ -1,3 +1,6 @@
+import { BrowserChannel } from '../application/browser-channel';
+import { readBrowserInvocation } from './browser-messaging';
+import { Communications } from '../application/communications';
 import {
   describePerformance,
   instrumentDatabase,
@@ -55,6 +58,7 @@ export interface ApiDependencies {
 }
 const validate = new Ajv({ allErrors: false, strict: false }).compile<ApiInvocation>(schema);
 const METHODS: Readonly<Record<string, string>> = {
+  '/v1/messaging/bridge': 'POST',
   '/v1/session': 'GET',
   '/v1/actions': 'POST',
   '/v1/files': 'POST',
@@ -67,7 +71,13 @@ export function createApi(
   const database = instrumentDatabase(dependencies.database);
   const access = new AccessService(dependencies.identity, database);
   const files = new FilesService(database, dependencies.storage);
-  const dispatcher = new Dispatcher(database, files, undefined, dependencies.storage, dependencies.messaging);
+  const dispatcher = new Dispatcher(
+    database,
+    files,
+    undefined,
+    dependencies.storage,
+    dependencies.messaging,
+  );
   if (dependencies.requireAppCheck && !dependencies.attestation)
     throw new Error('App Check obrigatório sem adaptador de verificação.');
   const admission = new AdmissionLimiter();
@@ -94,6 +104,10 @@ export function createApi(
         const origin = request.headers['origin'];
         if (origin) {
           if (
+            !(
+              request.path === '/v1/messaging/bridge' &&
+              origin === 'chrome-extension://lcpcjopolmiiccbpaljhmhadhnfdnmim'
+            ) &&
             !dependencies.allowedOrigins.some((allowed) =>
               typeof allowed === 'string' ? allowed === origin : allowed.test(origin),
             )
@@ -120,6 +134,18 @@ export function createApi(
             'BODY_TOO_LARGE',
             'O conteúdo enviado excede o tamanho permitido.',
           );
+        if (path === '/v1/messaging/bridge') {
+          const entry = readBrowserInvocation(request.body);
+          const channel = new BrowserChannel(database);
+          return {
+            status: 200,
+            headers,
+            body:
+              (await channel.handle(request.headers['authorization'], entry, () =>
+                new Communications(database).advance(),
+              )) ?? null,
+          };
+        }
         const bearer = request.headers['authorization']?.match(/^Bearer (\S+)$/u)?.[1];
         if (!bearer) throw new ApplicationError(401, 'SESSION_REQUIRED', 'Entre para continuar.');
         const appToken = request.headers['x-firebase-appcheck'];

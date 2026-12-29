@@ -1,3 +1,4 @@
+import type { BrowserDeviceStatus } from './browser-messaging';
 export interface MessagingLimits {
   readonly daily: number;
   readonly messages: number;
@@ -6,6 +7,7 @@ export interface MessagingLimits {
 export type MessagingConnectionState =
   'unconfigured' | 'stopped' | 'connecting' | 'qr' | 'connected' | 'failed';
 export interface MessagingStatus {
+  readonly browserDevice?: BrowserDeviceStatus | null;
   readonly state: MessagingConnectionState;
   readonly qr: string | null;
   readonly limits: MessagingLimits;

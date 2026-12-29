@@ -1,5 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { MESSAGING_REPOSITORY } from './messaging.repository';
+import { BrowserExtensionService } from './browser-extension.service';
 import { MessagingStore } from './messaging.store';
 import type {
   MessagingLimits,
@@ -11,6 +12,7 @@ import type {
 export class MessagingService {
   private readonly repository = inject(MESSAGING_REPOSITORY);
   readonly state = new MessagingStore();
+  private readonly extension = inject(BrowserExtensionService);
   private disposed = false;
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -37,6 +39,47 @@ export class MessagingService {
       this.state.status.set(await this.repository.loadMessagingStatus());
       this.state.progress.set(await this.repository.loadMessagingImport());
       await this.page(false);
+    });
+  }
+  async refreshStatus(): Promise<void> {
+    if (!this.state.busy())
+      try {
+        this.state.status.set(await this.repository.loadMessagingStatus());
+      } catch {
+        /* A próxima ação apresenta o erro ao usuário. */
+      }
+  }
+  async pair(name: string): Promise<void> {
+    await this.run(async () => {
+      if (!(await this.extension.installed()))
+        throw new Error(
+          'Instale a extensão e abra esta configuração no computador que executará os envios.',
+        );
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const secret = btoa(String.fromCharCode(...bytes))
+        .replace(/\+/gu, '-')
+        .replace(/\//gu, '_')
+        .replace(/=/gu, '');
+      const credentials = await this.repository.registerMessagingBrowser(name, {
+        id: crypto.randomUUID(),
+        secret,
+      });
+      try {
+        await this.extension.pair(credentials);
+      } catch (error) {
+        await this.repository.revokeMessagingBrowser();
+        throw error;
+      }
+      this.state.status.set(await this.repository.loadMessagingStatus());
+      this.state.notice.set(
+        'Computador vinculado. Abra o WhatsApp Web e conecte a conta do gabinete.',
+      );
+    });
+  }
+  async unpair(): Promise<void> {
+    await this.run(async () => {
+      await this.repository.revokeMessagingBrowser();
+      this.state.status.set(await this.repository.loadMessagingStatus());
     });
   }
   async connect(): Promise<void> {

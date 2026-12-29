@@ -65,6 +65,14 @@ async function snapshotBackup(reader: DatabaseReader): Promise<PortableBackup> {
     'crmMessagingContacts',
     'crmMessagingMeta',
     'crmMessagingImports',
+    'crmMessagingDevices',
+    'crmMessagingCommands',
+    'crmMessagingCampaigns',
+    'crmMessagingPreferences',
+    'crmMessagingChoiceHistory',
+    'crmMessagingReviewHistory',
+    'crmMessagingConversations',
+    'crmMessagingMessages',
   ])
     content[name] = await reader.find(name);
   const envelope = {

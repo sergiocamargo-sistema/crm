@@ -1,3 +1,4 @@
+import { Communications } from './application/communications';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { Messaging } from './application/messaging';
 import type { DocumentDatabase } from './ports/document-database';
@@ -16,6 +17,8 @@ export function messagingMaintenance(database: DocumentDatabase) {
     },
     async () => {
       await new Messaging(database, null).resume();
+    await new Communications(database).advance();
+    await new Communications(database).reconcile();
     },
   );
 }

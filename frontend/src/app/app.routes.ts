@@ -20,6 +20,9 @@ const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<bo
   !inject(ModuleAccessService).canOpen(inject(Router).url) || component.canLeave();
 
 const workspaceRoutes: Routes = [
+  { path: 'conversas', title: 'Conversas · Gabinete Sérgio Camargo', canActivate: [userManagementGuard], loadComponent: () => import('./features/messaging/pages/browser-conversations/browser-conversations.component').then((module) => module.BrowserConversationsComponent) },
+  { path: 'comunicados', title: 'Comunicados · Gabinete Sérgio Camargo', canActivate: [userManagementGuard], loadComponent: () => import('./features/messaging/pages/communication-campaigns/communication-campaigns.component').then((module) => module.CommunicationCampaignsComponent) },
+
   {
     path: 'configuracoes/whatsapp',
     title: 'WhatsApp · Gabinete Sérgio Camargo',

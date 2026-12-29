@@ -1,5 +1,6 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
-import type { MessagingLimits, ContactImportState, ContactReviewCommand, MessagingOperations } from '../../../src/app/domain/contracts/messaging';
+import type { MessagingConnectionState, MessagingLimits, ContactImportState, ContactReviewCommand, MessagingOperations } from '../../../src/app/domain/contracts/messaging';
+import type { BrowserDeviceStatus, BrowserDeviceCredentials, BrowserDeviceRegistration, BrowserContact, BrowserMessage, BrowserHeartbeat, BrowserCommand, BrowserCommandResult, BrowserInvocation, CommunicationChoice, CommunicationPreference, CommunicationCampaignDraft, CommunicationCampaign, CommunicationDelivery, BrowserConversation, BrowserMessagePage, BrowserMessagingOperations } from '../../../src/app/domain/contracts/browser-messaging';
 import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
@@ -32,6 +33,19 @@ import type { AutomationOperations } from '../../../src/app/domain/contracts/aut
 import type { ReferralTreeBranch, ReferralTreeQuery } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
+  | { readonly operation: 'registerMessagingBrowser'; readonly requestId: string; readonly args: [name: string, credentials: BrowserDeviceCredentials] }
+  | { readonly operation: 'revokeMessagingBrowser'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadCommunicationPreferences'; readonly requestId: string; readonly args: [after: string | null] }
+  | { readonly operation: 'saveCommunicationChoice'; readonly requestId: string; readonly args: [choice: CommunicationChoice] }
+  | { readonly operation: 'createCommunicationCampaign'; readonly requestId: string; readonly args: [draft: CommunicationCampaignDraft] }
+  | { readonly operation: 'loadCommunicationCampaigns'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadCommunicationDeliveries'; readonly requestId: string; readonly args: [campaignId: string | null, after: string | null] }
+  | { readonly operation: 'controlCommunicationCampaign'; readonly requestId: string; readonly args: [id: string, action: 'pause' | 'resume' | 'cancel'] }
+  | { readonly operation: 'loadBrowserConversations'; readonly requestId: string; readonly args: [after: string | null] }
+  | { readonly operation: 'loadBrowserConversationMessages'; readonly requestId: string; readonly args: [id: string, after: string | null] }
+  | { readonly operation: 'addBrowserConversationNote'; readonly requestId: string; readonly args: [id: string, text: string] }
+  | { readonly operation: 'replyBrowserConversation'; readonly requestId: string; readonly args: [id: string, text: string] }
+  | { readonly operation: 'resolveCommunicationDelivery'; readonly requestId: string; readonly args: [id: string, decision: 'confirmed' | 'cancelled', reason: string] }
   | { readonly operation: 'loadMessagingStatus'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'connectMessaging'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'disconnectMessaging'; readonly requestId: string; readonly args: [] }

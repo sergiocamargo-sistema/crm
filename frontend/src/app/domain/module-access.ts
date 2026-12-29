@@ -110,7 +110,10 @@ export function routePermissions(path: string): readonly AccessPermission[] | nu
       return parts.length <= 2 ? read('referrals.access') : null;
     case 'etiquetas':
       return parts.length === 1 ? read('citizens.access', 'labels.print') : null;
+    case 'comunicados':
+      return parts.length === 1 ? ['access.manage', 'citizens.access', 'records.read'] : null;
     case 'conversas':
+      if (parts.length === 1) return ['access.manage', 'conversations.access', 'citizens.access', 'records.read'];
       return parts.length <= 2 ? read('conversations.access') : null;
     case 'projetos-de-lei':
       return parts.length === 1 ? read('bills.access') : null;

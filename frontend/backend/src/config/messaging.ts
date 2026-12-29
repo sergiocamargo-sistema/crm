@@ -1,12 +1,14 @@
+import type { DocumentDatabase } from '../ports/document-database';
+import { BrowserProvider } from '../infrastructure/browser-provider';
 import { GoogleAuth } from 'google-auth-library';
 import type { MessagingProvider } from '../ports/messaging-provider';
 import { WahaProvider } from '../infrastructure/waha-provider';
 
 /** A configuração de provedor é exclusivamente do servidor. */
-export function createMessagingProvider(): MessagingProvider | null {
+export function createMessagingProvider(database: DocumentDatabase): MessagingProvider | null {
   const url = process.env['CRM_MESSAGING_URL'];
   const secret = process.env['CRM_MESSAGING_KEY_SECRET'];
-  if (!url || !secret) return null;
+  if (!url || !secret) return new BrowserProvider(database);
   if (
     new URL(url).protocol !== 'https:' ||
     !/^projects\/[\w-]+\/secrets\/[\w-]+\/versions\/(latest|\d+)$/u.test(secret)

@@ -21,42 +21,76 @@
     <section class="directory layout-stack" aria-labelledby="connection-heading">
       <h2 id="connection-heading">Conexão</h2>
       <p role="status">{{ connectionLabels[status.state] }}</p>
-      @if (status.state === 'unconfigured') {
+      <div class="actions">
+        <a class="text-button" routerLink="/conversas">Conversas</a
+        ><a class="text-button" routerLink="/comunicados">Comunicados</a>
+      </div>
+      @if (status.browserDevice; as device) {
         <p>
-          O serviço de conexão precisa ser configurado no servidor para vincular o número do
-          gabinete.
+          {{ device.name }} ·
+          {{ device.online ? 'Computador disponível' : 'Aguardando o computador' }}
         </p>
-      } @else {
+        @if (device.account) {
+          <p>WhatsApp conectado ao número {{ device.account }}</p>
+        }
         <div class="actions">
           <button
             class="button"
             type="button"
-            [disabled]="state.busy() || status.state === 'connected'"
+            [disabled]="state.busy()"
             (click)="service.connect()"
           >
-            Conectar
+            Habilitar sincronização
           </button>
           <button
             class="text-button"
             type="button"
-            [disabled]="state.busy() || status.state === 'stopped'"
+            [disabled]="state.busy()"
             (click)="service.disconnect()"
           >
-            Desconectar
+            Suspender sincronização
+          </button>
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="state.busy()"
+            (click)="service.unpair()"
+          >
+            Desvincular computador
           </button>
         </div>
-        @if (status.qr) {
-          <p>
-            No WhatsApp do celular, abra Aparelhos conectados e leia o código. Atualize o estado
-            após conectar.
-          </p>
-          <img
-            [src]="status.qr"
-            width="240"
-            height="240"
-            alt="QR Code para conectar o WhatsApp do gabinete"
-          />
-        }
+      } @else {
+        <p>
+          Vincule um computador com Chrome ou Edge para executar as operações comandadas pelo CRM,
+          inclusive pelo celular.
+        </p>
+        <details>
+          <summary>Instalar a extensão no computador</summary>
+          <ol>
+            <li>
+              <a href="downloads/gabinete-whatsapp-extensao.zip" download
+                >Baixar a extensão do gabinete</a
+              >
+              e extrair o ZIP em uma pasta.
+            </li>
+            <li>Abrir Gerenciar extensões no navegador e ativar o modo do desenvolvedor.</li>
+            <li>Escolher Carregar sem compactação e selecionar a pasta extraída.</li>
+            <li>Voltar a esta página no mesmo navegador e vincular o computador.</li>
+            <li>Abrir o WhatsApp Web e conectar a conta do gabinete.</li>
+          </ol>
+        </details>
+        <label
+          ><span class="form-label">Nome do computador</span
+          ><input class="form-input" [formField]="computerForm.name"
+        /></label>
+        <button
+          type="button"
+          class="button"
+          [disabled]="state.busy() || !computerForm().valid()"
+          (click)="service.pair(computerModel().name)"
+        >
+          Vincular este computador
+        </button>
       }
     </section>
     <section class="directory layout-stack" aria-labelledby="contacts-heading">
@@ -70,6 +104,16 @@
         >
           Sincronizar contatos
         </button>
+        @if (!status.synchronized) {
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="state.busy() || status.state !== 'connected'"
+            (click)="service.synchronize(true)"
+          >
+            Reiniciar leitura de contatos
+          </button>
+        }
         <button
           #importButton
           class="button"

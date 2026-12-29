@@ -1,5 +1,5 @@
 <div class="composer" [class.composer--note]="mode() === 'note'">
-  @if (mode() === 'reply') {
+  @if (mode() === 'reply' && conversation().suggestedReply) {
     <div class="suggestion">
       <span class="suggestion-label"><app-icon name="sparkles" />Sugestão de resposta</span
       ><button type="button" (click)="useSuggestion()">
@@ -60,24 +60,27 @@
       <p class="attachment-error" role="alert">{{ attachmentError() }}</p>
     }
     <div class="composer-toolbar">
-      <input
-        #fileInput
-        class="sr-only"
-        type="file"
-        multiple
-        accept="image/*,application/pdf,text/plain,.doc,.docx,.xls,.xlsx"
-        aria-label="Selecionar anexos"
-        tabindex="-1"
-        (change)="selectFiles(fileInput)"
-      /><button
-        type="button"
-        class="icon-button"
-        (click)="fileInput.click()"
-        aria-label="Anexar arquivos"
-        title="Anexar arquivos"
-      >
-        <app-icon name="attachment" /></button
-      ><button
+      @if (attachmentsEnabled()) {
+        <input
+          #fileInput
+          class="sr-only"
+          type="file"
+          multiple
+          accept="image/*,application/pdf,text/plain,.doc,.docx,.xls,.xlsx"
+          aria-label="Selecionar anexos"
+          tabindex="-1"
+          (change)="selectFiles(fileInput)"
+        /><button
+          type="button"
+          class="icon-button"
+          (click)="fileInput.click()"
+          aria-label="Anexar arquivos"
+          title="Anexar arquivos"
+        >
+          <app-icon name="attachment" />
+        </button>
+      }
+      <button
         type="button"
         class="icon-button emoji-button"
         (click)="addEmoji()"
@@ -87,7 +90,7 @@
         <app-icon name="smile" /></button
       ><span class="shortcut-hint">Ctrl + Enter para enviar</span
       ><button type="button" class="send-button" [disabled]="!canSend()" (click)="send()">
-        {{ mode() === 'note' ? 'Adicionar nota' : 'Enviar'
+        {{ mode() === 'note' ? 'Adicionar nota' : queued() ? 'Colocar na fila' : 'Enviar'
         }}<app-icon [name]="mode() === 'note' ? 'note' : 'send'" />
       </button>
     </div>
@@ -98,8 +101,7 @@
     } @else if (!connected()) {
       <span class="offline-text">Canal desconectado. Reconecte para enviar uma resposta.</span>
     } @else {
-      <app-icon name="lock" />Resposta pelo WhatsApp do gabinete<span>·</span>Prévia com dados
-      fictícios
+      <app-icon name="lock" />Resposta pelo WhatsApp do gabinete
     }
   </p>
 </div>

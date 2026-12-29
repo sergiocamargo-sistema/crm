@@ -1,3 +1,5 @@
+import { BrowserChannel } from './browser-channel';
+import { Communications } from './communications';
 import { RegistrationDrafts } from './registration-drafts';
 import { Messaging } from './messaging';
 import type { MessagingProvider } from '../ports/messaging-provider';
@@ -91,6 +93,21 @@ export class Dispatcher {
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
     if (operation !== 'saveRegistrationDraft') validateBusinessInput(args);
+    const channel = new BrowserChannel(this.database);
+    const communications = new Communications(this.database);
+    if (operation === 'registerMessagingBrowser') return { result: await channel.register(context, ...args), revision: 0 };
+    if (operation === 'revokeMessagingBrowser') return { result: (await channel.revoke(context)) ?? null, revision: 0 };
+    if (operation === 'loadCommunicationPreferences') return { result: await communications.preferences(context, args[0]), revision: 0 };
+    if (operation === 'saveCommunicationChoice') return { result: (await communications.choice(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'createCommunicationCampaign') return { result: await communications.create(context, args[0], requestId), revision: 0 };
+    if (operation === 'loadCommunicationCampaigns') return { result: await communications.list(context), revision: 0 };
+    if (operation === 'loadCommunicationDeliveries') return { result: await communications.deliveries(context, ...args), revision: 0 };
+    if (operation === 'controlCommunicationCampaign') return { result: (await communications.control(context, ...args)) ?? null, revision: 0 };
+    if (operation === 'loadBrowserConversations') return { result: await communications.conversations(context, args[0]), revision: 0 };
+    if (operation === 'loadBrowserConversationMessages') return { result: await communications.messages(context, ...args), revision: 0 };
+    if (operation === 'resolveCommunicationDelivery') return { result: (await communications.resolve(context, ...args)) ?? null, revision: 0 };
+    if (operation === 'addBrowserConversationNote') return { result: (await communications.note(context, ...args, requestId)) ?? null, revision: 0 };
+    if (operation === 'replyBrowserConversation') return { result: (await communications.reply(context, ...args, requestId)) ?? null, revision: 0 };
     if (operation === 'loadMessagingStatus') return { result: await this.messaging.status(context), revision: 0 };
     if (operation === 'connectMessaging') return { result: await this.messaging.connect(context), revision: 0 };
     if (operation === 'disconnectMessaging') return { result: (await this.messaging.disconnect(context)) ?? null, revision: 0 };

@@ -92,3 +92,11 @@ Atualização de 26/11/2026: Blaze ativo confirmado; API/job, regras/índices e 
 - O usuário confirmou que uma tarefa pode ficar sem ninguém quando não houver responsável identificado. Aceitar `assigneeIds:[]` em tarefas concretas do Kanban e de solicitações, inclusive na edição. `validateTaskAssignees` em `src/app/domain/team-context.ts` é a regra compartilhada pelo backend/frontend; UIDs informados continuam válidos e únicos.
 - Não atribuir ao importador como fallback. Pessoa indicada no Trello sem UID CRM confirmado pode ficar registrada como intenção de origem, mantendo a tarefa sem vínculo; cadastro/vinculação da equipe é tarefa separada.
 - Esta mudança não altera os formulários/regras de tarefas modelo de automação. Preservar menções, automações, histórico e relatório sem fabricar responsáveis ou horas.
+
+## WhatsApp pela extensão — 29/12/2026
+
+O usuário autorizou implementar e publicar a conexão por extensão no computador do gabinete, com fila no Firebase e controle pelo celular. Consultar WHATSAPP.md e WHATSAPP-TAREFAS.md. A seleção padrão em config/messaging.ts usa BrowserProvider; WAHA segue como alternativa de servidor. Código da extensão em ../browser-extension, com dependência WA-JS fixada e empacotada no build do Hosting. Preservar o ID público da extensão e o ingresso restrito /v1/messaging/bridge.
+
+Ações humanas seguem Google/App Check e permissões existentes. O ingresso da instalação tem credencial própria, revogação e revalidação do acesso atual do operador, sem bypass da API humana. Conferir autorização do destino e cota no servidor imediatamente antes de transmitir. Estado incerto exige conferência. Histórico durável, preferências e filas entram nos backups. Documentos crmMessagingResults são temporários com TTL. Alterações de telefone no WorkspaceRepository suprimem autorizações afetadas na mesma transação.
+
+A instalação no navegador do cliente e a validação com a conta real cabem ao usuário. Não conectar conta nem enviar mensagens para demonstrar uma publicação. A entrega atual cobre texto, notas internas, importação e comunicados. Evoluções adicionais estão registradas no controle do plano.

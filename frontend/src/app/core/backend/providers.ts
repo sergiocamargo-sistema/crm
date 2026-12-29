@@ -77,6 +77,19 @@ export const BACKEND_PROVIDERS: Provider[] = [
     useFactory: () => {
       const api = inject(ApiClient);
       return {
+        registerMessagingBrowser: (...args: Parameters<BackendApi['registerMessagingBrowser']>) => api.call('registerMessagingBrowser', ...args),
+        revokeMessagingBrowser: () => api.call('revokeMessagingBrowser'),
+        loadCommunicationPreferences: (...args: Parameters<BackendApi['loadCommunicationPreferences']>) => api.call('loadCommunicationPreferences', ...args),
+        saveCommunicationChoice: (...args: Parameters<BackendApi['saveCommunicationChoice']>) => api.call('saveCommunicationChoice', ...args),
+        createCommunicationCampaign: (...args: Parameters<BackendApi['createCommunicationCampaign']>) => api.call('createCommunicationCampaign', ...args),
+        loadCommunicationCampaigns: () => api.call('loadCommunicationCampaigns'),
+        loadCommunicationDeliveries: (...args: Parameters<BackendApi['loadCommunicationDeliveries']>) => api.call('loadCommunicationDeliveries', ...args),
+        controlCommunicationCampaign: (...args: Parameters<BackendApi['controlCommunicationCampaign']>) => api.call('controlCommunicationCampaign', ...args),
+        loadBrowserConversations: (...args: Parameters<BackendApi['loadBrowserConversations']>) => api.call('loadBrowserConversations', ...args),
+        loadBrowserConversationMessages: (...args: Parameters<BackendApi['loadBrowserConversationMessages']>) => api.call('loadBrowserConversationMessages', ...args),
+        replyBrowserConversation: (...args: Parameters<BackendApi['replyBrowserConversation']>) => api.call('replyBrowserConversation', ...args),
+        resolveCommunicationDelivery: (...args: Parameters<BackendApi['resolveCommunicationDelivery']>) => api.call('resolveCommunicationDelivery', ...args),
+        addBrowserConversationNote: (...args: Parameters<BackendApi['addBrowserConversationNote']>) => api.call('addBrowserConversationNote', ...args),
         loadMessagingStatus: () => api.call('loadMessagingStatus'),
         connectMessaging: () => api.call('connectMessaging'),
         disconnectMessaging: () => api.call('disconnectMessaging'),
@@ -88,7 +101,7 @@ export const BACKEND_PROVIDERS: Provider[] = [
         loadMessagingImport: () => api.call('loadMessagingImport'),
         advanceMessagingImport: (...args: Parameters<BackendApi['advanceMessagingImport']>) => api.call('advanceMessagingImport', ...args),
         cancelMessagingImport: (...args: Parameters<BackendApi['cancelMessagingImport']>) => api.call('cancelMessagingImport', ...args),
-      } satisfies import('../../domain/contracts/messaging').MessagingOperations;
+      } satisfies import('../../domain/contracts/messaging').MessagingOperations & import('../../domain/contracts/browser-messaging').BrowserMessagingOperations;
     },
   },
   { provide: REGISTRATION_DRAFT_REPOSITORY, useFactory: apiRepository },

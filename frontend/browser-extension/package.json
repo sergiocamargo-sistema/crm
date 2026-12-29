@@ -1,0 +1,7 @@
+{
+  "name": "gabinete-whatsapp-extension",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@wppconnect/wa-js": "4.8.6" }
+}

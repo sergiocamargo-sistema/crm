@@ -147,6 +147,20 @@ export function operationPermission(operation: BackendOperation): Permission | n
 
 // A lista fechada abaixo é verificada pelo TypeScript ao adicionar uma operação à API.
 const operationPermissions = {
+  addBrowserConversationNote: 'access.manage',
+  resolveCommunicationDelivery: 'access.manage',
+  registerMessagingBrowser: 'access.manage',
+  revokeMessagingBrowser: 'access.manage',
+  loadCommunicationPreferences: 'access.manage',
+  saveCommunicationChoice: 'access.manage',
+  createCommunicationCampaign: 'access.manage',
+  loadCommunicationCampaigns: 'access.manage',
+  loadCommunicationDeliveries: 'access.manage',
+  controlCommunicationCampaign: 'access.manage',
+  loadBrowserConversations: 'access.manage',
+  loadBrowserConversationMessages: 'access.manage',
+  replyBrowserConversation: 'access.manage',
+
   loadMessagingStatus: 'access.manage',
   connectMessaging: 'access.manage',
   disconnectMessaging: 'access.manage',
@@ -278,6 +292,20 @@ const operationPermissions = {
 
 /** Qualquer módulo listado pode usar a consulta compartilhada; ações continuam exigindo sua permissão própria. */
 const operationModules = {
+  addBrowserConversationNote: ['conversations.access'],
+  resolveCommunicationDelivery: ['citizens.access'],
+  registerMessagingBrowser: ['citizens.access'],
+  revokeMessagingBrowser: ['citizens.access'],
+  loadCommunicationPreferences: ['citizens.access'],
+  saveCommunicationChoice: ['citizens.access'],
+  createCommunicationCampaign: ['citizens.access'],
+  loadCommunicationCampaigns: ['citizens.access'],
+  loadCommunicationDeliveries: ['citizens.access'],
+  controlCommunicationCampaign: ['citizens.access'],
+  loadBrowserConversations: ['conversations.access'],
+  loadBrowserConversationMessages: ['conversations.access'],
+  replyBrowserConversation: ['conversations.access'],
+
   loadMessagingStatus: ['citizens.access'],
   connectMessaging: ['citizens.access'],
   disconnectMessaging: ['citizens.access'],

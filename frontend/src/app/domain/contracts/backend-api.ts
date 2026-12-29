@@ -1,3 +1,4 @@
+import type { BrowserMessagingOperations } from './browser-messaging';
 import type { MessagingOperations } from './messaging';
 import type { RegistrationDraftOperations } from './registration-draft';
 import type { TaskRequestChoice } from '../../features/kanban/models/kanban';
@@ -55,6 +56,7 @@ export interface SearchCachePage {
 export interface BackendApi
   extends
     MessagingOperations,
+    BrowserMessagingOperations,
     RegistrationDraftOperations,
     CitizenDetailOperations,
     AutomationOperations,

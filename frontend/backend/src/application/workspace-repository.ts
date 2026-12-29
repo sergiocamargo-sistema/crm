@@ -1,3 +1,4 @@
+import { appendMessagingPhoneChanges } from './messaging-phone-changes';
 import { appendRecordHistory } from './record-history-capture';
 import { randomUUID, createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -263,6 +264,7 @@ export class WorkspaceRepository {
         if (!isDeepStrictEqual(previous.records, current.records)) throw new RevisionConflict();
       }
       await beforeWrite?.(transaction);
+      await appendMessagingPhoneChanges(transaction, context, previous.records, next, changed);
       const revision = head.revision + 1;
       const epoch = head.epoch === uninitialized.epoch ? randomUUID() : head.epoch;
       const historyWrites = await appendRecordHistory(

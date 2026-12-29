@@ -14,6 +14,7 @@ export class ConversationListComponent {
   readonly selectedId = input.required<string>();
   readonly currentUserId = input.required<string>();
   readonly connected = input(true);
+  readonly filtersEnabled = input(true);
   readonly query = input('');
   readonly filter = input<QueueFilter>('all');
   readonly onlyUnread = input(false);

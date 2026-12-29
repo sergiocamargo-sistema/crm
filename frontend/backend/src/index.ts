@@ -13,7 +13,7 @@ initializeApp({ storageBucket: 'sergio-6ceff.firebasestorage.app' });
 const database = createDatabase();
 const storage = new FirebaseFiles();
 const handle = createApi({
-  messaging: createMessagingProvider(),
+  messaging: createMessagingProvider(database),
   database,
   storage,
   identity: new FirebaseIdentity(),

@@ -26,31 +26,36 @@
       aria-label="Ver contexto do munícipe"
       title="Ver munícipe e atendimento"
     >
-      <app-icon name="user" /></button
-    ><button
-      class="icon-button"
-      type="button"
-      [disabled]="!canManage()"
-      (click)="transferRequested.emit()"
-      aria-label="Transferir conversa"
-      title="Transferir conversa"
-    >
-      <app-icon name="transfer" /></button
-    ><button
-      class="icon-button close-conversation"
-      type="button"
-      [disabled]="!canManage()"
-      (click)="closeRequested.emit()"
-      aria-label="Encerrar conversa"
-      title="Encerrar conversa"
-    >
-      <app-icon name="circleCheck" />
+      <app-icon name="user" />
     </button>
+    @if (managementEnabled()) {
+      <button
+        class="icon-button"
+        type="button"
+        [disabled]="!canManage()"
+        (click)="transferRequested.emit()"
+        aria-label="Transferir conversa"
+        title="Transferir conversa"
+      >
+        <app-icon name="transfer" /></button
+      ><button
+        class="icon-button close-conversation"
+        type="button"
+        [disabled]="!canManage()"
+        (click)="closeRequested.emit()"
+        aria-label="Encerrar conversa"
+        title="Encerrar conversa"
+      >
+        <app-icon name="circleCheck" />
+      </button>
+    }
   </div>
 </header>
 <div class="conversation-status">
   <span class="dot" [class.dot--amber]="conversation().status === 'waiting'"></span>
-  @if (conversation().status === 'waiting') {
+  @if (!managementEnabled()) {
+    <span>Atendimento pelo WhatsApp</span>
+  } @else if (conversation().status === 'waiting') {
     <span>Aguardando atendimento</span><small>{{ conversation().waitingSince }}</small>
   } @else if (conversation().status === 'closed') {
     <span>Conversa encerrada</span>
@@ -80,7 +85,7 @@
   </div>
 }
 <div #history class="message-history" tabindex="0" role="region" aria-label="Histórico da conversa">
-  <div class="date-divider"><span>Hoje, 17 de novembro</span></div>
+  <div class="date-divider"><span>Histórico sincronizado</span></div>
 
   <ol class="messages">
     @for (message of conversation().messages; track message.id) {
@@ -116,8 +121,8 @@
               <span>{{ message.author }}</span>
             }
             <time [attr.datetime]="message.sentAt">{{ message.time }}</time>
-            @if (message.kind === 'outgoing') {
-              <span title="Resposta simulada" class="message-checks"
+            @if (message.kind === 'outgoing' && !queued()) {
+              <span title="Resposta registrada" class="message-checks"
                 ><app-icon name="checks"
               /></span>
             }
@@ -128,7 +133,7 @@
   </ol>
   <div class="history-spacer"></div>
 </div>
-@if (!canManage()) {
+@if (managementEnabled() && !canManage()) {
   <div class="assume-panel">
     <div>
       <app-icon name="user" />
@@ -153,6 +158,9 @@
   <app-message-composer
     [conversation]="conversation()"
     [connected]="connected()"
+    [attachmentsEnabled]="attachmentsEnabled()"
+    [queued]="queued()"
+    [busy]="busy()"
     [initialDraft]="initialDraft()"
     [revision]="revision()"
     (messageSubmitted)="messageSubmitted.emit($event)"
