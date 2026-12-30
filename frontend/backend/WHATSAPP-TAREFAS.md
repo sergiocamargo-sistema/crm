@@ -47,7 +47,9 @@ Novo pedido do usuário separa o conteúdo reutilizável dos lotes de envio. Cam
 | 18 · Gerenciar Envios | Concluído no código | Cards, busca/situação, iniciar/pausar/retomar/cancelar, editar e excluir da lista |
 | 19 · Preservar tentativas em edições | Concluído no código | Gerações, limpeza em páginas e cópia preservada por destinatário iniciado |
 | 20 · Transmitir partes com mídias | Concluído no código | Extensão 1.1.0, arquivo conferido, ordem por pessoa, quota por parte |
-| 21 · Publicar API, manutenção, índices, Hosting e ZIP | Em publicação | Somente compilações necessárias ao deploy |
+| 21 · Publicar API, manutenção, índices, Hosting e ZIP | Concluído | Firebase CLI e workflow de homologação concluídos |
 | 22 · Atualizar extensão e validar conta real | Depende do usuário | Sem conexão, envio ou importação real durante o desenvolvimento |
 
 Conteúdo disponível: texto/links, fotos, vídeo, áudio, documento, figurinha WebP, localização e contato. Até dez partes e arquivos de até 20 MB, conforme processamento central de arquivos do CRM. Áudio/figurinha usam texto separado em vez de legenda. Mensagem de voz exige arquivo OGG/Opus. Enquetes não fazem parte deste envio individual: a documentação do método na versão fixada do conector restringe o envio a grupos. Recursos interativos comerciais e mídias temporárias não são apresentados como suportados.
+
+Publicação concluída em 30/12/2026. Commit 8a4df26 na branch homologacao. API, crmMessagingMaintenance, índices e Hosting confirmados pelo Firebase CLI; a API final inclui a proteção de idempotência das gravações. Workflow [52757699741](https://github.com/sergiocamargo-sistema/crm/actions/runs/52757699741) concluído com sucesso, publicando frontend e ZIP 1.1.0. Somente compilações necessárias à publicação. Sem testes, navegador, instalação em conta real, importação ou envio de mensagens. Instalação/atualização da extensão e validação permanecem com o usuário.
