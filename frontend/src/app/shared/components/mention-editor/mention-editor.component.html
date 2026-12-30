@@ -1,5 +1,81 @@
 <div class="mention-editor">
   <label class="form-label" [for]="controlId()">{{ label() }}</label>
+  @if (whatsappFormatting()) {
+    <div class="formatting-toolbar" role="group" aria-label="Formatação da mensagem">
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('bold')"
+      >
+        Negrito
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('italic')"
+      >
+        Itálico
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('strike')"
+      >
+        Tachado
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('monospace')"
+      >
+        Monoespaçado
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('code')"
+      >
+        Código
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('bullets')"
+      >
+        Lista
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('numbers')"
+      >
+        Lista numerada
+      </button>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled() || readonly()"
+        (pointerdown)="$event.preventDefault()"
+        (click)="formatSelection('quote')"
+      >
+        Citação
+      </button>
+    </div>
+  }
   <textarea
     #textarea
     class="form-input"
@@ -15,8 +91,8 @@
     appSpeechToText
     [speechInsertion]="speechInsertion()"
     #dictation="speechToText"
-    aria-autocomplete="list"
-    aria-haspopup="listbox"
+    [attr.aria-autocomplete]="allowMentions() ? 'list' : null"
+    [attr.aria-haspopup]="allowMentions() ? 'listbox' : null"
     [attr.aria-controls]="suggestions().length ? controlId() + '-mentions' : null"
     [attr.aria-activedescendant]="
       suggestions().length ? controlId() + '-user-' + activeIndex() : null

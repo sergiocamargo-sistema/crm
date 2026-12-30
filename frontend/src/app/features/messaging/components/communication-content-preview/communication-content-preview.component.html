@@ -1,0 +1,61 @@
+<ol class="preview-parts" aria-label="Prévia do conteúdo, em ordem de envio">
+  @for (item of items(); track item.key) {
+    <li class="preview-part layout-stack">
+      @switch (item.kind) {
+        @case ('text') {
+          <app-whatsapp-text [text]="item.text" />
+        }
+        @case ('image') {
+          @if (item.photos.length) {
+            <app-photo-gallery
+              [photos]="item.photos"
+              [galleryId]="inputId() + '-' + item.key"
+              title="Imagem do comunicado"
+              [showLabels]="false"
+            />
+          }
+        }
+        @case ('sticker') {
+          @if (item.photos.length) {
+            <app-photo-gallery
+              [photos]="item.photos"
+              [galleryId]="inputId() + '-' + item.key"
+              title="Figurinha do comunicado"
+              [showLabels]="false"
+            />
+          }
+        }
+        @case ('audio') {
+          @if (item.audios.length) {
+            <app-audio-attachments [attachments]="item.audios" label="Áudio do comunicado" />
+          }
+        }
+        @case ('video') {
+          @if (item.url) {
+            <video controls preload="none" [src]="item.url" [attr.aria-label]="item.name"></video>
+          }
+        }
+        @case ('location') {
+          <strong>{{ item.name || 'Localização' }}</strong>
+          <p>{{ item.address }}</p>
+          <p>{{ item.latitude }}, {{ item.longitude }}</p>
+        }
+        @case ('contact') {
+          <strong>{{ item.name || 'Contato' }}</strong>
+          <p>{{ item.phone }}</p>
+        }
+      }
+      @if (item.name && item.kind !== 'location' && item.kind !== 'contact') {
+        <p>{{ item.name }} · {{ sizeLabel(item.size) }}</p>
+        @if (item.url) {
+          <a [href]="item.url" target="_blank" rel="noopener noreferrer" download>Baixar arquivo</a>
+        }
+      }
+      @if (item.caption) {
+        <app-whatsapp-text [text]="item.caption" />
+      }
+    </li>
+  } @empty {
+    <li class="muted">Adicione conteúdo para visualizar o modelo.</li>
+  }
+</ol>

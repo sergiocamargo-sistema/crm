@@ -34,3 +34,20 @@ Pedido do usuário para incluir todos os munícipes na seleção por padrão e u
 Recusas anteriores e pedidos de saída recebidos continuam válidos e são apresentados no campo correspondente. A coleção técnica antiga é usada apenas para destinos excluídos e compatibilidade. Históricos existentes permanecem nos backups. Campo ausente equivale a desmarcado, ressalvadas recusas já registradas. Sem migração em lote de cadastros nem envio real na implementação.
 
 Publicação concluída em 30/12/2026. Implementação no commit 45d085d da branch homologacao. Firebase CLI confirmou API e manutenção; a correção final de concorrência foi republicada em crmApi. Hosting e ZIP também foram publicados, com confirmação adicional do workflow [52744292574](https://github.com/sergiocamargo-sistema/crm/actions/runs/52744292574), concluído com sucesso. Somente compilações necessárias à publicação, sem testes, navegador, conexão, importação ou envio real. As tarefas 13 e 14 continuam com o usuário.
+
+## Modelos de comunicados e Envios — 30/12/2026
+
+Novo pedido do usuário separa o conteúdo reutilizável dos lotes de envio. Campos de solicitação foram expressamente adiados; a personalização usa somente dados do munícipe. O usuário confirmou que editar pausa a fila e modifica somente destinatários sem tentativa iniciada. Se alguma parte de uma pessoa começou, todas as partes daquela pessoa preservam o conteúdo anterior.
+
+| Tarefa | Estado | Entrega |
+|---|---|---|
+| 15 · Gerenciar modelos de comunicados | Concluído no código | Cards, busca, adicionar/editar/excluir, versão e cópia nos envios |
+| 16 · Preparar conteúdo e prévia | Concluído no código | Partes ordenadas, formatação WhatsApp, campos do cadastro e anexos privados |
+| 17 · Definir grupo de destinatários | Concluído no código | Toda a base, seleção de munícipes ou filtros compartilhados, com nome do grupo |
+| 18 · Gerenciar Envios | Concluído no código | Cards, busca/situação, iniciar/pausar/retomar/cancelar, editar e excluir da lista |
+| 19 · Preservar tentativas em edições | Concluído no código | Gerações, limpeza em páginas e cópia preservada por destinatário iniciado |
+| 20 · Transmitir partes com mídias | Concluído no código | Extensão 1.1.0, arquivo conferido, ordem por pessoa, quota por parte |
+| 21 · Publicar API, manutenção, índices, Hosting e ZIP | Em publicação | Somente compilações necessárias ao deploy |
+| 22 · Atualizar extensão e validar conta real | Depende do usuário | Sem conexão, envio ou importação real durante o desenvolvimento |
+
+Conteúdo disponível: texto/links, fotos, vídeo, áudio, documento, figurinha WebP, localização e contato. Até dez partes e arquivos de até 20 MB, conforme processamento central de arquivos do CRM. Áudio/figurinha usam texto separado em vez de legenda. Mensagem de voz exige arquivo OGG/Opus. Enquetes não fazem parte deste envio individual: a documentação do método na versão fixada do conector restringe o envio a grupos. Recursos interativos comerciais e mídias temporárias não são apresentados como suportados.

@@ -23,6 +23,7 @@ import type {
   DatabaseTransaction,
 } from '../ports/document-database';
 import type { RequestContext } from './access';
+import type { FilesService } from './files';
 import {
   authorizeMessaging,
   messagingAudit,
@@ -37,6 +38,7 @@ import {
   type BrowserDevice,
   type BrowserTask,
   type StoredCampaign,
+  type StoredRecipient,
   type StoredMessage,
   type StoredConversation,
 } from './browser-messaging-records';
@@ -48,8 +50,15 @@ export function durableMessagingContext(context: RequestContext): RequestContext
   const { authenticatedAt: _authenticatedAt, ...identity } = context.identity;
   return { ...context, identity, users: [] };
 }
+const supportsRichContent = (version: string | undefined): boolean => {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/u.exec(version ?? '');
+  return !!match && (Number(match[1]) > 1 || (Number(match[1]) === 1 && Number(match[2]) >= 1));
+};
 export class BrowserChannel {
-  constructor(private readonly database: DocumentDatabase) {}
+  constructor(
+    private readonly database: DocumentDatabase,
+    private readonly files?: FilesService,
+  ) {}
   async active(reader: DatabaseReader = this.database): Promise<BrowserDevice | null> {
     const pointer = await reader.get<{ id: string }>(c.meta, 'browserDevice');
     return pointer ? reader.get<BrowserDevice>(c.devices, pointer.id) : null;
@@ -290,13 +299,15 @@ export class BrowserChannel {
         !device.lastSeen ||
         Date.now() - Date.parse(device.lastSeen) > 30000 ||
         device.state !== heartbeat.state ||
-        (!device.account && heartbeat.account)
+        (!device.account && heartbeat.account) ||
+        device.extensionVersion !== heartbeat.extensionVersion
       )
         transaction.put(c.devices, device.id, {
           ...device,
           lastSeen: now,
           account: device.account ?? heartbeat.account,
           state: heartbeat.state,
+          extensionVersion: heartbeat.extensionVersion,
         });
       if (
         enabled?.value === false ||
@@ -331,7 +342,35 @@ export class BrowserChannel {
         }
         if (task.campaignId) {
           const campaign = await transaction.get<StoredCampaign>(c.campaigns, task.campaignId);
-          if (campaign?.state !== 'running') continue;
+          if (campaign?.state !== 'running' || campaign.deletedAt) continue;
+          if ((task.generation ?? 0) !== (campaign.generation ?? 0)) {
+            transaction.put(c.commands, id, {
+              ...task,
+              state: 'cancelled',
+              token: null,
+              leaseUntil: null,
+              reason: 'Substituído por uma edição do envio.',
+            });
+            continue;
+          }
+        }
+        if (
+          task.content &&
+          task.content.kind !== 'text' &&
+          !supportsRichContent(heartbeat.extensionVersion)
+        )
+          continue;
+        if (task.predecessorId) {
+          const previous = await transaction.get<BrowserTask>(c.commands, task.predecessorId);
+          if (previous?.state !== 'sent') {
+            if (!previous || ['cancelled', 'suppressed'].includes(previous.state))
+              transaction.put(c.commands, id, {
+                ...task,
+                state: previous?.state === 'suppressed' ? 'suppressed' : 'cancelled',
+                reason: 'Uma parte anterior deste destinatário foi encerrada sem envio.',
+              });
+            continue;
+          }
         }
         const token = randomUUID();
         transaction.put(c.commands, id, {
@@ -341,7 +380,16 @@ export class BrowserChannel {
           token,
           leaseUntil: new Date(Date.now() + 60_000).toISOString(),
         });
-        return { command: { id, token, kind: 'send', phone: task.phone, text: task.text } };
+        return {
+          command: {
+            id,
+            token,
+            kind: 'send',
+            phone: task.phone,
+            text: task.text,
+            ...(task.content ? { content: task.content } : {}),
+          },
+        };
       }
       return { command: null };
     });
@@ -350,105 +398,208 @@ export class BrowserChannel {
     authorization: string | undefined,
     id: string,
     token: string,
-  ): Promise<{ allowed: boolean }> {
-    return this.database.atomic(async (transaction) => {
-      const device = await this.authenticate(transaction, authorization);
-      const task = await transaction.get<BrowserTask>(c.commands, id);
-      const now = new Date().toISOString();
-      if (
-        !task ||
-        task.deviceId !== device.id ||
-        task.token !== token ||
-        task.state !== 'leased' ||
-        !task.leaseUntil ||
-        task.leaseUntil <= now ||
-        task.expiresAt <= now
-      )
-        return { allowed: false };
-      const enabled = await transaction.get<{ value: boolean }>(c.meta, 'browserEnabled');
-      if (
-        enabled?.value === false ||
-        !deviceIsOnline(device) ||
-        device.state !== 'connected' ||
-        device.account !== task.account
-      )
-        return { allowed: false };
-      if (task.kind === 'contacts') return { allowed: true };
-      await authorizeMessaging(transaction, task.context, true);
-      let recipient: CitizenDetail | null = null;
-      if (task.citizenId) {
-        const record = await transaction.get<StateRecord>(
-          'crmRecords',
-          recordId('crm.citizens', task.citizenId),
-        );
-        const person = record && !record.empty ? (record.value as CitizenDetail) : null;
-        recipient = person;
+  ): Promise<{ allowed: boolean; command?: BrowserCommand }> {
+    const prepared = await this.database.atomic<{ allowed: boolean; command?: BrowserCommand }>(
+      async (transaction) => {
+        const device = await this.authenticate(transaction, authorization);
+        const task = await transaction.get<BrowserTask>(c.commands, id);
+        const now = new Date().toISOString();
         if (
-          !person ||
-          !person.phones.some((phone) => citizenPhoneIdentity(phone.number) === task.phone)
+          !task ||
+          task.deviceId !== device.id ||
+          task.token !== token ||
+          task.state !== 'leased' ||
+          !task.leaseUntil ||
+          task.leaseUntil <= now ||
+          task.expiresAt <= now
+        )
+          return { allowed: false };
+        const enabled = await transaction.get<{ value: boolean }>(c.meta, 'browserEnabled');
+        if (
+          enabled?.value === false ||
+          !deviceIsOnline(device) ||
+          device.state !== 'connected' ||
+          device.account !== task.account
+        )
+          return { allowed: false };
+        if (task.kind === 'contacts') return { allowed: true };
+        await authorizeMessaging(transaction, task.context, true);
+        let recipient: CitizenDetail | null = null;
+        if (task.citizenId) {
+          const record = await transaction.get<StateRecord>(
+            'crmRecords',
+            recordId('crm.citizens', task.citizenId),
+          );
+          const person = record && !record.empty ? (record.value as CitizenDetail) : null;
+          recipient = person;
+          if (
+            !person ||
+            !person.phones.some((phone) => citizenPhoneIdentity(phone.number) === task.phone)
+          ) {
+            transaction.put(c.commands, id, {
+              ...task,
+              state: 'suppressed',
+              reason: 'O telefone da ficha mudou. Revise a identificação.',
+            });
+            return { allowed: false };
+          }
+        }
+        const campaign = task.campaignId
+          ? await transaction.get<StoredCampaign>(c.campaigns, task.campaignId)
+          : null;
+        if (
+          task.campaignId &&
+          (campaign?.state !== 'running' ||
+            campaign.deletedAt ||
+            (task.generation ?? 0) !== (campaign.generation ?? 0))
         ) {
           transaction.put(c.commands, id, {
             ...task,
-            state: 'suppressed',
-            reason: 'O telefone da ficha mudou. Revise a identificação.',
-          });
-          return { allowed: false };
-        }
-      }
-      const campaign = task.campaignId
-        ? await transaction.get<StoredCampaign>(c.campaigns, task.campaignId)
-        : null;
-      if (task.campaignId && campaign?.state !== 'running') {
-        transaction.put(c.commands, id, {
-          ...task,
-          state: campaign?.state === 'cancelled' ? 'cancelled' : 'queued',
-          token: null,
-          leaseUntil: null,
-        });
-        return { allowed: false };
-      }
-      if (task.campaignId) {
-        if (!recipient || (await communicationIsExcluded(transaction, recipient))) {
-          transaction.put(c.commands, id, {
-            ...task,
-            state: 'suppressed',
-            reason: 'Destino excluído de comunicados no WhatsApp.',
-          });
-          return { allowed: false };
-        }
-        const limits = await transaction.get<MessagingLimits>(c.meta, 'limits');
-        if (!limits?.daily || !limits.messages || !limits.seconds) return { allowed: false };
-        const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
-          new Date(),
-        );
-        const quota = await transaction.get<{ day: string; count: number; nextAt: number }>(
-          c.meta,
-          'sendQuota',
-        );
-        const count = quota?.day === day ? quota.count : 0;
-        if (count >= limits.daily || (quota?.nextAt ?? 0) > Date.now()) {
-          transaction.put(c.commands, id, {
-            ...task,
-            state: 'queued',
+            state:
+              campaign?.state === 'cancelled' ||
+              campaign?.deletedAt ||
+              (campaign?.state === 'running' &&
+                (task.generation ?? 0) !== (campaign.generation ?? 0))
+                ? 'cancelled'
+                : 'queued',
             token: null,
             leaseUntil: null,
           });
           return { allowed: false };
         }
-        transaction.put(c.meta, 'sendQuota', {
-          day,
-          count: count + 1,
-          nextAt: Date.now() + Math.ceil((limits.seconds * 1000) / limits.messages),
+        if (
+          task.content &&
+          task.content.kind !== 'text' &&
+          !supportsRichContent(device.extensionVersion)
+        )
+          return { allowed: false };
+        if (task.predecessorId) {
+          const previous = await transaction.get<BrowserTask>(c.commands, task.predecessorId);
+          if (previous?.state !== 'sent') {
+            transaction.put(c.commands, id, {
+              ...task,
+              state:
+                !previous || ['cancelled', 'suppressed'].includes(previous.state)
+                  ? 'cancelled'
+                  : 'queued',
+              token: null,
+              leaseUntil: null,
+              reason: 'Aguardando a confirmação da parte anterior deste destinatário.',
+            });
+            return { allowed: false };
+          }
+        }
+        if (task.campaignId) {
+          if (!recipient || (await communicationIsExcluded(transaction, recipient))) {
+            transaction.put(c.commands, id, {
+              ...task,
+              state: 'suppressed',
+              reason: 'Destino excluído de comunicados no WhatsApp.',
+            });
+            return { allowed: false };
+          }
+          const limits = await transaction.get<MessagingLimits>(c.meta, 'limits');
+          if (!limits?.daily || !limits.messages || !limits.seconds) return { allowed: false };
+          const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+            new Date(),
+          );
+          const quota = await transaction.get<{ day: string; count: number; nextAt: number }>(
+            c.meta,
+            'sendQuota',
+          );
+          const count = quota?.day === day ? quota.count : 0;
+          if (count >= limits.daily || (quota?.nextAt ?? 0) > Date.now()) {
+            transaction.put(c.commands, id, {
+              ...task,
+              state: 'queued',
+              token: null,
+              leaseUntil: null,
+            });
+            return { allowed: false };
+          }
+          transaction.put(c.meta, 'sendQuota', {
+            day,
+            count: count + 1,
+            nextAt: Date.now() + Math.ceil((limits.seconds * 1000) / limits.messages),
+          });
+        }
+        if (task.campaignId) {
+          const recipientKey =
+            task.recipientKey ?? messagingHash(`${task.campaignId}:${task.phone}`);
+          const previous = await transaction.get<StoredRecipient>(c.recipients, recipientKey);
+          transaction.put(c.recipients, recipientKey, {
+            id: recipientKey,
+            campaignId: task.campaignId,
+            citizenId: task.citizenId ?? '',
+            phone: task.phone,
+            generation: task.generation ?? 0,
+            contentGeneration: task.contentGeneration ?? task.generation ?? 0,
+            partCount: task.partCount ?? 1,
+            countedGeneration: task.generation ?? 0,
+            ...previous,
+            startedAt: previous?.startedAt ?? now,
+          } satisfies StoredRecipient);
+        }
+        transaction.put(c.commands, id, {
+          ...task,
+          state: 'dispatching',
+          attemptStartedAt: task.attemptStartedAt ?? now,
+          leaseUntil: new Date(Date.now() + 300_000).toISOString(),
         });
-      }
-      transaction.put(c.commands, id, {
-        ...task,
-        state: 'dispatching',
-        leaseUntil: new Date(Date.now() + 120_000).toISOString(),
+        messagingAudit(transaction, task.context);
+        return {
+          allowed: true,
+          command: {
+            id,
+            token,
+            kind: 'send',
+            phone: task.phone,
+            text: task.text,
+            ...(task.content ? { content: task.content } : {}),
+          },
+        };
+      },
+    );
+    if (
+      !prepared.allowed ||
+      prepared.command?.kind !== 'send' ||
+      !prepared.command.content ||
+      ['text', 'contact', 'location'].includes(prepared.command.content.kind)
+    )
+      return prepared;
+    const content = prepared.command.content;
+    if (content.kind === 'text' || content.kind === 'contact' || content.kind === 'location')
+      return prepared;
+    try {
+      if (!this.files)
+        throw new ApplicationError(
+          503,
+          'MEDIA_UNAVAILABLE',
+          'O serviço de mídia não está disponível.',
+        );
+      const signed = await this.files.prepareCommunicationMedia(content);
+      return { ...prepared, command: { ...prepared.command, content: signed } };
+    } catch {
+      await this.database.atomic(async (transaction) => {
+        const task = await transaction.get<BrowserTask>(c.commands, id);
+        if (!task || task.token !== token || task.state !== 'dispatching') return;
+        transaction.put(c.commands, id, {
+          ...task,
+          state: 'suppressed',
+          reason: 'O arquivo não está disponível para transmissão. Revise o modelo e o envio.',
+        });
+        const campaign = task.campaignId
+          ? await transaction.get<StoredCampaign>(c.campaigns, task.campaignId)
+          : null;
+        if (campaign?.state === 'running')
+          transaction.put(c.campaigns, campaign.id, {
+            ...campaign,
+            state: 'paused',
+            error: 'Uma mídia não está disponível. Revise os destinatários antes de continuar.',
+          });
       });
-      messagingAudit(transaction, task.context);
-      return { allowed: true };
-    });
+      return { allowed: false };
+    }
   }
   private async complete(
     authorization: string | undefined,

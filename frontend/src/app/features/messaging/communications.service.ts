@@ -90,6 +90,56 @@ export class CommunicationsService {
       if (this.state.deliveryVisible()) await this.deliveryPage(false);
     });
   }
+  async loadModels(): Promise<void> {
+    await this.run(async () => {
+      const [templates, catalog] = await Promise.all([
+        this.repository.loadCommunicationTemplates(),
+        this.repository.loadCommunicationTemplateCatalog(),
+      ]);
+      this.state.templates.set(templates);
+      this.state.catalog.set(catalog);
+    });
+  }
+  async saveCampaign(
+    id: string | null,
+    draft: CommunicationCampaignDraft,
+    version: number,
+  ): Promise<boolean> {
+    if (this.state.busy()) return false;
+    await this.run(async () => {
+      const campaign = id
+        ? await this.repository.updateCommunicationCampaign(id, draft, version)
+        : await this.repository.createCommunicationCampaign(draft);
+      this.state.selectedCampaign.set(campaign.id);
+      this.state.deliveries.set([]);
+      this.state.deliveryVisible.set(false);
+      this.state.notice.set(
+        id
+          ? 'Envio pausado para preparar os pendentes. Destinatários com tentativa iniciada mantêm seu conteúdo.'
+          : 'Preparação iniciada. Confira os destinatários antes de iniciar.',
+      );
+      this.state.campaigns.set(await this.repository.loadCommunicationCampaigns());
+    });
+    return !this.state.error();
+  }
+  async deleteCampaign(
+    campaign: import('../../domain/contracts/browser-messaging').CommunicationCampaign,
+  ): Promise<boolean> {
+    if (this.state.busy()) return false;
+    await this.run(async () => {
+      await this.repository.deleteCommunicationCampaign(campaign.id, campaign.version ?? 1);
+      this.state.campaigns.set(await this.repository.loadCommunicationCampaigns());
+      if (this.state.selectedCampaign() === campaign.id) {
+        this.state.selectedCampaign.set(null);
+        this.state.deliveryVisible.set(false);
+        this.state.deliveries.set([]);
+      }
+      this.state.notice.set(
+        'Envio excluído da lista e pendentes cancelados. O histórico de tentativas foi preservado.',
+      );
+    });
+    return !this.state.error();
+  }
   async create(draft: CommunicationCampaignDraft): Promise<void> {
     await this.run(async () => {
       const campaign = await this.repository.createCommunicationCampaign(draft);

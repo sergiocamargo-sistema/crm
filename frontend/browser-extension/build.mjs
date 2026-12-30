@@ -23,7 +23,7 @@ const manifest = {
   manifest_version: 3,
   minimum_chrome_version: '120',
   name: 'WhatsApp · Gabinete CRM',
-  version: '1.0.0',
+  version: '1.1.0',
   key: identity.key,
   description:
     'Conecta o WhatsApp Web do computador à importação e à fila autorizada do Gabinete CRM.',
@@ -31,6 +31,7 @@ const manifest = {
   host_permissions: [
     'https://web.whatsapp.com/*',
     'https://southamerica-east1-sergio-6ceff.cloudfunctions.net/*',
+    'https://storage.googleapis.com/sergio-6ceff.firebasestorage.app/*',
   ],
   background: { service_worker: 'background.js' },
   action: { default_popup: 'popup.html' },

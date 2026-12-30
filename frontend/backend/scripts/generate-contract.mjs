@@ -6,6 +6,7 @@ const output = path.resolve('src/generated/invocation.ts');
 const imports = new Map();
 const methods = [];
 for (const [filename, interfaceName] of [
+  ['../src/app/domain/contracts/communication-templates.ts', 'CommunicationTemplateOperations'],
   ['../src/app/domain/contracts/browser-messaging.ts', 'BrowserMessagingOperations'],
   ['../src/app/domain/contracts/messaging.ts', 'MessagingOperations'],
   ['../src/app/domain/contracts/citizen-operations.ts', 'CitizenDetailOperations'],
@@ -24,8 +25,25 @@ for (const [filename, interfaceName] of [
   );
   source.forEachChild((node) => {
     // Operation contracts may declare their input types beside the interface itself.
-    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && (filename.endsWith('/browser-messaging.ts') || ['MessagingLimits', 'ContactImportState', 'ContactReviewCommand', 'BackupCredentials', 'BackupChunkRequest', 'RegistrationDraftKey', 'RegistrationDraftData', 'RecordHistorySubject'].includes(node.name.text))) {
-      let relative = path.relative(path.dirname(output), path.resolve(filename)).replaceAll('\\', '/').replace(/\.ts$/u, '');
+    if (
+      (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
+      (filename.endsWith('/browser-messaging.ts') ||
+        filename.endsWith('/communication-templates.ts') ||
+        [
+          'MessagingLimits',
+          'ContactImportState',
+          'ContactReviewCommand',
+          'BackupCredentials',
+          'BackupChunkRequest',
+          'RegistrationDraftKey',
+          'RegistrationDraftData',
+          'RecordHistorySubject',
+        ].includes(node.name.text))
+    ) {
+      let relative = path
+        .relative(path.dirname(output), path.resolve(filename))
+        .replaceAll('\\', '/')
+        .replace(/\.ts$/u, '');
       if (!relative.startsWith('.')) relative = `./${relative}`;
       if (!imports.has(relative)) imports.set(relative, new Set());
       imports.get(relative).add(node.name.text);
@@ -76,7 +94,7 @@ await writeFile(
       )
       .join('\n') +
     ';\n' +
-    "type RequireComplete<T extends never> = T;\n" +
+    'type RequireComplete<T extends never> = T;\n' +
     "export type MissingApiOperations = RequireComplete<Exclude<keyof import('../../../src/app/domain/contracts/backend-api').BackendApi, ConcreteInvocation['operation']>>;\n",
 );
 const schema = createGenerator({
@@ -92,7 +110,14 @@ if (!schema.definitions?.ConcreteInvocation?.anyOf?.length)
 await writeFile('src/generated/api.schema.json', JSON.stringify(schema, null, 2) + '\n');
 
 const browserSchema = createGenerator({
-  path: '../src/app/domain/contracts/browser-messaging.ts', tsconfig: 'tsconfig.json',
-  type: 'BrowserInvocation', expose: 'all', skipTypeCheck: true, additionalProperties: false,
+  path: '../src/app/domain/contracts/browser-messaging.ts',
+  tsconfig: 'tsconfig.json',
+  type: 'BrowserInvocation',
+  expose: 'all',
+  skipTypeCheck: true,
+  additionalProperties: false,
 }).createSchema('BrowserInvocation');
-await writeFile('src/generated/browser-messaging.schema.json', JSON.stringify(browserSchema, null, 2) + '\n');
+await writeFile(
+  'src/generated/browser-messaging.schema.json',
+  JSON.stringify(browserSchema, null, 2) + '\n',
+);

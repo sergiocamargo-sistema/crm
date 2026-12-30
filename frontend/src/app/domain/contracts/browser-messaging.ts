@@ -1,4 +1,10 @@
 import type { MessagingConnectionState } from './messaging';
+import type {
+  CommunicationAudience,
+  CommunicationPart,
+  CommunicationTemplate,
+  CommunicationTemplateOperations,
+} from './communication-templates';
 
 export interface BrowserDeviceStatus {
   readonly id: string;
@@ -30,6 +36,7 @@ export interface BrowserMessage {
   readonly occurredAt: string;
 }
 export interface BrowserHeartbeat {
+  readonly extensionVersion?: string;
   readonly pendingMessages: boolean;
   readonly state: MessagingConnectionState;
   readonly account: string | null;
@@ -48,6 +55,7 @@ export type BrowserCommand =
       readonly kind: 'send';
       readonly phone: string;
       readonly text: string;
+      readonly content?: CommunicationPart;
     };
 export type BrowserCommandResult =
   | {
@@ -67,12 +75,22 @@ export type BrowserInvocation =
       readonly result: BrowserCommandResult;
     };
 export interface CommunicationCampaignDraft {
+  readonly templateId?: string;
+  readonly audience?: CommunicationAudience;
   readonly title: string;
   readonly text: string;
   /** null seleciona todos os munícipes elegíveis para comunicados. */
   readonly citizenIds: readonly string[] | null;
 }
 export interface CommunicationCampaign {
+  readonly templateId?: string;
+  readonly templateName?: string;
+  readonly templateVersion?: number;
+  readonly templateSnapshot?: CommunicationTemplate;
+  readonly audience?: CommunicationAudience;
+  readonly totalMessages?: number;
+  readonly version?: number;
+  readonly deletedAt?: string | null;
   readonly id: string;
   readonly title: string;
   readonly text: string;
@@ -84,6 +102,10 @@ export interface CommunicationCampaign {
   readonly createdAt: string;
 }
 export interface CommunicationDelivery {
+  readonly recipientKey?: string;
+  readonly partIndex?: number;
+  readonly partCount?: number;
+  readonly content?: CommunicationPart;
   readonly id: string;
   readonly name: string;
   readonly phone: string;
@@ -105,13 +127,19 @@ export interface BrowserMessagePage {
   readonly items: readonly BrowserMessage[];
   readonly next: string | null;
 }
-export interface BrowserMessagingOperations {
+export interface BrowserMessagingOperations extends CommunicationTemplateOperations {
   registerMessagingBrowser(
     name: string,
     credentials: BrowserDeviceCredentials,
   ): Promise<BrowserDeviceRegistration>;
   revokeMessagingBrowser(): Promise<void>;
   createCommunicationCampaign(draft: CommunicationCampaignDraft): Promise<CommunicationCampaign>;
+  updateCommunicationCampaign(
+    id: string,
+    draft: CommunicationCampaignDraft,
+    expectedVersion: number,
+  ): Promise<CommunicationCampaign>;
+  deleteCommunicationCampaign(id: string, expectedVersion: number): Promise<void>;
   loadCommunicationCampaigns(): Promise<readonly CommunicationCampaign[]>;
   loadCommunicationDeliveries(
     campaignId: string | null,

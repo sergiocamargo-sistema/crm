@@ -1,0 +1,217 @@
+<div class="management-page layout-stack">
+  <header class="page-heading">
+    <a class="icon-button" routerLink="/comunicados" aria-label="Voltar a Envios"
+      ><app-icon name="back"
+    /></a>
+    <h1 #heading tabindex="-1">Modelos de comunicados</h1>
+    <button
+      #create
+      type="button"
+      class="button button--primary create-button"
+      [disabled]="state.loading() || !state.catalog() || busy()"
+      aria-haspopup="dialog"
+      aria-controls="communication-template-editor"
+      (click)="open(null, create)"
+    >
+      <app-icon name="plus" /> Novo modelo
+    </button>
+  </header>
+  <nav class="page-links" aria-label="Comunicação">
+    <a routerLink="/comunicados">Envios</a
+    ><a routerLink="/configuracoes/whatsapp">Configurar WhatsApp</a>
+  </nav>
+  <section
+    class="directory layout-stack"
+    aria-label="Lista de modelos de comunicados"
+    [attr.aria-busy]="state.loading()"
+  >
+    <div class="list-toolbar">
+      <label class="search"
+        ><span class="form-label">Buscar modelo</span
+        ><input
+          type="search"
+          class="form-input"
+          [formField]="searchForm.text"
+          placeholder="Nome do modelo"
+      /></label>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="state.loading() || busy()"
+        (click)="service.load()"
+      >
+        Atualizar
+      </button>
+    </div>
+    @if (state.loading()) {
+      <app-loading-spinner label="Carregando modelos…" />
+    }
+    @if (state.error()) {
+      <app-feedback-message
+        [message]="state.error()"
+        retryLabel="Tentar novamente"
+        (retried)="service.load()"
+      />
+    } @else if (!state.loading()) {
+      <p class="muted" role="status">{{ state.visible().length }} modelos</p>
+      <ul class="models">
+        @for (model of state.visible(); track model.id) {
+          <li class="model">
+            <div class="model-copy">
+              <strong>{{ model.name }}</strong><span>{{ model.audience.label }}</span
+              ><span class="muted"
+                >{{ model.parts.length }} itens · Atualizado em
+                {{ model.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span
+              >
+            </div>
+            <div class="model-actions">
+              <button
+                #edit
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Editar ' + model.name"
+                aria-haspopup="dialog"
+                aria-controls="communication-template-editor"
+                (click)="open(model, edit)"
+              >
+                Editar
+              </button>
+              <button
+                #removeButton
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Excluir ' + model.name"
+                aria-haspopup="dialog"
+                aria-controls="communication-template-remove"
+                (click)="askRemove(model, removeButton)"
+              >
+                Excluir
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">
+            {{
+              state.search().text.trim()
+                ? 'Nenhum modelo corresponde à busca.'
+                : 'Nenhum modelo cadastrado.'
+            }}
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
+
+<app-management-dialog
+  #editorDialog
+  dialogId="communication-template-editor"
+  [heading]="editing() ? 'Editar modelo de comunicado' : 'Novo modelo de comunicado'"
+  [busy]="busy()"
+  [fallbackFocus]="heading"
+  (closed)="clearEditor()"
+>
+  <form novalidate (submit)="save($event)">
+    <div class="dialog__body layout-stack">
+      <label
+        ><span class="form-label">Nome do modelo</span
+        ><input
+          data-dialog-first
+          class="form-input"
+          [formField]="nameForm.value"
+          [attr.aria-describedby]="nameError() ? 'communication-template-name-error' : null"
+      /></label>
+      @if (nameError()) {
+        <p id="communication-template-name-error" class="form-error">
+          Informe um nome com até 120 caracteres.
+        </p>
+      }
+      <h2>Grupo padrão</h2>
+      <app-communication-audience-editor [(value)]="audience" [disabled]="busy()" />
+      @if (attempted() && audienceError()) {
+        <p class="form-error" role="alert">{{ audienceError() }}</p>
+      }
+      <h2>Conteúdo</h2>
+      @if (state.catalog(); as catalog) {
+        <app-communication-content-editor
+          #contentEditor
+          [(value)]="parts"
+          [catalog]="catalog"
+          [disabled]="busy()"
+          inputId="communication-template-content"
+        />
+        @if (attempted() && partsError()) {
+          <p class="form-error" role="alert">{{ partsError() }}</p>
+        }
+        <details>
+          <summary>Prévia com dados de exemplo</summary>
+          <p class="muted">
+            Os dados de exemplo mostram a personalização. Os dados reais de cada destinatário serão
+            usados na preparação do envio.
+          </p>
+          <app-communication-content-preview
+            [parts]="parts()"
+            [fields]="catalog.fields"
+            [mediaUrls]="contentEditor.previews()"
+            inputId="communication-template-preview"
+          />
+        </details>
+      }
+      @if (state.actionError()) {
+        <app-feedback-message [message]="state.actionError()" />
+      }
+    </div>
+    <div class="dialog__footer">
+      <button type="button" class="button" [disabled]="busy()" (click)="editorDialog.close()">
+        Cancelar</button
+      ><button type="submit" class="button button--primary" [disabled]="busy()">
+        {{ state.saving() ? 'Salvando…' : 'Salvar modelo' }}
+      </button>
+    </div>
+  </form>
+</app-management-dialog>
+
+<app-management-dialog
+  #removeDialog
+  dialogId="communication-template-remove"
+  heading="Excluir modelo"
+  [busy]="state.saving()"
+  [fallbackFocus]="heading"
+  initialFocus="[data-cancel]"
+>
+  <div class="dialog__body layout-stack">
+    <p>
+      Excluir <strong>{{ removing()?.name }}</strong> da lista de modelos?
+    </p>
+    <p>Os envios preparados preservam a cópia do conteúdo que já foi selecionada.</p>
+    @if (state.actionError()) {
+      <app-feedback-message [message]="state.actionError()" />
+    }
+  </div>
+  <div class="dialog__footer">
+    <button
+      data-cancel
+      type="button"
+      class="button"
+      [disabled]="state.saving()"
+      (click)="removeDialog.close()"
+    >
+      Cancelar</button
+    ><button
+      type="button"
+      class="button button--danger"
+      [disabled]="state.saving()"
+      (click)="remove()"
+    >
+      Excluir modelo
+    </button>
+  </div>
+</app-management-dialog>
+<app-toast
+  [message]="state.notice()"
+  [messageId]="state.noticeId()"
+  tone="success"
+  (dismissed)="state.notice.set('')"
+/>

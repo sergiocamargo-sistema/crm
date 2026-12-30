@@ -1,0 +1,175 @@
+<div class="layout-stack">
+  <div class="add-content">
+    <label>
+      <span class="form-label">Adicionar conteúdo</span>
+      <select
+        class="form-select"
+        [value]="addKind()"
+        [disabled]="disabled() || uploading()"
+        (change)="chooseKind($event)"
+      >
+        @for (kind of catalog().mediaKinds; track kind.value) {
+          <option [value]="kind.value">{{ kind.label }}</option>
+        }
+      </select>
+    </label>
+    <button
+      type="button"
+      class="button"
+      [disabled]="disabled() || uploading() || value().length >= 10"
+      (click)="add()"
+    >
+      {{ uploading() ? 'Carregando arquivo…' : 'Adicionar' }}
+    </button>
+  </div>
+  <input #fileInput type="file" hidden [accept]="accept()" (change)="addFile($event)" />
+  <p class="muted">
+    Até dez itens, enviados na ordem abaixo. Arquivos de até 20 MB. Links podem ser inseridos no
+    texto.
+  </p>
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+  <ol class="parts" aria-label="Conteúdo do modelo, em ordem de envio">
+    @for (part of value(); track part.key; let index = $index) {
+      <li class="part layout-stack">
+        <div class="part-heading">
+          <h3>{{ index + 1 }} · {{ label(part.kind) }}</h3>
+          <div class="part-actions">
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="disabled() || uploading() || index === 0"
+              [attr.aria-label]="'Mover item ' + (index + 1) + ' para cima'"
+              (click)="move(part.key, -1)"
+            >
+              Subir
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="disabled() || uploading() || index === value().length - 1"
+              [attr.aria-label]="'Mover item ' + (index + 1) + ' para baixo'"
+              (click)="move(part.key, 1)"
+            >
+              Descer
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [disabled]="disabled() || uploading()"
+              [attr.aria-label]="'Remover item ' + (index + 1)"
+              (click)="remove(part.key)"
+            >
+              <app-icon name="close" />
+            </button>
+          </div>
+        </div>
+        @switch (part.kind) {
+          @case ('text') {
+            <app-mention-editor
+              [formField]="editor[index].text"
+              [controlId]="inputId() + '-' + part.key"
+              label="Mensagem"
+              [rows]="5"
+              [allowMentions]="false"
+              [whatsappFormatting]="true"
+              placeholder="Escreva a mensagem…"
+            />
+            <app-checkbox-option
+              [checked]="part.linkPreview"
+              [disabled]="disabled()"
+              (checkedChange)="toggle(index, 'linkPreview', $event)"
+              >Solicitar prévia dos links no WhatsApp</app-checkbox-option
+            >
+          }
+          @case ('location') {
+            <label
+              ><span class="form-label">Nome do local</span
+              ><input class="form-input" [formField]="editor[index].name"
+            /></label>
+            <label
+              ><span class="form-label">Endereço</span
+              ><input class="form-input" [formField]="editor[index].address"
+            /></label>
+            <div class="coordinates">
+              <label
+                ><span class="form-label">Latitude</span
+                ><input
+                  type="number"
+                  class="form-input"
+                  [formField]="editor[index].latitude"
+                  step="any"
+              /></label>
+              <label
+                ><span class="form-label">Longitude</span
+                ><input
+                  type="number"
+                  class="form-input"
+                  [formField]="editor[index].longitude"
+                  step="any"
+              /></label>
+            </div>
+          }
+          @case ('contact') {
+            <label
+              ><span class="form-label">Nome do contato</span
+              ><input class="form-input" [formField]="editor[index].name"
+            /></label>
+            <label
+              ><span class="form-label">Telefone com DDI e DDD</span
+              ><input type="tel" class="form-input" [formField]="editor[index].phone"
+            /></label>
+          }
+          @default {
+            @if (media(part); as file) {
+              <p>{{ file.name }} · {{ sizeLabel(file.size) }}</p>
+              @if (file.kind === 'image' || file.kind === 'video' || file.kind === 'document') {
+                <app-mention-editor
+                  [formField]="editor[index].caption"
+                  [controlId]="inputId() + '-' + part.key"
+                  label="Legenda"
+                  [rows]="3"
+                  [allowMentions]="false"
+                  [whatsappFormatting]="true"
+                  placeholder="Legenda opcional…"
+                />
+              }
+              @if (file.kind === 'audio') {
+                <app-checkbox-option
+                  [checked]="!!file.voice"
+                  [disabled]="disabled()"
+                  (checkedChange)="toggle(index, 'voice', $event)"
+                  >Enviar como mensagem de voz</app-checkbox-option
+                >
+                <p class="muted">Para mensagem de voz, use um arquivo OGG/Opus compatível.</p>
+              }
+            }
+          }
+        }
+        @if (
+          part.kind === 'text' ||
+          part.kind === 'image' ||
+          part.kind === 'video' ||
+          part.kind === 'document'
+        ) {
+          <label class="field-insertion"
+            ><span class="form-label">Inserir dado do munícipe</span>
+            <select
+              class="form-select"
+              [disabled]="disabled()"
+              (change)="insertField(part.key, $event)"
+            >
+              <option value="">Escolha o campo…</option>
+              @for (field of catalog().fields; track field.key) {
+                <option [value]="field.key">{{ field.label }}</option>
+              }
+            </select>
+          </label>
+        }
+      </li>
+    } @empty {
+      <li class="muted">Adicione o primeiro item do modelo.</li>
+    }
+  </ol>
+</div>

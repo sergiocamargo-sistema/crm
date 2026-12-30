@@ -12,7 +12,7 @@
             message: 'A aba não respondeu. Confira a conversa antes de tentar novamente.',
           });
         },
-        type === 'status' ? 4000 : 45000,
+        type === 'status' ? 4000 : 120000,
       );
       waiting.set(requestId, (result) => {
         clearTimeout(timeout);

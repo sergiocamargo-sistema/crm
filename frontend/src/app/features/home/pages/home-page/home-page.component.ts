@@ -28,6 +28,7 @@ export class HomePageComponent {
     { id: 'kanban', label: 'Tarefas', icon: 'kanban', route: '/kanban' },
     { id: 'solicitacoes', label: 'Solicitações', icon: 'clipboard', route: '/solicitacoes' },
     { id: 'conversas', label: 'Conversas', icon: 'message', route: '/conversas' },
+    { id: 'comunicados', label: 'Envios', icon: 'bell', route: '/comunicados' },
     { id: 'projetos-de-lei', label: 'Projetos de lei', icon: 'filePen' },
     { id: 'leis', label: 'Leis', icon: 'scales' },
     {

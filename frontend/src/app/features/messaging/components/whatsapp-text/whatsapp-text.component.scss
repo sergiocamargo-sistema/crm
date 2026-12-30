@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+div {
+  min-height: 1.4em;
+}
+.quote {
+  border-inline-start: 3px solid var(--color-border);
+  padding-inline-start: var(--space-2);
+}
+.list-line {
+  display: flex;
+  gap: var(--space-1);
+}
+.bold {
+  font-weight: var(--font-weight-bold, 700);
+}
+.italic {
+  font-style: italic;
+}
+.strike {
+  text-decoration: line-through;
+}
+code {
+  font-family: monospace;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,18 @@
+@for (line of lines(); track $index) {
+  <div [class.quote]="line.kind === 'quote'" [class.list-line]="line.kind === 'list'">
+    @if (line.prefix) {
+      <span aria-hidden="true">{{ line.prefix }}</span>
+    }
+    <span>
+      @for (part of line.parts; track $index) {
+        @if (part.code) {
+          <code>{{ part.text }}</code>
+        } @else {
+          <span [class.bold]="part.bold" [class.italic]="part.italic" [class.strike]="part.strike">
+            <app-rich-text [text]="part.text" />
+          </span>
+        }
+      }
+    </span>
+  </div>
+}

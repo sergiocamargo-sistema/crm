@@ -106,3 +106,11 @@ A instalação no navegador do cliente e a validação com a conta real cabem ao
 Pedido do usuário substitui o fluxo de autorização positiva pelo campo opcional whatsappCommunicationsOptOut na ficha/cadastro e filtro onlyWhatsappCommunicationsOptOut em Munícipes. Ausência do campo equivale a desmarcado, preservando recusas anteriores e pedidos de saída recebidos. Seleção geral inclui todos os munícipes elegíveis; preparação e transmissão revalidam exclusão e telefone no servidor. Não registrar evidência fictícia de consentimento.
 
 Operações loadCommunicationPreferences e saveCommunicationChoice removidas. crmMessagingPreferences guarda somente a compatibilidade técnica de destinos excluídos; entradas positivas antigas são ignoradas. Projeção de recusas nas leituras não reescreve a base. Atualização explícita do check ajusta a exclusão na mesma transação do cadastro, preservando outra ficha recusada com o mesmo número. Não limpar uma recusa em atualização ainda sob revisão de duplicidade ou após retry com resultado diferente. Histórico existente continua no backup. Detalhes em WHATSAPP.md.
+
+## Modelos e Envios — 30/12/2026
+
+Consultar WHATSAPP.md e tarefas 15–22 de WHATSAPP-TAREFAS.md. Modelos em crmCommunicationTemplates, /comunicados/modelos; Envios em /comunicados, com cópia do modelo, grupo e gerações. Campos de solicitação foram expressamente adiados. Personalizar só a partir do cadastro, excluindo da preparação quem não tem dados exigidos. Não usar observações/documentos sem seleção explícita do campo no modelo.
+
+Edição de envio autorizada somente para destinatários sem tentativa iniciada, com pausa e reconstrução paginada; preservar todas as partes de quem já iniciou. Não repetir uncertain automaticamente. Não excluir fisicamente histórico para remover o envio da lista. Quota/intervalo são por parte transmitida, com predecessora confirmada por pessoa. Preservar compatibilidade das filas antigas de texto.
+
+Mídias usam arquivos privados existentes e metadados canônicos do servidor, com URL assinada apenas no preparo do comando. Extensão 1.1.0 precisa ser atualizada pelo usuário; manter key/ID. Sem ligação de conta/envio de demonstração. Compilar só para publicar; validação funcional pelo usuário.

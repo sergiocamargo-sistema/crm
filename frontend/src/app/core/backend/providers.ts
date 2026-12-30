@@ -77,29 +77,68 @@ export const BACKEND_PROVIDERS: Provider[] = [
     useFactory: () => {
       const api = inject(ApiClient);
       return {
-        registerMessagingBrowser: (...args: Parameters<BackendApi['registerMessagingBrowser']>) => api.call('registerMessagingBrowser', ...args),
+        registerMessagingBrowser: (...args: Parameters<BackendApi['registerMessagingBrowser']>) =>
+          api.call('registerMessagingBrowser', ...args),
         revokeMessagingBrowser: () => api.call('revokeMessagingBrowser'),
-        createCommunicationCampaign: (...args: Parameters<BackendApi['createCommunicationCampaign']>) => api.call('createCommunicationCampaign', ...args),
+        createCommunicationCampaign: (
+          ...args: Parameters<BackendApi['createCommunicationCampaign']>
+        ) => api.call('createCommunicationCampaign', ...args),
         loadCommunicationCampaigns: () => api.call('loadCommunicationCampaigns'),
-        loadCommunicationDeliveries: (...args: Parameters<BackendApi['loadCommunicationDeliveries']>) => api.call('loadCommunicationDeliveries', ...args),
-        controlCommunicationCampaign: (...args: Parameters<BackendApi['controlCommunicationCampaign']>) => api.call('controlCommunicationCampaign', ...args),
-        loadBrowserConversations: (...args: Parameters<BackendApi['loadBrowserConversations']>) => api.call('loadBrowserConversations', ...args),
-        loadBrowserConversationMessages: (...args: Parameters<BackendApi['loadBrowserConversationMessages']>) => api.call('loadBrowserConversationMessages', ...args),
-        replyBrowserConversation: (...args: Parameters<BackendApi['replyBrowserConversation']>) => api.call('replyBrowserConversation', ...args),
-        resolveCommunicationDelivery: (...args: Parameters<BackendApi['resolveCommunicationDelivery']>) => api.call('resolveCommunicationDelivery', ...args),
-        addBrowserConversationNote: (...args: Parameters<BackendApi['addBrowserConversationNote']>) => api.call('addBrowserConversationNote', ...args),
+        loadCommunicationTemplateCatalog: () => api.call('loadCommunicationTemplateCatalog'),
+        loadCommunicationTemplates: () => api.call('loadCommunicationTemplates'),
+        loadCommunicationAudienceMembers: (
+          ...args: Parameters<BackendApi['loadCommunicationAudienceMembers']>
+        ) => api.call('loadCommunicationAudienceMembers', ...args),
+        saveCommunicationTemplate: (...args: Parameters<BackendApi['saveCommunicationTemplate']>) =>
+          api.call('saveCommunicationTemplate', ...args),
+        deleteCommunicationTemplate: (
+          ...args: Parameters<BackendApi['deleteCommunicationTemplate']>
+        ) => api.call('deleteCommunicationTemplate', ...args),
+        updateCommunicationCampaign: (
+          ...args: Parameters<BackendApi['updateCommunicationCampaign']>
+        ) => api.call('updateCommunicationCampaign', ...args),
+        deleteCommunicationCampaign: (
+          ...args: Parameters<BackendApi['deleteCommunicationCampaign']>
+        ) => api.call('deleteCommunicationCampaign', ...args),
+        loadCommunicationDeliveries: (
+          ...args: Parameters<BackendApi['loadCommunicationDeliveries']>
+        ) => api.call('loadCommunicationDeliveries', ...args),
+        controlCommunicationCampaign: (
+          ...args: Parameters<BackendApi['controlCommunicationCampaign']>
+        ) => api.call('controlCommunicationCampaign', ...args),
+        loadBrowserConversations: (...args: Parameters<BackendApi['loadBrowserConversations']>) =>
+          api.call('loadBrowserConversations', ...args),
+        loadBrowserConversationMessages: (
+          ...args: Parameters<BackendApi['loadBrowserConversationMessages']>
+        ) => api.call('loadBrowserConversationMessages', ...args),
+        replyBrowserConversation: (...args: Parameters<BackendApi['replyBrowserConversation']>) =>
+          api.call('replyBrowserConversation', ...args),
+        resolveCommunicationDelivery: (
+          ...args: Parameters<BackendApi['resolveCommunicationDelivery']>
+        ) => api.call('resolveCommunicationDelivery', ...args),
+        addBrowserConversationNote: (
+          ...args: Parameters<BackendApi['addBrowserConversationNote']>
+        ) => api.call('addBrowserConversationNote', ...args),
         loadMessagingStatus: () => api.call('loadMessagingStatus'),
         connectMessaging: () => api.call('connectMessaging'),
         disconnectMessaging: () => api.call('disconnectMessaging'),
-        saveMessagingLimits: (...args: Parameters<BackendApi['saveMessagingLimits']>) => api.call('saveMessagingLimits', ...args),
-        synchronizeMessagingContacts: (...args: Parameters<BackendApi['synchronizeMessagingContacts']>) => api.call('synchronizeMessagingContacts', ...args),
-        loadMessagingContacts: (...args: Parameters<BackendApi['loadMessagingContacts']>) => api.call('loadMessagingContacts', ...args),
-        reviewMessagingContact: (...args: Parameters<BackendApi['reviewMessagingContact']>) => api.call('reviewMessagingContact', ...args),
+        saveMessagingLimits: (...args: Parameters<BackendApi['saveMessagingLimits']>) =>
+          api.call('saveMessagingLimits', ...args),
+        synchronizeMessagingContacts: (
+          ...args: Parameters<BackendApi['synchronizeMessagingContacts']>
+        ) => api.call('synchronizeMessagingContacts', ...args),
+        loadMessagingContacts: (...args: Parameters<BackendApi['loadMessagingContacts']>) =>
+          api.call('loadMessagingContacts', ...args),
+        reviewMessagingContact: (...args: Parameters<BackendApi['reviewMessagingContact']>) =>
+          api.call('reviewMessagingContact', ...args),
         startMessagingImport: () => api.call('startMessagingImport'),
         loadMessagingImport: () => api.call('loadMessagingImport'),
-        advanceMessagingImport: (...args: Parameters<BackendApi['advanceMessagingImport']>) => api.call('advanceMessagingImport', ...args),
-        cancelMessagingImport: (...args: Parameters<BackendApi['cancelMessagingImport']>) => api.call('cancelMessagingImport', ...args),
-      } satisfies import('../../domain/contracts/messaging').MessagingOperations & import('../../domain/contracts/browser-messaging').BrowserMessagingOperations;
+        advanceMessagingImport: (...args: Parameters<BackendApi['advanceMessagingImport']>) =>
+          api.call('advanceMessagingImport', ...args),
+        cancelMessagingImport: (...args: Parameters<BackendApi['cancelMessagingImport']>) =>
+          api.call('cancelMessagingImport', ...args),
+      } satisfies import('../../domain/contracts/messaging').MessagingOperations &
+        import('../../domain/contracts/browser-messaging').BrowserMessagingOperations;
     },
   },
   { provide: REGISTRATION_DRAFT_REPOSITORY, useFactory: apiRepository },

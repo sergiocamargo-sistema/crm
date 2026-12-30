@@ -136,7 +136,7 @@ export function createApi(
           );
         if (path === '/v1/messaging/bridge') {
           const entry = readBrowserInvocation(request.body);
-          const channel = new BrowserChannel(database);
+          const channel = new BrowserChannel(database, files);
           return {
             status: 200,
             headers,

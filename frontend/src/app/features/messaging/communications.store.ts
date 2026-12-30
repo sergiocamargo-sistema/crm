@@ -1,5 +1,9 @@
 import { signal } from '@angular/core';
 import type {
+  CommunicationTemplate,
+  CommunicationTemplateCatalog,
+} from '../../domain/contracts/communication-templates';
+import type {
   CommunicationCampaign,
   CommunicationDelivery,
   BrowserConversation,
@@ -10,6 +14,8 @@ export class CommunicationsStore {
   readonly error = signal('');
   readonly notice = signal('');
   readonly campaigns = signal<readonly CommunicationCampaign[]>([]);
+  readonly templates = signal<readonly CommunicationTemplate[]>([]);
+  readonly catalog = signal<CommunicationTemplateCatalog | null>(null);
   readonly deliveryVisible = signal(false);
   readonly selectedCampaign = signal<string | null>(null);
   readonly deliveries = signal<readonly CommunicationDelivery[]>([]);

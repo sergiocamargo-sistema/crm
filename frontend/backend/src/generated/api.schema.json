@@ -9,6 +9,158 @@
           "properties": {
             "operation": {
               "type": "string",
+              "const": "loadCommunicationAudienceMembers"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "title": "ids"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadCommunicationTemplateCatalog"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "loadCommunicationTemplates"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "saveCommunicationTemplate"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/CommunicationTemplateDraft",
+                  "title": "draft"
+                },
+                {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "title": "expectedVersion"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "deleteCommunicationTemplate"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "type": "number",
+                  "title": "expectedVersion"
+                }
+              ],
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
               "const": "registerMessagingBrowser"
             },
             "requestId": {
@@ -78,6 +230,76 @@
               },
               "minItems": 1,
               "maxItems": 1
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "updateCommunicationCampaign"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "$ref": "#/definitions/CommunicationCampaignDraft",
+                  "title": "draft"
+                },
+                {
+                  "type": "number",
+                  "title": "expectedVersion"
+                }
+              ],
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "operation",
+            "requestId",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "const": "deleteCommunicationCampaign"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "string",
+                  "title": "id"
+                },
+                {
+                  "type": "number",
+                  "title": "expectedVersion"
+                }
+              ],
+              "maxItems": 2
             }
           },
           "required": [
@@ -4275,6 +4497,383 @@
         }
       ]
     },
+    "CommunicationTemplateDraft": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CommunicationPart"
+          }
+        },
+        "audience": {
+          "$ref": "#/definitions/CommunicationAudience"
+        }
+      },
+      "required": [
+        "name",
+        "parts",
+        "audience"
+      ],
+      "additionalProperties": false
+    },
+    "CommunicationPart": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            },
+            "linkPreview": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "kind",
+            "text",
+            "linkPreview"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/definitions/CommunicationMedia"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "location"
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "kind",
+            "latitude",
+            "longitude",
+            "name",
+            "address"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "contact"
+            },
+            "name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "kind",
+            "name",
+            "phone"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "CommunicationMedia": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "document",
+            "sticker"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "fileReference": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "number"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "voice": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "url",
+        "name",
+        "mimeType",
+        "size",
+        "caption"
+      ],
+      "additionalProperties": false
+    },
+    "CommunicationAudience": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "all"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "selected"
+            },
+            "label": {
+              "type": "string"
+            },
+            "citizenIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "label",
+            "citizenIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "query"
+            },
+            "label": {
+              "type": "string"
+            },
+            "query": {
+              "$ref": "#/definitions/CitizenListQuery"
+            }
+          },
+          "required": [
+            "kind",
+            "label",
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "CitizenListQuery": {
+      "type": "object",
+      "properties": {
+        "neighborhoods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cabinetRatings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ageRanges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "birthdayDays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "birthdayMonths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requestStatuses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "onlyWhatsappCommunicationsOptOut": {
+          "type": "boolean"
+        },
+        "interactions": {
+          "$ref": "#/definitions/CitizenInteractionFilter"
+        },
+        "query": {
+          "type": "string"
+        },
+        "includedCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "categoryMatch": {
+          "type": "string",
+          "enum": [
+            "all",
+            "any"
+          ]
+        },
+        "includedDepartmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedDepartmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "name-asc",
+            "name-desc",
+            "recent"
+          ]
+        }
+      },
+      "required": [
+        "ageRanges",
+        "birthdayDays",
+        "birthdayMonths",
+        "cabinetRatings",
+        "categoryMatch",
+        "excludedCategories",
+        "excludedDepartmentIds",
+        "includedCategories",
+        "includedDepartmentIds",
+        "neighborhoods",
+        "order",
+        "query",
+        "requestStatuses"
+      ],
+      "additionalProperties": false
+    },
+    "CitizenInteractionFilter": {
+      "type": "object",
+      "properties": {
+        "operator": {
+          "type": "string",
+          "enum": [
+            "greater",
+            "less",
+            "equal"
+          ]
+        },
+        "count": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string",
+          "enum": [
+            "all",
+            "3-months",
+            "1-year",
+            "2-years",
+            "3-years",
+            "custom"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operator",
+        "count",
+        "period",
+        "from",
+        "until"
+      ],
+      "additionalProperties": false
+    },
     "BrowserDeviceCredentials": {
       "type": "object",
       "properties": {
@@ -4294,6 +4893,12 @@
     "CommunicationCampaignDraft": {
       "type": "object",
       "properties": {
+        "templateId": {
+          "type": "string"
+        },
+        "audience": {
+          "$ref": "#/definitions/CommunicationAudience"
+        },
         "title": {
           "type": "string"
         },
@@ -5355,152 +5960,6 @@
       "required": [
         "epoch",
         "revision"
-      ],
-      "additionalProperties": false
-    },
-    "CitizenListQuery": {
-      "type": "object",
-      "properties": {
-        "neighborhoods": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "cabinetRatings": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "ageRanges": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "birthdayDays": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "birthdayMonths": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "requestStatuses": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "onlyWhatsappCommunicationsOptOut": {
-          "type": "boolean"
-        },
-        "interactions": {
-          "$ref": "#/definitions/CitizenInteractionFilter"
-        },
-        "query": {
-          "type": "string"
-        },
-        "includedCategories": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "excludedCategories": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "categoryMatch": {
-          "type": "string",
-          "enum": [
-            "all",
-            "any"
-          ]
-        },
-        "includedDepartmentIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "excludedDepartmentIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "order": {
-          "type": "string",
-          "enum": [
-            "name-asc",
-            "name-desc",
-            "recent"
-          ]
-        }
-      },
-      "required": [
-        "ageRanges",
-        "birthdayDays",
-        "birthdayMonths",
-        "cabinetRatings",
-        "categoryMatch",
-        "excludedCategories",
-        "excludedDepartmentIds",
-        "includedCategories",
-        "includedDepartmentIds",
-        "neighborhoods",
-        "order",
-        "query",
-        "requestStatuses"
-      ],
-      "additionalProperties": false
-    },
-    "CitizenInteractionFilter": {
-      "type": "object",
-      "properties": {
-        "operator": {
-          "type": "string",
-          "enum": [
-            "greater",
-            "less",
-            "equal"
-          ]
-        },
-        "count": {
-          "type": "string"
-        },
-        "period": {
-          "type": "string",
-          "enum": [
-            "all",
-            "3-months",
-            "1-year",
-            "2-years",
-            "3-years",
-            "custom"
-          ]
-        },
-        "from": {
-          "type": "string"
-        },
-        "until": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "operator",
-        "count",
-        "period",
-        "from",
-        "until"
       ],
       "additionalProperties": false
     },

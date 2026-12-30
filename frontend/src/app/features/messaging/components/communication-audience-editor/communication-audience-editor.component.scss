@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+.audience-editor {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.group-name {
+  display: grid;
+  gap: 0.3rem;
+}
+.audience-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+.audience-modes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.selected-people,
+.criteria-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.selected-people li {
+  padding: 0.25rem 0;
+}
+.selected-people .text-button {
+  margin-left: 0.75rem;
+}
+p {
+  margin: 0;
+}

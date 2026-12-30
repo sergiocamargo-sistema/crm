@@ -40,6 +40,8 @@ export class MentionEditorComponent implements FormValueControl<string> {
   readonly rows = input(4);
   readonly describedBy = input('');
   readonly speechInsertion = input<'selection' | 'append'>('selection');
+  readonly whatsappFormatting = input(false);
+  readonly allowMentions = input(true);
   readonly placeholder = input('Escreva, use @ para mencionar ou cole o link de um registro...');
   readonly touch = output<void>();
   private readonly team = inject(TeamCollaborationService);
@@ -51,7 +53,7 @@ export class MentionEditorComponent implements FormValueControl<string> {
   protected readonly activeIndex = signal(0);
   protected readonly suggestions = computed(() => {
     const mention = this.mention();
-    return mention
+    return mention && this.allowMentions()
       ? this.team.users
           .filter((user) =>
             normalize(`${user.name} ${user.handle}`).includes(normalize(mention.query)),
@@ -64,6 +66,59 @@ export class MentionEditorComponent implements FormValueControl<string> {
   );
   focus(options?: FocusOptions): void {
     this.textarea().nativeElement.focus(options);
+  }
+  insertText(text: string): void {
+    if (this.disabled() || this.readonly()) return;
+    const textarea = this.textarea().nativeElement;
+    this.replaceSelection(text, textarea.selectionStart + text.length);
+  }
+  protected formatSelection(
+    format: 'bold' | 'italic' | 'strike' | 'monospace' | 'code' | 'bullets' | 'numbers' | 'quote',
+  ): void {
+    if (this.disabled() || this.readonly()) return;
+    const textarea = this.textarea().nativeElement;
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    if (format === 'bullets' || format === 'numbers' || format === 'quote') {
+      const text = selected
+        .split('\n')
+        .map(
+          (line, index) =>
+            `${format === 'bullets' ? '- ' : format === 'quote' ? '> ' : `${index + 1}. `}${line}`,
+        )
+        .join('\n');
+      this.replaceSelection(text, textarea.selectionStart + text.length);
+      return;
+    }
+    const delimiter =
+      format === 'bold'
+        ? '*'
+        : format === 'italic'
+          ? '_'
+          : format === 'strike'
+            ? '~'
+            : format === 'code'
+              ? '`'
+              : '```';
+    this.replaceSelection(
+      `${delimiter}${selected}${delimiter}`,
+      textarea.selectionStart + delimiter.length + selected.length,
+    );
+  }
+  private replaceSelection(text: string, caret: number): void {
+    const textarea = this.textarea().nativeElement;
+    const limit = this.maxLength();
+    if (
+      limit !== undefined &&
+      textarea.value.length - (textarea.selectionEnd - textarea.selectionStart) + text.length >
+        limit
+    )
+      return;
+    this.dictation()?.stop();
+    textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end');
+    this.value.set(textarea.value);
+    this.mention.set(null);
+    textarea.focus();
+    textarea.setSelectionRange(caret, caret);
   }
   reset(): void {
     this.dictation()?.reset();
@@ -78,7 +133,7 @@ export class MentionEditorComponent implements FormValueControl<string> {
     this.updateSuggestions();
   }
   protected updateSuggestions(): void {
-    if (this.disabled() || this.readonly()) {
+    if (this.disabled() || this.readonly() || !this.allowMentions()) {
       this.mention.set(null);
       return;
     }
@@ -110,6 +165,16 @@ export class MentionEditorComponent implements FormValueControl<string> {
     textarea.focus();
   }
   protected keydown(event: KeyboardEvent): void {
+    if (
+      this.whatsappFormatting() &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      ['b', 'i'].includes(event.key.toLowerCase())
+    ) {
+      event.preventDefault();
+      this.formatSelection(event.key.toLowerCase() === 'b' ? 'bold' : 'italic');
+      return;
+    }
     const suggestions = this.suggestions();
     if (!suggestions.length || event.isComposing) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

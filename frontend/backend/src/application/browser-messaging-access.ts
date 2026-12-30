@@ -30,3 +30,42 @@ export function messagingAudit(transaction: DatabaseTransaction, context: Reques
 export function messagingConflict(message: string): never {
   throw new ApplicationError(409, 'MESSAGING_CONFLICT', message);
 }
+
+interface MessagingReceipt {
+  readonly fingerprint: string;
+  readonly result: unknown;
+  readonly revision: number;
+  readonly expiresAt: string;
+}
+export async function readMessagingReceipt(
+  transaction: DatabaseReader,
+  context: RequestContext,
+  requestId: string,
+  args: unknown,
+): Promise<MessagingReceipt | null> {
+  const receipt = await transaction.get<MessagingReceipt>(
+    'crmReceipts',
+    messagingHash(`${context.identity.id}:${requestId}`),
+  );
+  if (receipt && receipt.fingerprint !== messagingHash(JSON.stringify([context.operation, args])))
+    throw new ApplicationError(
+      409,
+      'IDEMPOTENCY_CONFLICT',
+      'Esta operação já foi usada com outros dados.',
+    );
+  return receipt;
+}
+export function writeMessagingReceipt(
+  transaction: DatabaseTransaction,
+  context: RequestContext,
+  requestId: string,
+  args: unknown,
+  result: unknown,
+): void {
+  transaction.put('crmReceipts', messagingHash(`${context.identity.id}:${requestId}`), {
+    fingerprint: messagingHash(JSON.stringify([context.operation, args])),
+    result,
+    revision: 0,
+    expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+  } satisfies MessagingReceipt);
+}

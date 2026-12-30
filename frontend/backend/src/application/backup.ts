@@ -68,6 +68,8 @@ async function snapshotBackup(reader: DatabaseReader): Promise<PortableBackup> {
     'crmMessagingDevices',
     'crmMessagingCommands',
     'crmMessagingCampaigns',
+    'crmCommunicationTemplates',
+    'crmMessagingRecipients',
     'crmMessagingPreferences',
     'crmMessagingChoiceHistory',
     'crmMessagingReviewHistory',

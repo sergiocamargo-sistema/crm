@@ -1,11 +1,12 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
+import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
+import type { CommunicationAudience, CommunicationMedia, CommunicationPart, CommunicationTemplateDraft, CommunicationTemplate, CommunicationTemplateCatalog, CommunicationTemplateOperations } from '../../../src/app/domain/contracts/communication-templates';
 import type { MessagingConnectionState, MessagingLimits, ContactImportState, ContactReviewCommand, MessagingOperations } from '../../../src/app/domain/contracts/messaging';
 import type { BrowserDeviceStatus, BrowserDeviceCredentials, BrowserDeviceRegistration, BrowserContact, BrowserMessage, BrowserHeartbeat, BrowserCommand, BrowserCommandResult, BrowserInvocation, CommunicationCampaignDraft, CommunicationCampaign, CommunicationDelivery, BrowserConversation, BrowserMessagePage, BrowserMessagingOperations } from '../../../src/app/domain/contracts/browser-messaging';
 import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
 import type { CitizenDetail, NewCitizenInteraction, NewCitizenRequest, CitizenPhoto } from '../../../src/app/features/citizens/models/citizen-detail';
-import type { CitizenListQuery, CitizenListResult, CitizenListPage } from '../../../src/app/features/citizens/models/citizen-list';
 import type { CitizenEditingData, CitizenRegistrationCommand, CitizenRegistrationConfiguration, CitizenRegistrationResult, CitizenUpdateCommand, CitizenRegistrationDraft } from '../../../src/app/features/citizens/models/citizen-registration';
 import type { LabelRecipient, LabelConfiguration, LabelFormat, LabelTemplate } from '../../../src/app/features/labels/models/label-print';
 import type { TaskStatus } from '../../../src/app/core/models/task';
@@ -33,9 +34,16 @@ import type { AutomationOperations } from '../../../src/app/domain/contracts/aut
 import type { ReferralTreeBranch, ReferralTreeQuery } from '../../../src/app/features/referral-tree/models/referral-tree';
 import type { UserManagementOperations, AccessPermission } from '../../../src/app/domain/contracts/user-management';
 export type ConcreteInvocation =
+  | { readonly operation: 'loadCommunicationAudienceMembers'; readonly requestId: string; readonly args: [ids: readonly string[]] }
+  | { readonly operation: 'loadCommunicationTemplateCatalog'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'loadCommunicationTemplates'; readonly requestId: string; readonly args: [] }
+  | { readonly operation: 'saveCommunicationTemplate'; readonly requestId: string; readonly args: [id: string | null, draft: CommunicationTemplateDraft, expectedVersion: number | null] }
+  | { readonly operation: 'deleteCommunicationTemplate'; readonly requestId: string; readonly args: [id: string, expectedVersion: number] }
   | { readonly operation: 'registerMessagingBrowser'; readonly requestId: string; readonly args: [name: string, credentials: BrowserDeviceCredentials] }
   | { readonly operation: 'revokeMessagingBrowser'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'createCommunicationCampaign'; readonly requestId: string; readonly args: [draft: CommunicationCampaignDraft] }
+  | { readonly operation: 'updateCommunicationCampaign'; readonly requestId: string; readonly args: [id: string, draft: CommunicationCampaignDraft, expectedVersion: number] }
+  | { readonly operation: 'deleteCommunicationCampaign'; readonly requestId: string; readonly args: [id: string, expectedVersion: number] }
   | { readonly operation: 'loadCommunicationCampaigns'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadCommunicationDeliveries'; readonly requestId: string; readonly args: [campaignId: string | null, after: string | null] }
   | { readonly operation: 'controlCommunicationCampaign'; readonly requestId: string; readonly args: [id: string, action: 'pause' | 'resume' | 'cancel'] }

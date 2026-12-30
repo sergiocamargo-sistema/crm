@@ -23,7 +23,8 @@
       <p role="status">{{ connectionLabels[status.state] }}</p>
       <div class="actions">
         <a class="text-button" routerLink="/conversas">Conversas</a
-        ><a class="text-button" routerLink="/comunicados">Comunicados</a>
+        ><a class="text-button" routerLink="/comunicados">Envios</a
+        ><a class="text-button" routerLink="/comunicados/modelos">Modelos de comunicados</a>
       </div>
       @if (status.browserDevice; as device) {
         <p>

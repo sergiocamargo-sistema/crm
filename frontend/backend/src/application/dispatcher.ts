@@ -1,4 +1,5 @@
 import { BrowserChannel } from './browser-channel';
+import { CommunicationTemplates } from './communication-templates';
 import { Communications } from './communications';
 import { RegistrationDrafts } from './registration-drafts';
 import { Messaging } from './messaging';
@@ -92,9 +93,31 @@ export class Dispatcher {
       );
     if (!/^[a-zA-Z0-9_-]{8,160}$/u.test(requestId))
       throw new ApplicationError(400, 'INVALID_REQUEST_ID', 'Identificação de operação inválida.');
-    if (operation !== 'saveRegistrationDraft') validateBusinessInput(args);
+    if (operation !== 'saveRegistrationDraft')
+      validateBusinessInput(args, '', 0, operation === 'saveCommunicationTemplate');
     const channel = new BrowserChannel(this.database);
     const communications = new Communications(this.database);
+    const templates = new CommunicationTemplates(this.database, this.files);
+    if (operation === 'loadCommunicationAudienceMembers')
+      return { result: await templates.members(context, ...args), revision: 0 };
+    if (operation === 'loadCommunicationTemplateCatalog')
+      return { result: await templates.catalog(context), revision: 0 };
+    if (operation === 'loadCommunicationTemplates')
+      return { result: await this.files.hydrate(await templates.list(context)), revision: 0 };
+    if (operation === 'saveCommunicationTemplate')
+      return {
+        result: await this.files.hydrate(await templates.save(context, ...args, requestId)),
+        revision: 0,
+      };
+    if (operation === 'deleteCommunicationTemplate')
+      return { result: (await templates.delete(context, ...args)) ?? null, revision: 0 };
+    if (operation === 'updateCommunicationCampaign')
+      return {
+        result: await this.files.hydrate(await communications.update(context, ...args, requestId)),
+        revision: 0,
+      };
+    if (operation === 'deleteCommunicationCampaign')
+      return { result: (await communications.delete(context, ...args)) ?? null, revision: 0 };
     if (operation === 'registerMessagingBrowser')
       return { result: await channel.register(context, ...args), revision: 0 };
     if (operation === 'revokeMessagingBrowser')
@@ -102,9 +125,12 @@ export class Dispatcher {
     if (operation === 'createCommunicationCampaign')
       return { result: await communications.create(context, args[0], requestId), revision: 0 };
     if (operation === 'loadCommunicationCampaigns')
-      return { result: await communications.list(context), revision: 0 };
+      return { result: await this.files.hydrate(await communications.list(context)), revision: 0 };
     if (operation === 'loadCommunicationDeliveries')
-      return { result: await communications.deliveries(context, ...args), revision: 0 };
+      return {
+        result: await this.files.hydrate(await communications.deliveries(context, ...args)),
+        revision: 0,
+      };
     if (operation === 'controlCommunicationCampaign')
       return { result: (await communications.control(context, ...args)) ?? null, revision: 0 };
     if (operation === 'loadBrowserConversations')

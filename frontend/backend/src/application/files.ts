@@ -1,4 +1,5 @@
 import { prepareMediaUpload } from './media-upload';
+import type { CommunicationMedia } from '../../../src/app/domain/contracts/communication-templates';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FileStorage } from '../ports/file-storage';
 import type { DocumentDatabase } from '../ports/document-database';
@@ -75,6 +76,32 @@ export class FilesService {
     private readonly database: DocumentDatabase,
     private readonly storage: FileStorage,
   ) {}
+
+  async prepareCommunicationMedia(part: CommunicationMedia): Promise<CommunicationMedia> {
+    const reference = part.fileReference || part.url;
+    if (!/^crm-file:\/\/[a-f0-9-]{36}$/u.test(reference))
+      throw new ApplicationError(
+        422,
+        'INVALID_FILE',
+        'O anexo do comunicado precisa ser revisado.',
+      );
+    const file = await this.database.get<StoredFile>('crmFiles', reference.slice(11));
+    if (!file || !file.attached || file.deleting || file.size > MAX_ATTACHMENT_SIZE)
+      throw new ApplicationError(422, 'INVALID_FILE', 'O anexo do comunicado não está disponível.');
+    return {
+      ...part,
+      fileReference: reference,
+      url: await this.storage.signedReadUrl(
+        file.path,
+        new Date(Date.now() + 10 * 60000),
+        file.mimeType,
+      ),
+      name: file.name,
+      mimeType: file.mimeType,
+      size: file.size,
+      sha256: file.sha256,
+    };
+  }
   async upload(
     context: RequestContext,
     name: string,

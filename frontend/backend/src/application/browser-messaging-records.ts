@@ -6,7 +6,6 @@ import type {
   CommunicationDelivery,
   CommunicationCampaign,
   CommunicationCampaignDraft,
-
 } from '../../../src/app/domain/contracts/browser-messaging';
 import type { MessagingConnectionState } from '../../../src/app/domain/contracts/messaging';
 
@@ -14,7 +13,7 @@ export const browserCollections = {
   devices: 'crmMessagingDevices',
   commands: 'crmMessagingCommands',
   campaigns: 'crmMessagingCampaigns',
-
+  recipients: 'crmMessagingRecipients',
   conversations: 'crmMessagingConversations',
   messages: 'crmMessagingMessages',
   meta: 'crmMessagingMeta',
@@ -26,13 +25,31 @@ export interface BrowserDevice extends BrowserDeviceStatus {
   readonly revoked: boolean;
   readonly expiresAt: string;
   readonly state: MessagingConnectionState;
+  readonly extensionVersion?: string;
 }
 export interface StoredCampaign extends Omit<CommunicationCampaign, 'counts'> {
   readonly draft: CommunicationCampaignDraft;
   readonly context: RequestContext;
   readonly cursor: string | null;
+  readonly generation?: number;
+  readonly cleanup?: { readonly after: string | null } | null;
+}
+export interface StoredRecipient {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly citizenId: string;
+  readonly phone: string;
+  readonly generation: number;
+  readonly contentGeneration: number;
+  readonly partCount: number;
+  readonly startedAt: string | null;
+  readonly countedGeneration: number;
 }
 export interface BrowserTask extends CommunicationDelivery {
+  readonly generation?: number;
+  readonly contentGeneration?: number;
+  readonly predecessorId?: string | null;
+  readonly attemptStartedAt?: string | null;
   readonly kind: 'contacts' | 'send';
   readonly citizenId: string | null;
   readonly deviceId: string;

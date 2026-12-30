@@ -20,14 +20,42 @@ const canLeaveCitizenEditor = (component: { canLeave: () => boolean | Promise<bo
   !inject(ModuleAccessService).canOpen(inject(Router).url) || component.canLeave();
 
 const workspaceRoutes: Routes = [
-  { path: 'conversas', title: 'Conversas · Gabinete Sérgio Camargo', canActivate: [userManagementGuard], loadComponent: () => import('./features/messaging/pages/browser-conversations/browser-conversations.component').then((module) => module.BrowserConversationsComponent) },
-  { path: 'comunicados', title: 'Comunicados · Gabinete Sérgio Camargo', canActivate: [userManagementGuard], loadComponent: () => import('./features/messaging/pages/communication-campaigns/communication-campaigns.component').then((module) => module.CommunicationCampaignsComponent) },
+  {
+    path: 'conversas',
+    title: 'Conversas · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () =>
+      import('./features/messaging/pages/browser-conversations/browser-conversations.component').then(
+        (module) => module.BrowserConversationsComponent,
+      ),
+  },
+  {
+    path: 'comunicados/modelos',
+    title: 'Modelos de comunicados · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () =>
+      import('./features/messaging/pages/communication-templates/communication-templates.component').then(
+        (module) => module.CommunicationTemplatesComponent,
+      ),
+  },
+  {
+    path: 'comunicados',
+    title: 'Envios · Gabinete Sérgio Camargo',
+    canActivate: [userManagementGuard],
+    loadComponent: () =>
+      import('./features/messaging/pages/communication-campaigns/communication-campaigns.component').then(
+        (module) => module.CommunicationCampaignsComponent,
+      ),
+  },
 
   {
     path: 'configuracoes/whatsapp',
     title: 'WhatsApp · Gabinete Sérgio Camargo',
     canActivate: [userManagementGuard],
-    loadComponent: () => import('./features/messaging/pages/messaging-settings/messaging-settings.component').then((module) => module.MessagingSettingsComponent),
+    loadComponent: () =>
+      import('./features/messaging/pages/messaging-settings/messaging-settings.component').then(
+        (module) => module.MessagingSettingsComponent,
+      ),
   },
   {
     path: 'configuracoes/backups',

@@ -72,6 +72,9 @@
     "BrowserHeartbeat": {
       "type": "object",
       "properties": {
+        "extensionVersion": {
+          "type": "string"
+        },
         "pendingMessages": {
           "type": "boolean"
         },

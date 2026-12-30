@@ -111,17 +111,84 @@
         next: offset + 100 < snapshot.length ? `${key}:${offset + 100}` : null,
       };
     }
-    if (
-      command.kind === 'send' &&
-      /^\d{10,15}$/u.test(command.phone) &&
-      typeof command.text === 'string' &&
-      command.text.length <= 5000
-    ) {
-      const response = await window.WPP.chat.sendTextMessage(
-        `${command.phone}@c.us`,
-        command.text,
-        { createChat: true, waitForAck: true },
-      );
+    if (command.kind === 'send' && /^\d{10,15}$/u.test(command.phone)) {
+      const chatId = `${command.phone}@c.us`;
+      const options = {
+        createChat: true,
+        waitForAck: true,
+        detectMentioned: false,
+        markIsRead: false,
+      };
+      const part = command.content || {
+        kind: 'text',
+        text: command.text,
+        linkPreview: false,
+      };
+      let response;
+      if (
+        part.kind === 'text' &&
+        typeof part.text === 'string' &&
+        part.text.trim() &&
+        part.text.length <= 5000
+      ) {
+        response = await window.WPP.chat.sendTextMessage(chatId, part.text, {
+          ...options,
+          linkPreview: part.linkPreview === true,
+        });
+      } else if (
+        ['image', 'video', 'audio', 'document', 'sticker'].includes(part.kind) &&
+        typeof part.url === 'string' &&
+        part.url.length <= 28_000_000 &&
+        typeof part.mimeType === 'string' &&
+        part.url.startsWith(`data:${part.mimeType};base64,`) &&
+        typeof part.name === 'string' &&
+        part.name.length <= 255 &&
+        typeof part.caption === 'string' &&
+        part.caption.length <= 5000
+      ) {
+        if (part.voice && !['audio/ogg', 'audio/opus'].includes(part.mimeType))
+          throw new Error('Mensagem de voz exige áudio OGG/Opus. Revise o arquivo no modelo.');
+        if (['audio', 'sticker'].includes(part.kind) && part.caption.trim())
+          throw new Error('Adicione a legenda do áudio ou figurinha em uma parte de texto.');
+        response = await window.WPP.chat.sendFileMessage(chatId, part.url, {
+          ...options,
+          type: part.kind,
+          filename: part.name,
+          mimetype: part.mimeType,
+          ...(part.caption ? { caption: part.caption } : {}),
+          ...(part.kind === 'audio' ? { isPtt: part.voice === true } : {}),
+        });
+      } else if (
+        part.kind === 'location' &&
+        Number.isFinite(part.latitude) &&
+        Math.abs(part.latitude) <= 90 &&
+        Number.isFinite(part.longitude) &&
+        Math.abs(part.longitude) <= 180 &&
+        typeof part.name === 'string' &&
+        part.name.length <= 200 &&
+        typeof part.address === 'string' &&
+        part.address.length <= 500
+      ) {
+        response = await window.WPP.chat.sendLocationMessage(chatId, {
+          ...options,
+          lat: part.latitude,
+          lng: part.longitude,
+          name: part.name,
+          address: part.address,
+        });
+      } else if (
+        part.kind === 'contact' &&
+        /^\+?\d{10,15}$/u.test(part.phone) &&
+        typeof part.name === 'string' &&
+        part.name.trim() &&
+        part.name.length <= 200
+      ) {
+        response = await window.WPP.chat.sendVCardContactMessage(
+          chatId,
+          { id: `${part.phone.replace(/^\+/u, '')}@c.us`, name: part.name },
+          options,
+        );
+      } else throw new Error('O conteúdo da mensagem precisa ser revisto no CRM.');
       if (!response?.id)
         throw new Error('O WhatsApp não confirmou a transmissão. Confira a conversa.');
       return {

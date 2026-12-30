@@ -1,92 +1,47 @@
 <div class="layout-stack messaging-page">
   <header class="page-heading">
     <a class="icon-button" routerLink="/" aria-label="Voltar ao início"><app-icon name="back" /></a>
-    <h1>Comunicados</h1>
-    <a class="text-button" routerLink="/configuracoes/whatsapp">Configurar WhatsApp</a>
+    <h1 #heading tabindex="-1">Envios</h1>
+    <button
+      #create
+      type="button"
+      class="button button--primary create-button"
+      [disabled]="state.busy()"
+      aria-haspopup="dialog"
+      aria-controls="communication-send-editor"
+      (click)="open(null, create)"
+    >
+      <app-icon name="plus" /> Novo envio
+    </button>
   </header>
+  <nav class="actions" aria-label="Comunicação">
+    <a routerLink="/comunicados/modelos">Modelos de comunicados</a
+    ><a routerLink="/configuracoes/whatsapp">Configurar WhatsApp</a>
+  </nav>
   @if (state.error()) {
-    <p role="alert">{{ state.error() }}</p>
+    <p class="form-error" role="alert">{{ state.error() }}</p>
   }
   @if (state.notice()) {
     <p role="status">{{ state.notice() }}</p>
   }
-  <section class="directory layout-stack" aria-labelledby="draft-title">
-    <h2 id="draft-title">Preparar comunicado</h2>
-    <label
-      ><span class="form-label">Título interno</span
-      ><input class="form-input" [formField]="editor.title"
+  <div class="toolbar">
+    <label class="search"
+      ><span class="form-label">Buscar envio</span
+      ><input
+        type="search"
+        class="form-input"
+        [formField]="filters.text"
+        placeholder="Título, modelo ou grupo"
     /></label>
     <label
-      ><span class="form-label">Mensagem</span
-      ><textarea class="form-input" rows="6" [formField]="editor.text"></textarea>
-    </label>
-    <div class="actions">
-      <button type="button" class="text-button" (click)="insert('nome')">
-        Inserir nome completo</button
-      ><button type="button" class="text-button" (click)="insert('primeiroNome')">
-        Inserir primeiro nome
-      </button>
-    </div>
-    <app-checkbox-option [checked]="everyone()" (checkedChange)="everyone.set($event)"
-      >Todos os munícipes</app-checkbox-option
-    >
-    @if (!everyone()) {
-      <app-citizen-search
-        mode="picker"
-        inputId="communication-recipients"
-        [excludedIds]="excluded()"
-        (citizenSelected)="add($event)"
-      />
-      <ul>
-        @for (person of recipients(); track person.id) {
-          <li>
-            {{ person.name }}
-            <button
-              type="button"
-              class="text-button"
-              [attr.aria-label]="'Remover ' + person.name"
-              (click)="remove(person.id)"
-            >
-              Remover
-            </button>
-          </li>
+      ><span class="form-label">Situação</span
+      ><select class="form-select" [formField]="filters.status">
+        <option value="">Todas</option>
+        @for (status of statuses; track status.value) {
+          <option [value]="status.value">{{ status.label }}</option>
         }
-      </ul>
-    }
-    <h3>Prévia</h3>
-    <p class="message-text">{{ preview() ?? 'Confira os campos da mensagem.' }}</p>
-    @if (!messageFieldsValid()) {
-      <p role="alert">Use somente os campos nome e primeiroNome na mensagem.</p>
-    }
-    <p>
-      A preparação considera os telefones atuais e exclui quem marcou “Não deseja receber
-      comunicados no WhatsApp” na ficha do munícipe. Confira o total antes de iniciar.
-    </p>
-    <button
-      type="button"
-      class="button"
-      [disabled]="
-        state.busy() ||
-        !model().title.trim() ||
-        !model().text.trim() ||
-        !messageFieldsValid() ||
-        (!everyone() && !recipients().length)
-      "
-      (click)="prepare()"
+      </select></label
     >
-      Preparar destinatários
-    </button>
-  </section>
-  <section class="directory layout-stack" aria-labelledby="campaigns-title">
-    <h2 id="campaigns-title">Comunicados preparados</h2>
-    <button
-      type="button"
-      class="text-button"
-      [disabled]="state.busy()"
-      (click)="service.deliveries(null)"
-    >
-      Consultar fila de respostas dos atendimentos
-    </button>
     <button
       type="button"
       class="text-button"
@@ -95,17 +50,47 @@
     >
       Atualizar
     </button>
-    @for (campaign of state.campaigns(); track campaign.id) {
-      <article class="list-item layout-stack">
-        <h3>{{ campaign.title }}</h3>
-        <p>{{ campaignLabels[campaign.state] }} · {{ campaign.total }} destinatários elegíveis</p>
-        <p class="message-text">{{ campaign.text }}</p>
+  </div>
+  <p class="muted">
+    A lista mostra os 50 envios mais recentes. A aceitação pelo WhatsApp Web não confirma entrega ou
+    leitura.
+  </p>
+  <ul class="campaigns" [attr.aria-busy]="state.busy()">
+    @for (campaign of visible(); track campaign.id) {
+      <li class="campaign layout-stack">
+        <div class="campaign-heading">
+          <h2>{{ campaign.title }}</h2>
+          <span class="status">{{ campaignLabels[campaign.state] }}</span>
+        </div>
+        <dl class="metadata">
+          <div>
+            <dt>Modelo</dt>
+            <dd>
+              {{ campaign.templateName || 'Texto anterior' }}
+              @if (campaign.templateVersion) {
+                <span class="muted">· versão {{ campaign.templateVersion }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Grupo</dt>
+            <dd>{{ campaign.audience?.label || 'Seleção anterior' }}</dd>
+          </div>
+          <div>
+            <dt>Criado em</dt>
+            <dd>{{ campaign.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
         <p>
-          {{ campaign.counts.sent }} aceitos ·
-          {{ campaign.counts.queued + campaign.counts.leased }} pendentes ·
-          {{ campaign.counts.uncertain }} para conferir · {{ campaign.excluded }} excluídos na
-          preparação · {{ campaign.counts.cancelled + campaign.counts.suppressed }} cancelados ou
-          suprimidos
+          {{ campaign.total }} destinatários · {{ campaign.totalMessages ?? campaign.total }} partes
+          de mensagem · {{ campaign.excluded }} excluídos na preparação
+        </p>
+        <p class="counts">
+          {{ campaign.counts.sent }} aceitas ·
+          {{ campaign.counts.queued + campaign.counts.leased }} na fila ·
+          {{ campaign.counts.dispatching }} em transmissão · {{ campaign.counts.uncertain }} para
+          conferir · {{ campaign.counts.cancelled + campaign.counts.suppressed }} encerradas sem
+          envio
         </p>
         @if (campaign.error) {
           <p role="status">{{ campaign.error }}</p>
@@ -117,16 +102,16 @@
             [disabled]="state.busy()"
             (click)="service.deliveries(campaign.id)"
           >
-            Conferir destinatários
+            Destinatários e status
           </button>
           @if (campaign.state === 'paused') {
             <button
               type="button"
-              class="button"
+              class="button button--primary"
               [disabled]="state.busy()"
               (click)="service.control(campaign.id, 'resume')"
             >
-              Iniciar / retomar envios
+              Iniciar / retomar
             </button>
           }
           @if (campaign.state === 'running' || campaign.state === 'creating') {
@@ -139,6 +124,16 @@
               Pausar
             </button>
           }
+          <button
+            #edit
+            type="button"
+            class="text-button"
+            [disabled]="state.busy()"
+            [attr.aria-label]="'Editar ' + campaign.title"
+            (click)="open(campaign, edit)"
+          >
+            Editar
+          </button>
           @if (campaign.state !== 'cancelled' && campaign.state !== 'completed') {
             <button
               type="button"
@@ -149,25 +144,74 @@
               Cancelar pendentes
             </button>
           }
+          <button
+            #removeButton
+            type="button"
+            class="text-button"
+            [disabled]="state.busy()"
+            [attr.aria-label]="'Excluir ' + campaign.title"
+            aria-haspopup="dialog"
+            aria-controls="communication-send-remove"
+            (click)="askRemove(campaign, removeButton)"
+          >
+            Excluir
+          </button>
         </div>
-      </article>
+        <details>
+          <summary>Conteúdo selecionado</summary>
+          @if (campaign.templateSnapshot; as snapshot) {
+            <app-communication-content-preview
+              [parts]="snapshot.parts"
+              [inputId]="'send-preview-' + campaign.id"
+            />
+          } @else {
+            <p class="message-text">{{ campaign.text }}</p>
+          }
+        </details>
+      </li>
     } @empty {
-      <p>Os comunicados preparados aparecerão aqui.</p>
-    }
-    @if (state.deliveryVisible()) {
-      <h3>
+      <li class="empty-state">
         {{
-          state.selectedCampaign()
-            ? 'Destinatários do comunicado selecionado'
-            : 'Respostas dos atendimentos'
+          state.busy()
+            ? 'Carregando envios…'
+            : 'Nenhum envio corresponde à busca. Crie um envio usando um modelo de comunicado.'
         }}
-      </h3>
+      </li>
+    }
+  </ul>
+  <button
+    type="button"
+    class="text-button"
+    [disabled]="state.busy()"
+    (click)="service.deliveries(null)"
+  >
+    Consultar fila de respostas dos atendimentos
+  </button>
+  @if (state.deliveryVisible()) {
+    <section class="directory layout-stack" aria-labelledby="deliveries-heading">
+      <h2 id="deliveries-heading">
+        {{ selectedCampaign()?.title || 'Respostas dos atendimentos' }}
+      </h2>
+      <p class="muted">
+        Cada linha representa uma parte da mensagem de um destinatário. Uma parte sem confirmação
+        impede o início das próximas partes daquela pessoa.
+      </p>
       <ul class="contact-list">
         @for (delivery of state.deliveries(); track delivery.id) {
-          <li>
-            <strong>{{ delivery.name }}</strong>
-            <p>{{ delivery.phone }} · {{ deliveryLabels[delivery.state] }}</p>
-            <p>{{ delivery.reason }}</p>
+          <li class="layout-stack">
+            <div>
+              <strong>{{ delivery.name }}</strong>
+              <p>
+                {{ delivery.phone }}
+                @if (delivery.partCount) {
+                  · Parte {{ (delivery.partIndex ?? 0) + 1 }} de {{ delivery.partCount }}
+                }
+              </p>
+            </div>
+            <p>{{ deliveryLabels[delivery.state] }}</p>
+            @if (delivery.reason) {
+              <p>{{ delivery.reason }}</p>
+            }
             @if (delivery.state === 'uncertain') {
               <button
                 #resolveButton
@@ -181,9 +225,18 @@
             }
             <details>
               <summary>Mensagem preparada</summary>
-              <p class="message-text">{{ delivery.text }}</p>
+              @if (delivery.content; as content) {
+                <app-communication-content-preview
+                  [parts]="[content]"
+                  [inputId]="'delivery-' + delivery.id"
+                />
+              } @else {
+                <p class="message-text">{{ delivery.text }}</p>
+              }
             </details>
           </li>
+        } @empty {
+          <li>Os destinatários aparecerão conforme a preparação avançar.</li>
         }
       </ul>
       <app-page-loader
@@ -192,19 +245,145 @@
         [loadedCount]="state.deliveries().length"
         (loadMore)="service.moreDeliveries()"
       />
-    }
-  </section>
+    </section>
+  }
 </div>
+
+<app-management-dialog
+  #editDialog
+  dialogId="communication-send-editor"
+  [heading]="editing() ? 'Editar envio' : 'Novo envio'"
+  [busy]="state.busy()"
+  [fallbackFocus]="heading"
+  (closed)="closedEditor()"
+>
+  <form novalidate (submit)="save($event)">
+    <div class="dialog__body layout-stack">
+      <label
+        ><span class="form-label">Título interno do envio</span
+        ><input data-dialog-first class="form-input" [formField]="editor.title"
+      /></label>
+      <label
+        ><span class="form-label">Modelo de comunicado</span
+        ><select
+          class="form-select"
+          [value]="model().templateId"
+          [disabled]="state.busy()"
+          (change)="chooseTemplate($event)"
+        >
+          <option value="">Escolha o modelo</option>
+          @for (template of state.templates(); track template.id) {
+            <option [value]="template.id">
+              {{ template.name }} · versão {{ template.version }}
+            </option>
+          }
+        </select></label
+      >
+      @if (!state.templates().length) {
+        <p>
+          Cadastre um <a routerLink="/comunicados/modelos">modelo de comunicado</a> para criar um
+          envio.
+        </p>
+      }
+      @if (editing()) {
+        <p>
+          Ao salvar, a fila será pausada e os pendentes serão preparados novamente. Destinatários
+          com qualquer tentativa iniciada mantêm todas as partes do conteúdo anterior, inclusive as
+          que ainda aguardam envio.
+        </p>
+      }
+      <app-communication-audience-editor
+        [(value)]="audience"
+        [disabled]="state.busy()"
+        controlId="send-audience"
+      />
+      @if (selectedModel(); as template) {
+        <details>
+          <summary>Prévia do modelo com dados de exemplo</summary>
+          <app-communication-content-preview
+            [parts]="template.parts"
+            [fields]="state.catalog()?.fields ?? []"
+            inputId="send-model-preview"
+          />
+        </details>
+      }
+      @if (draftError()) {
+        <p class="form-error" role="alert">{{ draftError() }}</p>
+      }
+      @if (state.error()) {
+        <p class="form-error" role="alert">{{ state.error() }}</p>
+      }
+    </div>
+    <div class="dialog__footer">
+      <button type="button" class="button" [disabled]="state.busy()" (click)="editDialog.close()">
+        Cancelar</button
+      ><button
+        type="submit"
+        class="button button--primary"
+        [disabled]="state.busy() || !state.templates().length"
+      >
+        {{
+          state.busy()
+            ? 'Preparando…'
+            : editing()
+              ? 'Salvar e preparar pendentes'
+              : 'Preparar envio'
+        }}
+      </button>
+    </div>
+  </form>
+</app-management-dialog>
+
+<app-management-dialog
+  #removeDialog
+  dialogId="communication-send-remove"
+  heading="Excluir envio"
+  [busy]="state.busy()"
+  [fallbackFocus]="heading"
+  initialFocus="[data-cancel]"
+>
+  <div class="dialog__body layout-stack">
+    <p>
+      Excluir <strong>{{ removing()?.title }}</strong> da lista?
+    </p>
+    <p>
+      As partes ainda não iniciadas serão canceladas. O registro das tentativas já iniciadas será
+      preservado, incluindo as que precisam de conferência.
+    </p>
+    @if (state.error()) {
+      <p class="form-error" role="alert">{{ state.error() }}</p>
+    }
+  </div>
+  <div class="dialog__footer">
+    <button
+      data-cancel
+      type="button"
+      class="button"
+      [disabled]="state.busy()"
+      (click)="removeDialog.close()"
+    >
+      Voltar</button
+    ><button
+      type="button"
+      class="button button--danger"
+      [disabled]="state.busy()"
+      (click)="remove()"
+    >
+      Excluir envio
+    </button>
+  </div>
+</app-management-dialog>
 
 <app-management-dialog
   #resolutionDialog
   dialogId="communication-resolution"
   heading="Conferir tentativa sem confirmação"
   [busy]="state.busy()"
+  [fallbackFocus]="heading"
 >
   <div class="dialog__body layout-stack">
     @if (state.error()) {
-      <p role="alert">{{ state.error() }}</p>
+      <p class="form-error" role="alert">{{ state.error() }}</p>
     }
     <p>
       Confira a conversa com {{ resolving()?.name }} no WhatsApp Web antes de registrar o resultado.

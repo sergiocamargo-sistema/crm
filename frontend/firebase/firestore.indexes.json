@@ -1,6 +1,24 @@
 {
   "indexes": [
     {
+      "collectionGroup": "crmMessagingCommands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "campaignId", "order": "ASCENDING" },
+        { "fieldPath": "generation", "order": "ASCENDING" },
+        { "fieldPath": "state", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crmMessagingCommands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "campaignId", "order": "ASCENDING" },
+        { "fieldPath": "kind", "order": "ASCENDING" },
+        { "fieldPath": "generation", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "crmRecords",
       "queryScope": "COLLECTION",
       "fields": [
@@ -760,6 +778,11 @@
     }
   ],
   "fieldOverrides": [
+    { "collectionGroup": "crmCommunicationTemplates", "fieldPath": "parts", "indexes": [] },
+    { "collectionGroup": "crmCommunicationTemplates", "fieldPath": "audience", "indexes": [] },
+    { "collectionGroup": "crmMessagingCampaigns", "fieldPath": "templateSnapshot", "indexes": [] },
+    { "collectionGroup": "crmMessagingCampaigns", "fieldPath": "audience", "indexes": [] },
+    { "collectionGroup": "crmMessagingCommands", "fieldPath": "content", "indexes": [] },
     {
       "collectionGroup": "crmRecords",
       "fieldPath": "requestCreatedAtMs",

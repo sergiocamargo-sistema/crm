@@ -1,0 +1,98 @@
+<fieldset class="audience-editor" [disabled]="disabled()">
+  <legend class="form-label">Grupo de munícipes</legend>
+  <label class="group-name">
+    <span class="form-label">Nome do grupo</span>
+    <input class="form-input" [formField]="nameForm.label" />
+  </label>
+  <div class="audience-modes">
+    <label>
+      <input
+        type="radio"
+        [name]="controlId() + '-mode'"
+        [checked]="mode() === 'all'"
+        (change)="chooseMode('all')"
+      />
+      Todos os munícipes
+    </label>
+    <label>
+      <input
+        type="radio"
+        [name]="controlId() + '-mode'"
+        [checked]="mode() === 'query'"
+        (change)="chooseMode('query')"
+      />
+      Grupo por filtros
+    </label>
+    <label>
+      <input
+        type="radio"
+        [name]="controlId() + '-mode'"
+        [checked]="mode() === 'selected'"
+        (change)="chooseMode('selected')"
+      />
+      Escolher munícipes
+    </label>
+  </div>
+  @if (mode() === 'selected') {
+    <app-citizen-search
+      mode="picker"
+      [inputId]="controlId() + '-search'"
+      [excludedIds]="excluded()"
+      (citizenSelected)="add($event)"
+    />
+    <ul class="selected-people">
+      @for (person of selectedPeople(); track person.id) {
+        <li>
+          <a [routerLink]="['/municipes', person.id]">{{ person.name }}</a>
+          <button
+            type="button"
+            class="text-button"
+            [attr.aria-label]="'Remover ' + person.name + ' do grupo'"
+            (click)="remove(person.id)"
+          >
+            Remover
+          </button>
+        </li>
+      } @empty {
+        <li>Escolha os munícipes que formarão o grupo.</li>
+      }
+    </ul>
+    @if (members.error()) {
+      <p role="alert">{{ members.error() }}</p>
+    }
+    <p role="status">{{ selectedPeople().length }} munícipes escolhidos.</p>
+  } @else {
+    @if (mode() === 'query') {
+      <button
+        #filtersTrigger
+        type="button"
+        class="text-button"
+        (click)="filters.open(filtersTrigger)"
+      >
+        Escolher filtros ({{ list.activeFilterCount() }})
+      </button>
+      <ul class="criteria-list">
+        @for (criterion of criteria(); track $index) {
+          <li>{{ criterion }}</li>
+        } @empty {
+          <li>Nenhum filtro escolhido. O grupo considera toda a base.</li>
+        }
+      </ul>
+    }
+    @if (list.store.error()) {
+      <p role="alert">{{ list.store.error() }}</p>
+      <button type="button" class="text-button" (click)="list.retry()">
+        Consultar grupo novamente
+      </button>
+    } @else if (list.store.loading()) {
+      <p role="status">Consultando munícipes do grupo...</p>
+    } @else {
+      <p role="status">{{ list.store.matchedTotal() }} munícipes correspondem ao grupo agora.</p>
+    }
+  }
+  <p class="field-hint">
+    A preparação confere os telefones e exclui quem não deseja receber comunicados. O total final
+    aparece antes de iniciar.
+  </p>
+</fieldset>
+<app-citizen-filters #filters />
