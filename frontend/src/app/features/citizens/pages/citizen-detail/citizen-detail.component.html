@@ -107,6 +107,15 @@
           />
         </div>
         <aside class="citizen-information" aria-label="Informações do munícipe">
+          <section class="info-card layout-stack" aria-label="Comunicados no WhatsApp">
+            <app-checkbox-option
+              [checked]="communicationOptOut()"
+              [disabled]="communicationBusy() || !moduleAccess.has('records.write')"
+              (checkedChange)="saveCommunicationOptOut($event)"
+              >Não deseja receber comunicados no WhatsApp</app-checkbox-option
+            >
+            <app-feedback-message [message]="communicationError()" />
+          </section>
           <form
             class="info-card layout-stack"
             [attr.aria-label]="cabinetRatingLabel"

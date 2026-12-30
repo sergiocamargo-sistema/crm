@@ -6,7 +6,7 @@ import type {
   CommunicationDelivery,
   CommunicationCampaign,
   CommunicationCampaignDraft,
-  CommunicationPreference,
+
 } from '../../../src/app/domain/contracts/browser-messaging';
 import type { MessagingConnectionState } from '../../../src/app/domain/contracts/messaging';
 
@@ -14,7 +14,7 @@ export const browserCollections = {
   devices: 'crmMessagingDevices',
   commands: 'crmMessagingCommands',
   campaigns: 'crmMessagingCampaigns',
-  preferences: 'crmMessagingPreferences',
+
   conversations: 'crmMessagingConversations',
   messages: 'crmMessagingMessages',
   meta: 'crmMessagingMeta',
@@ -45,9 +45,7 @@ export interface BrowserTask extends CommunicationDelivery {
   readonly createdAt: string;
   readonly expiresAt: string;
 }
-export interface StoredPreference extends CommunicationPreference {
-  readonly actorId: string;
-}
+
 export interface StoredMessage extends BrowserMessage {
   readonly conversationId: string;
 }

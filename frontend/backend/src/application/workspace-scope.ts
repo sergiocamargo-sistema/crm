@@ -373,6 +373,7 @@ async function loadCitizenList(records: WorkspaceRecords, query: CitizenListQuer
     ...citizenListFields,
     'birthDate',
     'cabinetRating',
+    'whatsappCommunicationsOptOut',
     ...(text ? ['cra', 'observations'] : []),
     ...(needsInteractions ? ['interactions'] : []),
   ];
@@ -485,8 +486,13 @@ export function citizenListQueryScope(
       'neighborhood',
       'birthDate',
       'cabinetRating',
+      'whatsappCommunicationsOptOut',
       'categories',
-      ...(text ? ['cra', 'phones', 'observations'] : []),
+      ...(text
+        ? ['cra', 'phones', 'observations']
+        : query.onlyWhatsappCommunicationsOptOut
+          ? ['phones']
+          : []),
       ...(recent ? ['interactions'] : []),
     ];
     const editFields = ['categories', 'cabinetRating', ...(text ? ['observations'] : [])];
@@ -1312,6 +1318,7 @@ export function operationScope(invocation: ApiInvocation): WorkspaceScope | unde
           'documents',
           'referrerId',
           'cabinetRating',
+          'whatsappCommunicationsOptOut',
           'creationReview',
           'birthDate',
           'cra',

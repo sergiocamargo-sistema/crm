@@ -1,6 +1,6 @@
 // Gerado de BackendApi e seus contratos. Não editar manualmente.
 import type { MessagingConnectionState, MessagingLimits, ContactImportState, ContactReviewCommand, MessagingOperations } from '../../../src/app/domain/contracts/messaging';
-import type { BrowserDeviceStatus, BrowserDeviceCredentials, BrowserDeviceRegistration, BrowserContact, BrowserMessage, BrowserHeartbeat, BrowserCommand, BrowserCommandResult, BrowserInvocation, CommunicationChoice, CommunicationPreference, CommunicationCampaignDraft, CommunicationCampaign, CommunicationDelivery, BrowserConversation, BrowserMessagePage, BrowserMessagingOperations } from '../../../src/app/domain/contracts/browser-messaging';
+import type { BrowserDeviceStatus, BrowserDeviceCredentials, BrowserDeviceRegistration, BrowserContact, BrowserMessage, BrowserHeartbeat, BrowserCommand, BrowserCommandResult, BrowserInvocation, CommunicationCampaignDraft, CommunicationCampaign, CommunicationDelivery, BrowserConversation, BrowserMessagePage, BrowserMessagingOperations } from '../../../src/app/domain/contracts/browser-messaging';
 import type { RequestOverview, RequestDetailSection, RequestSectionData } from '../../../src/app/domain/contracts/request-screen';
 import type { CitizenProfile, CitizenActivityCounts, CitizenActivityItem, CitizenActivitySection } from '../../../src/app/domain/contracts/citizen-profile';
 import type { WorkHoursData, WorkHoursQuery } from '../../../src/app/domain/contracts/work-hours-data';
@@ -35,8 +35,6 @@ import type { UserManagementOperations, AccessPermission } from '../../../src/ap
 export type ConcreteInvocation =
   | { readonly operation: 'registerMessagingBrowser'; readonly requestId: string; readonly args: [name: string, credentials: BrowserDeviceCredentials] }
   | { readonly operation: 'revokeMessagingBrowser'; readonly requestId: string; readonly args: [] }
-  | { readonly operation: 'loadCommunicationPreferences'; readonly requestId: string; readonly args: [after: string | null] }
-  | { readonly operation: 'saveCommunicationChoice'; readonly requestId: string; readonly args: [choice: CommunicationChoice] }
   | { readonly operation: 'createCommunicationCampaign'; readonly requestId: string; readonly args: [draft: CommunicationCampaignDraft] }
   | { readonly operation: 'loadCommunicationCampaigns'; readonly requestId: string; readonly args: [] }
   | { readonly operation: 'loadCommunicationDeliveries'; readonly requestId: string; readonly args: [campaignId: string | null, after: string | null] }

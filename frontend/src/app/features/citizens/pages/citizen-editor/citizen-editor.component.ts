@@ -1,3 +1,4 @@
+import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
 import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { citizenSocialUrl } from '../../../../domain/citizen-social-links';
 import { RegistrationDraftService } from '../../../../core/services/registration-draft.service';
@@ -52,6 +53,7 @@ import type { CitizenSummary } from '../../../../core/models/citizen-summary';
 
 @Component({
   imports: [
+    CheckboxOptionComponent,
     FeedbackMessageComponent,
     AutosaveStatusComponent,
     LoadingSpinnerComponent,
@@ -459,5 +461,9 @@ export class CitizenEditorComponent {
     this.leaveResolver?.(this.discardDialog().nativeElement.returnValue === 'discard');
     this.leaveResolver = null;
     this.leavePromise = null;
+  }
+  protected setCommunicationOptOut(value: boolean): void {
+    if (this.state.saving() || this.state.savedId()) return;
+    this.model.update((draft) => ({ ...draft, whatsappCommunicationsOptOut: value }));
   }
 }

@@ -95,30 +95,56 @@ export class Dispatcher {
     if (operation !== 'saveRegistrationDraft') validateBusinessInput(args);
     const channel = new BrowserChannel(this.database);
     const communications = new Communications(this.database);
-    if (operation === 'registerMessagingBrowser') return { result: await channel.register(context, ...args), revision: 0 };
-    if (operation === 'revokeMessagingBrowser') return { result: (await channel.revoke(context)) ?? null, revision: 0 };
-    if (operation === 'loadCommunicationPreferences') return { result: await communications.preferences(context, args[0]), revision: 0 };
-    if (operation === 'saveCommunicationChoice') return { result: (await communications.choice(context, args[0])) ?? null, revision: 0 };
-    if (operation === 'createCommunicationCampaign') return { result: await communications.create(context, args[0], requestId), revision: 0 };
-    if (operation === 'loadCommunicationCampaigns') return { result: await communications.list(context), revision: 0 };
-    if (operation === 'loadCommunicationDeliveries') return { result: await communications.deliveries(context, ...args), revision: 0 };
-    if (operation === 'controlCommunicationCampaign') return { result: (await communications.control(context, ...args)) ?? null, revision: 0 };
-    if (operation === 'loadBrowserConversations') return { result: await communications.conversations(context, args[0]), revision: 0 };
-    if (operation === 'loadBrowserConversationMessages') return { result: await communications.messages(context, ...args), revision: 0 };
-    if (operation === 'resolveCommunicationDelivery') return { result: (await communications.resolve(context, ...args)) ?? null, revision: 0 };
-    if (operation === 'addBrowserConversationNote') return { result: (await communications.note(context, ...args, requestId)) ?? null, revision: 0 };
-    if (operation === 'replyBrowserConversation') return { result: (await communications.reply(context, ...args, requestId)) ?? null, revision: 0 };
-    if (operation === 'loadMessagingStatus') return { result: await this.messaging.status(context), revision: 0 };
-    if (operation === 'connectMessaging') return { result: await this.messaging.connect(context), revision: 0 };
-    if (operation === 'disconnectMessaging') return { result: (await this.messaging.disconnect(context)) ?? null, revision: 0 };
-    if (operation === 'saveMessagingLimits') return { result: (await this.messaging.limits(context, args[0])) ?? null, revision: 0 };
-    if (operation === 'synchronizeMessagingContacts') return { result: await this.messaging.synchronize(context, args[0]), revision: 0 };
-    if (operation === 'loadMessagingContacts') return { result: await this.messaging.list(context, ...args), revision: 0 };
-    if (operation === 'reviewMessagingContact') return { result: (await this.messaging.review(context, args[0])) ?? null, revision: 0 };
-    if (operation === 'startMessagingImport') return { result: await this.messaging.start(context, requestId), revision: 0 };
-    if (operation === 'loadMessagingImport') return { result: await this.messaging.current(context), revision: 0 };
-    if (operation === 'advanceMessagingImport') return { result: await this.messaging.advance(context, args[0]), revision: 0 };
-    if (operation === 'cancelMessagingImport') return { result: (await this.messaging.cancel(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'registerMessagingBrowser')
+      return { result: await channel.register(context, ...args), revision: 0 };
+    if (operation === 'revokeMessagingBrowser')
+      return { result: (await channel.revoke(context)) ?? null, revision: 0 };
+    if (operation === 'createCommunicationCampaign')
+      return { result: await communications.create(context, args[0], requestId), revision: 0 };
+    if (operation === 'loadCommunicationCampaigns')
+      return { result: await communications.list(context), revision: 0 };
+    if (operation === 'loadCommunicationDeliveries')
+      return { result: await communications.deliveries(context, ...args), revision: 0 };
+    if (operation === 'controlCommunicationCampaign')
+      return { result: (await communications.control(context, ...args)) ?? null, revision: 0 };
+    if (operation === 'loadBrowserConversations')
+      return { result: await communications.conversations(context, args[0]), revision: 0 };
+    if (operation === 'loadBrowserConversationMessages')
+      return { result: await communications.messages(context, ...args), revision: 0 };
+    if (operation === 'resolveCommunicationDelivery')
+      return { result: (await communications.resolve(context, ...args)) ?? null, revision: 0 };
+    if (operation === 'addBrowserConversationNote')
+      return {
+        result: (await communications.note(context, ...args, requestId)) ?? null,
+        revision: 0,
+      };
+    if (operation === 'replyBrowserConversation')
+      return {
+        result: (await communications.reply(context, ...args, requestId)) ?? null,
+        revision: 0,
+      };
+    if (operation === 'loadMessagingStatus')
+      return { result: await this.messaging.status(context), revision: 0 };
+    if (operation === 'connectMessaging')
+      return { result: await this.messaging.connect(context), revision: 0 };
+    if (operation === 'disconnectMessaging')
+      return { result: (await this.messaging.disconnect(context)) ?? null, revision: 0 };
+    if (operation === 'saveMessagingLimits')
+      return { result: (await this.messaging.limits(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'synchronizeMessagingContacts')
+      return { result: await this.messaging.synchronize(context, args[0]), revision: 0 };
+    if (operation === 'loadMessagingContacts')
+      return { result: await this.messaging.list(context, ...args), revision: 0 };
+    if (operation === 'reviewMessagingContact')
+      return { result: (await this.messaging.review(context, args[0])) ?? null, revision: 0 };
+    if (operation === 'startMessagingImport')
+      return { result: await this.messaging.start(context, requestId), revision: 0 };
+    if (operation === 'loadMessagingImport')
+      return { result: await this.messaging.current(context), revision: 0 };
+    if (operation === 'advanceMessagingImport')
+      return { result: await this.messaging.advance(context, args[0]), revision: 0 };
+    if (operation === 'cancelMessagingImport')
+      return { result: (await this.messaging.cancel(context, args[0])) ?? null, revision: 0 };
     const drafts = new RegistrationDrafts(this.database, this.files);
     if (operation === 'loadRegistrationDraft')
       return { result: await this.files.hydrate(await drafts.load(context, args[0])), revision: 0 };
@@ -314,7 +340,9 @@ export class Dispatcher {
     const fileLinks = isQuery(operation) ? [] : await this.files.authorizeReferences(context, args);
     const scope = operationScope(invocation);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const snapshot = await measurePhase('workspace', () => this.workspaces.load(scope));
+      const snapshot = await measurePhase('workspace', () =>
+        this.workspaces.load(scope, isQuery(operation)),
+      );
       const state = structuredClone(snapshot.state);
       const notifications: MentionNotification[] = [];
       const team = workspaceTeam(context, notifications);
@@ -416,10 +444,22 @@ export class Dispatcher {
         };
       }
       try {
+        const commitContext =
+          operation === 'updateCitizen' &&
+          args[1].changes.whatsappCommunicationsOptOut !== undefined &&
+          (result as { kind?: string })?.kind === 'updated'
+            ? {
+                ...context,
+                communicationOptOutChange: {
+                  citizenId: args[0],
+                  value: args[1].changes.whatsappCommunicationsOptOut,
+                },
+              }
+            : context;
         const nextState = { crm: engine.snapshot(), labels: labels.snapshot() };
         const linkedIds = fileLinks.length ? this.files.references(nextState) : new Set<string>();
         const committed = await this.workspaces.commit(
-          context,
+          commitContext,
           snapshot,
           nextState,
           requestId,

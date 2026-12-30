@@ -11,6 +11,7 @@ import {
 export const initialQuery = (): CitizenListQuery & { interactions: CitizenInteractionFilter } => ({
   interactions: emptyCitizenInteractionFilter(),
   query: '',
+  onlyWhatsappCommunicationsOptOut: false,
   neighborhoods: [],
   cabinetRatings: [],
   includedCategories: [],
@@ -84,6 +85,7 @@ export class CitizenListStore {
       model.excludedCategories.length +
       model.includedDepartmentIds.length +
       model.excludedDepartmentIds.length +
+      (model.onlyWhatsappCommunicationsOptOut ? 1 : 0) +
       (model.interactions.count !== '' ? 1 : 0) +
       (model.interactions.period !== 'all' ? 1 : 0)
     );

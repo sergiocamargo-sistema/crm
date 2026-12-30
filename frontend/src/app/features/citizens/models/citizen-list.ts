@@ -65,6 +65,7 @@ export type CitizenListFacetChoices = Readonly<
 >;
 
 export interface CitizenListQuery extends Readonly<Record<CitizenListFacet, readonly string[]>> {
+  readonly onlyWhatsappCommunicationsOptOut?: boolean;
   readonly interactions?: CitizenInteractionFilter;
   readonly query: string;
   readonly includedCategories: readonly string[];

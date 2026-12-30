@@ -97,6 +97,16 @@ export class CitizenDetailService {
     await this.repository.saveObservations(citizenId, text.trim());
   }
 
+  async saveWhatsappCommunicationsOptOut(citizenId: string, value: boolean): Promise<void> {
+    const result = await this.repository.updateCitizen(citizenId, {
+      requestId: crypto.randomUUID(),
+      changes: { whatsappCommunicationsOptOut: value },
+    });
+    if (result.kind === 'review')
+      throw new Error(
+        'Abra a edição da ficha para revisar os dados antes de salvar a preferência.',
+      );
+  }
   async saveCabinetRating(citizenId: string, rating: CabinetRating | null): Promise<void> {
     await this.repository.saveCabinetRating(citizenId, rating);
   }

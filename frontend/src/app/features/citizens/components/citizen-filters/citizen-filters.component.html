@@ -74,6 +74,13 @@
         </label>
       </fieldset>
     </section>
+    <section class="sidebar-section" aria-label="Comunicados no WhatsApp">
+      <app-checkbox-option
+        [checked]="list.model().onlyWhatsappCommunicationsOptOut ?? false"
+        (checkedChange)="list.setCommunicationOptOutFilter($event)"
+        >Somente quem não deseja receber comunicados no WhatsApp</app-checkbox-option
+      >
+    </section>
     <details class="sidebar-group" open>
       <summary>
         <app-icon name="user" /><span>Perfil e aniversário</span

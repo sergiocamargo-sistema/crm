@@ -149,8 +149,11 @@ export class CitizenRegistrationService {
               ...command,
               changes: Object.fromEntries(
                 (Object.keys(draft) as (keyof CitizenRegistrationDraft)[])
-                  .filter(
-                    (key) => JSON.stringify(draft[key]) !== JSON.stringify(original.draft[key]),
+                  .filter((key) =>
+                    key === 'whatsappCommunicationsOptOut'
+                      ? (draft.whatsappCommunicationsOptOut ?? false) !==
+                        (original.draft.whatsappCommunicationsOptOut ?? false)
+                      : JSON.stringify(draft[key]) !== JSON.stringify(original.draft[key]),
                   )
                   .map((key) => [key, structuredClone(draft[key])]),
               ),

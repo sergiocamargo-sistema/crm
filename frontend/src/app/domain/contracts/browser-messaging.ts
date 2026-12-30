@@ -66,24 +66,10 @@ export type BrowserInvocation =
       readonly token: string;
       readonly result: BrowserCommandResult;
     };
-export interface CommunicationChoice {
-  readonly citizenId: string;
-  readonly phone: string;
-  readonly allowed: boolean;
-  readonly evidence: string;
-}
-export interface CommunicationPreference {
-  readonly citizenId: string;
-  readonly phone: string;
-  readonly name: string;
-  readonly allowed: boolean;
-  readonly evidence: string;
-  readonly updatedAt: string;
-}
 export interface CommunicationCampaignDraft {
   readonly title: string;
   readonly text: string;
-  /** null seleciona todos os destinos com autorização registrada. */
+  /** null seleciona todos os munícipes elegíveis para comunicados. */
   readonly citizenIds: readonly string[] | null;
 }
 export interface CommunicationCampaign {
@@ -125,10 +111,6 @@ export interface BrowserMessagingOperations {
     credentials: BrowserDeviceCredentials,
   ): Promise<BrowserDeviceRegistration>;
   revokeMessagingBrowser(): Promise<void>;
-  loadCommunicationPreferences(
-    after: string | null,
-  ): Promise<{ readonly items: readonly CommunicationPreference[]; readonly next: string | null }>;
-  saveCommunicationChoice(choice: CommunicationChoice): Promise<void>;
   createCommunicationCampaign(draft: CommunicationCampaignDraft): Promise<CommunicationCampaign>;
   loadCommunicationCampaigns(): Promise<readonly CommunicationCampaign[]>;
   loadCommunicationDeliveries(

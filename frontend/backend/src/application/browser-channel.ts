@@ -1,4 +1,11 @@
 import { citizenPhoneIdentity } from '../../../src/app/features/citizens/models/citizen-registration';
+import {
+  communicationExclusionsCollection,
+  communicationIsExcluded,
+  type CommunicationExclusion,
+} from './communication-exclusions';
+import { readVersion } from './workspace-repository';
+import { appendAudit, auditEntry } from './security';
 import type { CitizenDetail } from '../../../src/app/features/citizens/models/citizen-detail';
 import { recordId, type StateRecord } from './state-records';
 import { randomUUID } from 'node:crypto';
@@ -30,7 +37,6 @@ import {
   type BrowserDevice,
   type BrowserTask,
   type StoredCampaign,
-  type StoredPreference,
   type StoredMessage,
   type StoredConversation,
 } from './browser-messaging-records';
@@ -152,6 +158,7 @@ export class BrowserChannel {
     if (heartbeat.messages.length > 50)
       throw new ApplicationError(400, 'TOO_MANY_MESSAGES', 'Divida a sincronização.');
     if (!heartbeat.account || heartbeat.state !== 'connected') return;
+    let exclusionsChanged = false;
     for (const message of heartbeat.messages) {
       if (
         !/^\d{10,15}$/u.test(message.phone) ||
@@ -193,20 +200,36 @@ export class BrowserChannel {
         )
       ) {
         const preferenceId = messagingHash(message.phone);
-        const previousPreference = await transaction.get<StoredPreference>(
-          c.preferences,
+        const previousPreference = await transaction.get<CommunicationExclusion>(
+          communicationExclusionsCollection,
           preferenceId,
         );
-        transaction.put(c.preferences, preferenceId, {
-          citizenId: previousPreference?.citizenId ?? '',
+        transaction.put(communicationExclusionsCollection, preferenceId, {
+          citizenId: previousPreference?.citizenId ?? contact?.citizenId ?? '',
           phone: message.phone,
-          name: contact?.name || message.name,
           allowed: false,
           evidence: 'Descadastro recebido na conversa.',
           updatedAt: new Date().toISOString(),
           actorId: device.context.identity.id,
-        } satisfies StoredPreference);
+        } satisfies CommunicationExclusion);
+        exclusionsChanged ||= previousPreference?.allowed !== false;
       }
+    }
+    if (exclusionsChanged) {
+      const head = await readVersion(transaction);
+      const epoch = head.epoch === 'uninitialized' ? randomUUID() : head.epoch;
+      const revision = head.revision + 1;
+      transaction.put('crmMeta', 'head', { epoch, revision });
+      transaction.put('crmJournal', String(revision).padStart(16, '0'), {
+        revision,
+        changed: [],
+        citizensChanged: [],
+        expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(),
+      });
+      appendAudit(
+        transaction,
+        auditEntry(device.context, 'messaging.optOutReceived', 'committed', { revision }),
+      );
     }
   }
   private async poll(
@@ -352,12 +375,14 @@ export class BrowserChannel {
         return { allowed: false };
       if (task.kind === 'contacts') return { allowed: true };
       await authorizeMessaging(transaction, task.context, true);
+      let recipient: CitizenDetail | null = null;
       if (task.citizenId) {
         const record = await transaction.get<StateRecord>(
           'crmRecords',
           recordId('crm.citizens', task.citizenId),
         );
         const person = record && !record.empty ? (record.value as CitizenDetail) : null;
+        recipient = person;
         if (
           !person ||
           !person.phones.some((phone) => citizenPhoneIdentity(phone.number) === task.phone)
@@ -383,15 +408,11 @@ export class BrowserChannel {
         return { allowed: false };
       }
       if (task.campaignId) {
-        const preference = await transaction.get<StoredPreference>(
-          c.preferences,
-          messagingHash(task.phone),
-        );
-        if (!preference?.allowed || preference.citizenId !== task.citizenId) {
+        if (!recipient || (await communicationIsExcluded(transaction, recipient))) {
           transaction.put(c.commands, id, {
             ...task,
             state: 'suppressed',
-            reason: 'Autorização ausente ou retirada.',
+            reason: 'Destino excluído de comunicados no WhatsApp.',
           });
           return { allowed: false };
         }

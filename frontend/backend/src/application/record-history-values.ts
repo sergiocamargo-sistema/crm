@@ -23,6 +23,7 @@ const labels: Readonly<Record<string, string>> = {
   observations: 'Observações',
   categories: 'Categorias',
   cabinetRating: 'Avaliação do gabinete',
+  whatsappCommunicationsOptOut: 'Não deseja receber comunicados no WhatsApp',
   birthDate: 'Nascimento',
   occupation: 'Profissão',
   gender: 'Sexo',

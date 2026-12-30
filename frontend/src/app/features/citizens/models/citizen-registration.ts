@@ -16,6 +16,7 @@ export interface CitizenRegistrationDraft {
   occupation: string;
   cra: string;
   observations: string;
+  whatsappCommunicationsOptOut?: boolean;
   phones: { key: string; number: string; label: string; whatsapp: boolean }[];
   socialLinks?: { key: string; label: string; url: string; icon: IconName }[];
   emails: { key: string; address: string; label: string }[];
@@ -74,6 +75,7 @@ export const emptyCitizenDraft = (): CitizenRegistrationDraft => ({
   occupation: '',
   cra: '',
   observations: '',
+  whatsappCommunicationsOptOut: false,
   phones: [],
   emails: [],
   socialLinks: [],
@@ -114,6 +116,7 @@ export function editableCitizenDraft(draft: CitizenRegistrationDraft) {
     documents.push({ key: 'legacy-cra', type: 'cra', value: draft.cra, issuer: '', name: '' });
   return {
     ...structuredClone(draft),
+    whatsappCommunicationsOptOut: draft.whatsappCommunicationsOptOut ?? false,
     documents,
     socialLinks: structuredClone(draft.socialLinks ?? []),
   };

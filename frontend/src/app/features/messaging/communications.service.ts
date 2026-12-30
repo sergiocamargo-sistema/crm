@@ -3,7 +3,6 @@ import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 import { MESSAGING_REPOSITORY } from './messaging.repository';
 import { CommunicationsStore } from './communications.store';
 import type {
-  CommunicationChoice,
   CommunicationCampaignDraft,
   BrowserConversation,
 } from '../../domain/contracts/browser-messaging';
@@ -85,33 +84,11 @@ export class CommunicationsService {
       this.state.busy.set(false);
     }
   }
-  async initializeCampaigns(): Promise<void> {
-    await this.loadCampaigns();
-    await this.preferences();
-  }
   async loadCampaigns(): Promise<void> {
     await this.run(async () => {
       this.state.campaigns.set(await this.repository.loadCommunicationCampaigns());
       if (this.state.deliveryVisible()) await this.deliveryPage(false);
     });
-  }
-  async preferences(append = false): Promise<void> {
-    await this.run(async () => {
-      const page = await this.repository.loadCommunicationPreferences(
-        append ? this.state.preferenceNext() : null,
-      );
-      this.state.preferences.set(
-        append ? [...this.state.preferences(), ...page.items] : page.items,
-      );
-      this.state.preferenceNext.set(page.next);
-    });
-  }
-  async choice(choice: CommunicationChoice): Promise<void> {
-    await this.run(async () => {
-      await this.repository.saveCommunicationChoice(choice);
-      this.state.notice.set('Escolha registrada para este telefone.');
-    });
-    if (!this.state.error()) await this.preferences();
   }
   async create(draft: CommunicationCampaignDraft): Promise<void> {
     await this.run(async () => {

@@ -36,6 +36,7 @@ export interface MemberAccess {
 }
 
 export interface RequestContext extends TeamProfile {
+  readonly communicationOptOutChange?: { readonly citizenId: string; readonly value: boolean };
   readonly identity: VerifiedIdentity;
   readonly role: MemberAccess['role'];
   readonly member: MemberAccess;

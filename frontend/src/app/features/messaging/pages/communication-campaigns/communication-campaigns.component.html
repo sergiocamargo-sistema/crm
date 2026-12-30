@@ -28,7 +28,7 @@
       </button>
     </div>
     <app-checkbox-option [checked]="everyone()" (checkedChange)="everyone.set($event)"
-      >Todos os munícipes com autorização registrada</app-checkbox-option
+      >Todos os munícipes</app-checkbox-option
     >
     @if (!everyone()) {
       <app-citizen-search
@@ -55,9 +55,12 @@
     }
     <h3>Prévia</h3>
     <p class="message-text">{{ preview() ?? 'Confira os campos da mensagem.' }}</p>
+    @if (!messageFieldsValid()) {
+      <p role="alert">Use somente os campos nome e primeiroNome na mensagem.</p>
+    }
     <p>
-      A preparação confere as autorizações e os telefones atuais. Depois, confira o total antes de
-      iniciar.
+      A preparação considera os telefones atuais e exclui quem marcou “Não deseja receber
+      comunicados no WhatsApp” na ficha do munícipe. Confira o total antes de iniciar.
     </p>
     <button
       type="button"
@@ -66,7 +69,7 @@
         state.busy() ||
         !model().title.trim() ||
         !model().text.trim() ||
-        preview() === null ||
+        !messageFieldsValid() ||
         (!everyone() && !recipients().length)
       "
       (click)="prepare()"
@@ -191,99 +194,7 @@
       />
     }
   </section>
-  <section class="directory layout-stack" aria-labelledby="preferences-title">
-    <div class="actions">
-      <h2 id="preferences-title">Autorizações para comunicados</h2>
-      <button
-        #choiceButton
-        type="button"
-        class="text-button"
-        [disabled]="state.busy()"
-        (click)="openChoice(choiceButton)"
-      >
-        Registrar escolha</button
-      ><button
-        type="button"
-        class="text-button"
-        [disabled]="state.busy()"
-        (click)="service.preferences()"
-      >
-        Atualizar
-      </button>
-    </div>
-    <ul class="contact-list">
-      @for (preference of state.preferences(); track preference.phone) {
-        <li>
-          <a [routerLink]="['/municipes', preference.citizenId]">{{
-            preference.name || preference.phone
-          }}</a>
-          <p>
-            {{ preference.phone }} ·
-            {{ preference.allowed ? 'Autorizado' : 'Recusado ou revogado' }}
-          </p>
-          <p>{{ preference.evidence }}</p>
-        </li>
-      } @empty {
-        <li>Registre a escolha informada pelo munícipe antes de incluí-lo em comunicados.</li>
-      }
-    </ul>
-    <app-page-loader
-      [hasMore]="!!state.preferenceNext()"
-      [loadingMore]="state.busy()"
-      [loadedCount]="state.preferences().length"
-      (loadMore)="service.preferences(true)"
-    />
-  </section>
 </div>
-<app-management-dialog
-  #choiceDialog
-  dialogId="communication-choice"
-  heading="Registrar escolha do munícipe"
-  [busy]="state.busy()"
->
-  <div class="dialog__body layout-stack">
-    @if (state.error()) {
-      <p role="alert">{{ state.error() }}</p>
-    }
-    <app-citizen-search
-      mode="picker"
-      inputId="communication-choice-citizen"
-      (citizenSelected)="choose($event)"
-    />
-    @if (selectedChoice(); as person) {
-      <p>{{ person.name }}</p>
-      <label
-        ><span class="form-label">Telefone confirmado da ficha</span
-        ><input class="form-input" type="tel" [formField]="choiceForm.phone"
-      /></label>
-      <label
-        ><span class="form-label">Como e quando a escolha foi informada</span
-        ><textarea class="form-input" rows="3" [formField]="choiceForm.evidence"></textarea>
-      </label>
-      <p>
-        Finalidade de receber comunicados e novidades do gabinete. Uma conversa ou cadastro anterior
-        mantém essa escolha pendente até confirmação.
-      </p>
-      <div class="actions">
-        <button
-          type="button"
-          class="button"
-          [disabled]="state.busy() || !choiceModel().evidence.trim()"
-          (click)="saveChoice(true)"
-        >
-          Registrar autorização</button
-        ><button
-          type="button"
-          class="text-button"
-          [disabled]="state.busy() || !choiceModel().evidence.trim()"
-          (click)="saveChoice(false)"
-        >
-          Registrar recusa ou retirada
-        </button>
-      </div>
-    }
-  </div>
-</app-management-dialog>
 
 <app-management-dialog
   #resolutionDialog

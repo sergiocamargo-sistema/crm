@@ -65,63 +65,6 @@
           "properties": {
             "operation": {
               "type": "string",
-              "const": "loadCommunicationPreferences"
-            },
-            "requestId": {
-              "type": "string"
-            },
-            "args": {
-              "type": "array",
-              "items": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "title": "after"
-              },
-              "minItems": 1,
-              "maxItems": 1
-            }
-          },
-          "required": [
-            "operation",
-            "requestId",
-            "args"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "operation": {
-              "type": "string",
-              "const": "saveCommunicationChoice"
-            },
-            "requestId": {
-              "type": "string"
-            },
-            "args": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/CommunicationChoice",
-                "title": "choice"
-              },
-              "minItems": 1,
-              "maxItems": 1
-            }
-          },
-          "required": [
-            "operation",
-            "requestId",
-            "args"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "operation": {
-              "type": "string",
               "const": "createCommunicationCampaign"
             },
             "requestId": {
@@ -4348,30 +4291,6 @@
       ],
       "additionalProperties": false
     },
-    "CommunicationChoice": {
-      "type": "object",
-      "properties": {
-        "citizenId": {
-          "type": "string"
-        },
-        "phone": {
-          "type": "string"
-        },
-        "allowed": {
-          "type": "boolean"
-        },
-        "evidence": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "citizenId",
-        "phone",
-        "allowed",
-        "evidence"
-      ],
-      "additionalProperties": false
-    },
     "CommunicationCampaignDraft": {
       "type": "object",
       "properties": {
@@ -4393,7 +4312,7 @@
               "type": "null"
             }
           ],
-          "description": "null seleciona todos os destinos com autorização registrada."
+          "description": "null seleciona todos os munícipes elegíveis para comunicados."
         }
       },
       "required": [
@@ -4582,6 +4501,9 @@
         },
         "observations": {
           "type": "string"
+        },
+        "whatsappCommunicationsOptOut": {
+          "type": "boolean"
         },
         "phones": {
           "type": "array",
@@ -4936,6 +4858,9 @@
         },
         "observations": {
           "type": "string"
+        },
+        "whatsappCommunicationsOptOut": {
+          "type": "boolean"
         },
         "phones": {
           "type": "array",
@@ -5471,6 +5396,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "onlyWhatsappCommunicationsOptOut": {
+          "type": "boolean"
         },
         "interactions": {
           "$ref": "#/definitions/CitizenInteractionFilter"

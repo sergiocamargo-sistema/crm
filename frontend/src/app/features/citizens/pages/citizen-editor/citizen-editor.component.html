@@ -94,6 +94,14 @@
           />
         </div>
       </section>
+      <div class="record-panel">
+        <app-checkbox-option
+          [checked]="model().whatsappCommunicationsOptOut"
+          [disabled]="state.saving() || !!state.savedId()"
+          (checkedChange)="setCommunicationOptOut($event)"
+          >Não deseja receber comunicados no WhatsApp</app-checkbox-option
+        >
+      </div>
       <section class="record-panel" aria-labelledby="citizen-phones-title">
         <div class="record-heading-row">
           <h2 id="citizen-phones-title">Telefones</h2>

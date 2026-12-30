@@ -341,4 +341,7 @@ export class CitizenListService {
   reset(): void {
     this.model.set(initialQuery());
   }
+  setCommunicationOptOutFilter(enabled: boolean): void {
+    this.model.update((query) => ({ ...query, onlyWhatsappCommunicationsOptOut: enabled }));
+  }
 }

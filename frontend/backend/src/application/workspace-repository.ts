@@ -1,4 +1,7 @@
-import { appendMessagingPhoneChanges } from './messaging-phone-changes';
+import {
+  appendCommunicationExclusionChanges,
+  withCommunicationExclusions,
+} from './communication-exclusions';
 import { appendRecordHistory } from './record-history-capture';
 import { randomUUID, createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -82,8 +85,18 @@ export class WorkspaceRepository {
   private cache: WorkspaceSnapshot | undefined;
   constructor(private readonly database: DocumentDatabase) {}
 
-  async load(scope?: WorkspaceScope): Promise<WorkspaceSnapshot> {
-    if (scope) return this.loadScoped(scope);
+  async load(scope?: WorkspaceScope, exclusions = false): Promise<WorkspaceSnapshot> {
+    if (scope) return this.loadScoped(scope, exclusions);
+    if (exclusions) {
+      const source = await this.load();
+      return {
+        ...source,
+        state: {
+          ...source.state,
+          crm: await withCommunicationExclusions(this.database, source.state.crm),
+        },
+      };
+    }
     for (let attempt = 0; attempt < 4; attempt++) {
       const head = await this.database.get<WorkspaceVersion>('crmMeta', 'head');
       const version = head ?? uninitialized;
@@ -131,16 +144,20 @@ export class WorkspaceRepository {
     throw new RevisionConflict();
   }
 
-  private async loadScoped(scope: WorkspaceScope): Promise<WorkspaceSnapshot> {
+  private async loadScoped(scope: WorkspaceScope, exclusions = false): Promise<WorkspaceSnapshot> {
     const read = async (reader: DatabaseReader): Promise<WorkspaceSnapshot> => {
       const version = await readVersion(reader);
       const workspace = new WorkspaceRecords(reader);
       await scope(workspace);
+      const decoded = decodeState(workspace.records);
       return {
         ...version,
         scope,
         records: workspace.records,
-        state: decodeState(workspace.records),
+        state: {
+          ...decoded,
+          crm: exclusions ? await withCommunicationExclusions(reader, decoded.crm) : decoded.crm,
+        },
       };
     };
     if (this.database.readSnapshot) return this.database.readSnapshot(read);
@@ -264,7 +281,13 @@ export class WorkspaceRepository {
         if (!isDeepStrictEqual(previous.records, current.records)) throw new RevisionConflict();
       }
       await beforeWrite?.(transaction);
-      await appendMessagingPhoneChanges(transaction, context, previous.records, next, changed);
+      await appendCommunicationExclusionChanges(
+        transaction,
+        context,
+        previous.records,
+        next,
+        changed,
+      );
       const revision = head.revision + 1;
       const epoch = head.epoch === uninitialized.epoch ? randomUUID() : head.epoch;
       const historyWrites = await appendRecordHistory(

@@ -169,6 +169,7 @@ export interface CitizenDetail extends CitizenSummary {
   readonly birthDate: string | null;
   readonly cra: string | null;
   readonly observations: string;
+  readonly whatsappCommunicationsOptOut?: boolean;
   readonly categories: readonly string[];
   readonly phones: readonly CitizenPhone[];
   readonly emails: readonly { readonly address: string; readonly label: string }[];

@@ -1,3 +1,4 @@
+import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
 import { citizenInteractionFilterError } from '../../../../domain/citizen-interaction-filter';
 import { BrazilianDateFieldComponent } from '../../../../shared/components/brazilian-date-field/brazilian-date-field.component';
 import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
@@ -60,7 +61,13 @@ const PROFILE_FILTERS = [
 }[];
 
 @Component({
-  imports: [FormField, IconComponent, FilterSelectionComponent, BrazilianDateFieldComponent],
+  imports: [
+    CheckboxOptionComponent,
+    FormField,
+    IconComponent,
+    FilterSelectionComponent,
+    BrazilianDateFieldComponent,
+  ],
   selector: 'app-citizen-filters',
   styleUrl: './citizen-filters.component.scss',
   templateUrl: './citizen-filters.component.html',

@@ -79,8 +79,6 @@ export const BACKEND_PROVIDERS: Provider[] = [
       return {
         registerMessagingBrowser: (...args: Parameters<BackendApi['registerMessagingBrowser']>) => api.call('registerMessagingBrowser', ...args),
         revokeMessagingBrowser: () => api.call('revokeMessagingBrowser'),
-        loadCommunicationPreferences: (...args: Parameters<BackendApi['loadCommunicationPreferences']>) => api.call('loadCommunicationPreferences', ...args),
-        saveCommunicationChoice: (...args: Parameters<BackendApi['saveCommunicationChoice']>) => api.call('saveCommunicationChoice', ...args),
         createCommunicationCampaign: (...args: Parameters<BackendApi['createCommunicationCampaign']>) => api.call('createCommunicationCampaign', ...args),
         loadCommunicationCampaigns: () => api.call('loadCommunicationCampaigns'),
         loadCommunicationDeliveries: (...args: Parameters<BackendApi['loadCommunicationDeliveries']>) => api.call('loadCommunicationDeliveries', ...args),

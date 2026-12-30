@@ -1,3 +1,5 @@
+import { CheckboxOptionComponent } from '../../../../shared/components/checkbox-option/checkbox-option.component';
+import { ModuleAccessService } from '../../../../core/services/module-access.service';
 import { FeedbackMessageComponent } from '../../../../shared/components/feedback-message/feedback-message.component';
 import { supportsNativePopover } from '../../../../shared/browser/popover-support';
 import { DismissOnNavigationDirective } from '../../../../shared/directives/dismiss-on-navigation.directive';
@@ -42,6 +44,7 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 
 @Component({
   imports: [
+    CheckboxOptionComponent,
     FeedbackMessageComponent,
     DismissOnNavigationDirective,
     LoadingSpinnerComponent,
@@ -67,6 +70,9 @@ const registrationFormatter = new Intl.DateTimeFormat('pt-BR', {
 })
 export class CitizenDetailComponent {
   readonly id = input.required<string>();
+  protected readonly moduleAccess = inject(ModuleAccessService);
+  protected readonly communicationBusy = signal(false);
+  protected readonly communicationError = signal('');
   private readonly service = inject(CitizenDetailService);
   private readonly document = inject(DOCUMENT);
   private readonly location = inject(Location);
@@ -84,6 +90,10 @@ export class CitizenDetailComponent {
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly citizenState = this.service.observeCitizen(this.id);
   protected readonly citizen = this.citizenState.state;
+  protected readonly communicationOptOut = linkedSignal({
+    source: () => ({ id: this.id(), value: this.citizen()?.whatsappCommunicationsOptOut ?? false }),
+    computation: ({ value }) => value,
+  });
   protected readonly cabinetRatingLabel = CABINET_RATING_LABEL;
   private readonly savedCabinetRating = computed(() => this.citizen()?.cabinetRating ?? null);
   private readonly cabinetRatingDraft = linkedSignal({
@@ -125,6 +135,7 @@ export class CitizenDetailComponent {
       this.shareStatus.set('');
       this.cabinetRatingStatus.set('');
       this.cabinetRatingError.set('');
+      this.communicationError.set('');
       this.closeActions();
       afterNextRender(
         () => {
@@ -159,6 +170,26 @@ export class CitizenDetailComponent {
     }
   }
 
+  protected async saveCommunicationOptOut(value: boolean): Promise<void> {
+    if (this.communicationBusy() || !this.moduleAccess.has('records.write')) return;
+    const citizenId = this.id();
+    const previous = this.citizen()?.whatsappCommunicationsOptOut ?? false;
+    this.communicationOptOut.set(value);
+    this.communicationBusy.set(true);
+    this.communicationError.set('');
+    try {
+      await this.service.saveWhatsappCommunicationsOptOut(citizenId, value);
+    } catch (error) {
+      if (this.id() === citizenId) {
+        this.communicationOptOut.set(previous);
+        this.communicationError.set(
+          error instanceof Error ? error.message : 'Não foi possível salvar a preferência.',
+        );
+      }
+    } finally {
+      this.communicationBusy.set(false);
+    }
+  }
   protected async saveCabinetRating(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!this.cabinetRatingChanged()) return;

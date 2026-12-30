@@ -215,6 +215,7 @@ export class CitizenRegistration {
       occupation: field('Profissão'),
       cra: person.cra ?? '',
       observations: person.observations,
+      whatsappCommunicationsOptOut: person.whatsappCommunicationsOptOut ?? false,
       phones: person.phones.map(({ number, label, whatsappUrl }, index) => ({
         key: `${id}-phone-${index}`,
         number,
@@ -504,6 +505,10 @@ export class CitizenRegistration {
           : (current?.cra ?? null),
       observations:
         changes.observations !== undefined ? draft.observations : (current?.observations ?? ''),
+      whatsappCommunicationsOptOut:
+        changes.whatsappCommunicationsOptOut !== undefined
+          ? draft.whatsappCommunicationsOptOut
+          : current?.whatsappCommunicationsOptOut,
       phones: phoneChanged ? draftPhones : (current?.phones ?? []),
       emails:
         changes.emails !== undefined
@@ -540,6 +545,11 @@ export class CitizenRegistration {
     requireName = true,
     existingSocialLinks: CitizenDetail['socialLinks'] = [],
   ): CitizenRegistrationDraft {
+    if (
+      input.whatsappCommunicationsOptOut !== undefined &&
+      typeof input.whatsappCommunicationsOptOut !== 'boolean'
+    )
+      throw new Error('Revise a opção de comunicados no WhatsApp.');
     const trim = (value: string): string => value.trim();
     const draft: CitizenRegistrationDraft = {
       ...input,

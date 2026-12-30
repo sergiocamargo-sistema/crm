@@ -16,6 +16,7 @@ import type { Department } from '../features/requests/models/request-detail';
 
 // Campos de consulta são privados do domínio e não são enviados à listagem.
 export interface CitizenQueryRecord extends CitizenListItem {
+  readonly whatsappCommunicationsOptOut?: boolean;
   readonly cra: string | null;
   readonly lastInteractionAt: string | null;
   readonly interactionDates?: readonly string[];
@@ -31,6 +32,7 @@ export interface CitizenQueryRecord extends CitizenListItem {
 
 export type CitizenFilterRecord = Pick<
   CitizenQueryRecord,
+  | 'whatsappCommunicationsOptOut'
   | 'interactionDates'
   | 'id'
   | 'name'
@@ -99,6 +101,8 @@ export function queryCitizens<T extends CitizenFilterRecord>(
   const numericQuery = /^[\d\s()+.-]+$/.test(query) && digits.length > 0;
   return citizens
     .filter((person) => {
+      if (filters.onlyWhatsappCommunicationsOptOut && !person.whatsappCommunicationsOptOut)
+        return false;
       if (!matchesInteractions(person.interactionDates ?? [])) return false;
       const cabinetRating = person.cabinetRating === null ? 'unset' : String(person.cabinetRating);
       if (filters.cabinetRatings.length && !filters.cabinetRatings.includes(cabinetRating)) {

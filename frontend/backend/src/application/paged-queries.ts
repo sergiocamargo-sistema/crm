@@ -70,6 +70,7 @@ interface CitizenListMetadata {
 }
 const hasCitizenFilters = (query: CitizenListQuery): boolean =>
   !!query.query.trim() ||
+  !!query.onlyWhatsappCommunicationsOptOut ||
   hasCitizenInteractionFilter(query.interactions) ||
   [
     query.includedCategories,
@@ -107,6 +108,9 @@ const requestRow = ({ description: _description, ...row }: RequestListItem) => r
 
 /** Páginas de projeções, com cache limitado e cursores vinculados à consulta e revisão. */
 export class PagedQueries {
+  private loadRead(scope: import('./workspace-records').WorkspaceScope) {
+    return this.workspaces.load(scope, true);
+  }
   private readonly cache = new Map<string, CacheEntry>();
   private readonly pending = new Map<string, Promise<Snapshot<unknown>>>();
   private readonly workspaces: WorkspaceRepository;
@@ -125,7 +129,7 @@ export class PagedQueries {
     this.validatePage(page);
     const key = this.queryKey(context, 'citizen-activities', [id, section]);
     const source = await this.cached(key, async () => {
-      const snapshot = await this.workspaces.load(citizenActivityScope(id, section));
+      const snapshot = await this.loadRead(citizenActivityScope(id, section));
       const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
       return {
         value: engine.citizenActivityItems(id, section),
@@ -152,7 +156,7 @@ export class PagedQueries {
         this.queryKey(context, 'citizens', query),
         (person) => person.id,
       );
-      const snapshot = await this.workspaces.load(
+      const snapshot = await this.loadRead(
         citizenListPageScope(selected.items.map((person) => person.id)),
       );
       this.sameVersion(metadata.version, snapshot);
@@ -178,7 +182,7 @@ export class PagedQueries {
       this.queryKey(context, 'citizens', query),
       (id) => id,
     );
-    const snapshot = await this.workspaces.load(citizenListPageScope(selected.items));
+    const snapshot = await this.loadRead(citizenListPageScope(selected.items));
     this.sameVersion(data.version, snapshot);
     const engine = createCrmEngine(snapshot.state.crm, workspaceTeam(context, []));
     const items = engine.citizenListItems(selected.items);
@@ -206,7 +210,7 @@ export class PagedQueries {
     const data = await this.cached(
       this.queryKey(context, 'citizen-address-review-source', ''),
       async () => {
-        const snapshot = await this.workspaces.load(async (records) => {
+        const snapshot = await this.loadRead(async (records) => {
           await records.find([{ field: 'group', operator: 'equals', value: 'crm.citizens' }], {
             select: [
               'group',
@@ -299,7 +303,7 @@ export class PagedQueries {
         this.queryKey(context, 'request-source', query),
         async () => {
           const total = { value: 0 };
-          const snapshot = await this.workspaces.load(pagedRequestListScope(query, total));
+          const snapshot = await this.loadRead(pagedRequestListScope(query, total));
           return {
             value: { state: snapshot.state.crm, total: total.value },
             version: { epoch: snapshot.epoch, revision: snapshot.revision },
@@ -497,7 +501,7 @@ export class PagedQueries {
     );
     if (!selected.items.length) return selected;
     // Busca só a galeria dos resultados desta página; o índice textual permanece leve.
-    const snapshot = await this.workspaces.load(async (records) => {
+    const snapshot = await this.loadRead(async (records) => {
       await records.many(
         'crm.citizens',
         selected.items.map((person) => person.id),
@@ -519,7 +523,7 @@ export class PagedQueries {
 
   private citizenMetadata(context: RequestContext): Promise<Snapshot<CitizenListMetadata>> {
     return this.cached(this.queryKey(context, 'citizen-metadata', ''), async () => {
-      const snapshot = await this.workspaces.load(async (records) => {
+      const snapshot = await this.loadRead(async (records) => {
         await Promise.all([
           records.find([{ field: 'group', operator: 'equals', value: 'crm.citizens' }], {
             select: [
@@ -570,7 +574,7 @@ export class PagedQueries {
   ): Promise<Snapshot<CitizenListSelection>> {
     return this.cached(this.queryKey(context, 'citizens', query), async () => {
       const coverage = { all: false };
-      const snapshot = await this.workspaces.load(citizenListQueryScope(query, coverage));
+      const snapshot = await this.loadRead(citizenListQueryScope(query, coverage));
       let metadata: CitizenListMetadata;
       if (coverage.all)
         metadata = {

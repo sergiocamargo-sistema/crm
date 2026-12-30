@@ -875,6 +875,7 @@ export class CrmEngine implements CitizenDetailOperations, AutomationOperations 
         birthDate: citizen.birthDate,
         cabinetRating: rating === undefined ? (citizen.cabinetRating ?? null) : rating,
         observations: edits[citizen.id]?.observations ?? citizen.observations,
+        whatsappCommunicationsOptOut: citizen.whatsappCommunicationsOptOut ?? false,
         phoneNumbers: (citizen.phones ?? []).map((phone) => phone.number),
         categories: edits[citizen.id]?.categories ?? citizen.categories,
         requests: requests.map((request) => ({

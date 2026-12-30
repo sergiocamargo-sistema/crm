@@ -34,17 +34,13 @@ export class CommunicationCampaignsComponent {
   protected readonly state = this.service.state;
   protected readonly recipients = signal<readonly CitizenSummary[]>([]);
   protected readonly everyone = signal(true);
-  protected readonly selectedChoice = signal<CitizenSummary | null>(null);
   protected readonly model = signal({ title: '', text: '' });
   protected readonly editor = form(this.model);
-  protected readonly choiceModel = signal({ phone: '', evidence: '' });
-  protected readonly choiceForm = form(this.choiceModel);
   protected readonly resolving = signal<CommunicationDelivery | null>(null);
   protected readonly resolutionModel = signal({ reason: '' });
   protected readonly resolutionForm = form(this.resolutionModel);
   private readonly resolutionDialog =
     viewChild.required<ManagementDialogComponent>('resolutionDialog');
-  private readonly choiceDialog = viewChild.required<ManagementDialogComponent>('choiceDialog');
   protected readonly campaignLabels: Record<CommunicationCampaign['state'], string> = {
     creating: 'Preparando destinatários',
     paused: 'Aguardando início ou pausado',
@@ -61,16 +57,18 @@ export class CommunicationCampaignsComponent {
     suppressed: 'Excluído do envio',
     cancelled: 'Cancelado',
   };
+  protected readonly messageFieldsValid = computed(
+    () => renderCommunication(this.model().text, '') !== null,
+  );
   protected readonly preview = computed(() => {
-    const name =
-      this.recipients()[0]?.name || this.state.preferences().find((item) => item.allowed)?.name;
-    return name ? renderCommunication(this.model().text, name) : this.model().text;
+    const person = this.everyone() ? null : this.recipients()[0];
+    return person ? renderCommunication(this.model().text, person.name) : this.model().text;
   });
   protected readonly excluded = computed(
     () => new Set(this.recipients().map((person) => person.id)),
   );
   constructor() {
-    void this.service.initializeCampaigns();
+    void this.service.loadCampaigns();
     const timer = setInterval(() => {
       void this.service.loadCampaigns();
     }, 15000);
@@ -81,10 +79,6 @@ export class CommunicationCampaignsComponent {
   }
   protected remove(id: string): void {
     this.recipients.update((people) => people.filter((person) => person.id !== id));
-  }
-  protected choose(person: CitizenSummary): void {
-    this.selectedChoice.set(person);
-    this.choiceModel.set({ phone: person.phone, evidence: '' });
   }
   protected insert(field: 'nome' | 'primeiroNome'): void {
     this.model.update((value) => ({ ...value, text: value.text + '{{' + field + '}}' }));
@@ -105,14 +99,5 @@ export class CommunicationCampaignsComponent {
     if (!item) return;
     await this.service.resolve(item.id, decision, this.resolutionModel().reason);
     if (!this.state.error()) this.resolutionDialog().closeAfterSuccess();
-  }
-  protected openChoice(trigger: HTMLElement): void {
-    this.choiceDialog().open(trigger);
-  }
-  protected async saveChoice(allowed: boolean): Promise<void> {
-    const person = this.selectedChoice();
-    if (!person) return;
-    await this.service.choice({ citizenId: person.id, ...this.choiceModel(), allowed });
-    if (!this.state.error()) this.choiceDialog().closeAfterSuccess();
   }
 }

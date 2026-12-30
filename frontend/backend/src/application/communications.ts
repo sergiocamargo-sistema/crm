@@ -1,10 +1,11 @@
+import { communicationIsExcluded } from './communication-exclusions';
+import { citizenCommunicationPhone } from '../../../src/app/domain/whatsapp-communications';
 import { renderCommunication } from '../../../src/app/domain/messaging-text';
 import { randomUUID } from 'node:crypto';
 import type { DocumentDatabase } from '../ports/document-database';
 import type { RequestContext } from './access';
 import type {
   CommunicationCampaignDraft,
-  CommunicationChoice,
   BrowserMessage,
   CommunicationDelivery,
   CommunicationCampaign,
@@ -15,7 +16,6 @@ import {
   browserCollections as c,
   type BrowserTask,
   type StoredCampaign,
-  type StoredPreference,
   type StoredConversation,
   type StoredMessage,
 } from './browser-messaging-records';
@@ -31,14 +31,6 @@ import { ApplicationError } from './error';
 import { requirePermission } from './security';
 import type { MessagingLimits } from '../../../src/app/domain/contracts/messaging';
 
-const publicPreference = ({
-  citizenId,
-  phone,
-  name,
-  allowed,
-  evidence,
-  updatedAt,
-}: StoredPreference) => ({ citizenId, phone, name, allowed, evidence, updatedAt });
 const emptyCounts = (): CommunicationCampaign['counts'] => ({
   queued: 0,
   leased: 0,
@@ -104,103 +96,6 @@ function decodeMessageCursor(cursor: string | null): {
 
 export class Communications {
   constructor(private readonly database: DocumentDatabase) {}
-  async preferences(context: RequestContext, after: string | null) {
-    await authorizeMessaging(this.database, context);
-    const rows = await this.database.find<StoredPreference>(c.preferences, {
-      order: { field: '__name__', direction: 'ascending' },
-      ...(after ? { startAfterId: after } : {}),
-      limit: 51,
-    });
-    return {
-      items: rows.slice(0, 50).map(({ value }) => publicPreference(value)),
-      next: rows.length > 50 ? rows[49].id : null,
-    };
-  }
-  async choice(context: RequestContext, choice: CommunicationChoice): Promise<void> {
-    const evidence = choice.evidence.trim();
-    if (!evidence || evidence.length > 1000)
-      throw new ApplicationError(
-        400,
-        'INVALID_EVIDENCE',
-        'Registre como e quando o munícipe informou sua escolha.',
-      );
-    await this.database.atomic(async (transaction) => {
-      await authorizeMessaging(transaction, context, true);
-      const record = await transaction.get<StateRecord>(
-        'crmRecords',
-        recordId('crm.citizens', choice.citizenId),
-      );
-      if (!record || record.empty)
-        throw new ApplicationError(404, 'CITIZEN_NOT_FOUND', 'Munícipe não encontrado.');
-      const person = record.value as CitizenDetail;
-      const phone = citizenPhoneIdentity(choice.phone);
-      if (
-        !/^\d{10,15}$/u.test(phone) ||
-        !person.phones.some((item) => citizenPhoneIdentity(item.number) === phone)
-      )
-        throw new ApplicationError(
-          422,
-          'INVALID_PHONE',
-          'Escolha um telefone presente na ficha do munícipe.',
-        );
-      const people = await transaction.find<StateRecord>('crmRecords', {
-        filters: [{ field: 'group', operator: 'equals', value: 'crm.citizens' }],
-        select: ['key', 'value.phones'],
-      });
-      if (
-        choice.allowed &&
-        people.some(
-          ({ value }) =>
-            value.key !== person.id &&
-            (value.value as CitizenDetail).phones?.some(
-              (item) => citizenPhoneIdentity(item.number) === phone,
-            ),
-        )
-      )
-        messagingConflict(
-          'Este telefone aparece em outra ficha. Revise a identificação antes de autorizar.',
-        );
-      const id = messagingHash(phone);
-      const previous = await transaction.get<StoredPreference>(c.preferences, id);
-      if (
-        previous?.citizenId === person.id &&
-        previous.allowed === choice.allowed &&
-        previous.evidence === evidence
-      )
-        return;
-      if (previous?.citizenId && previous.citizenId !== person.id)
-        messagingConflict(
-          'Este telefone está associado a outra ficha. Revise o vínculo antes de autorizar.',
-        );
-      const preference: StoredPreference = {
-        citizenId: person.id,
-        phone,
-        name: person.name,
-        allowed: choice.allowed,
-        evidence,
-        actorId: context.identity.id,
-        updatedAt: new Date().toISOString(),
-      };
-      const otherDestinations = await transaction.find<StoredPreference>(c.preferences, {
-        filters: [{ field: 'citizenId', operator: 'equals', value: person.id }],
-        limit: 100,
-      });
-      for (const other of otherDestinations)
-        if (other.id !== id && other.value.allowed)
-          transaction.put(c.preferences, other.id, {
-            ...other.value,
-            allowed: false,
-            evidence: 'Destino substituído pela equipe.',
-            updatedAt: preference.updatedAt,
-          });
-      transaction.put(c.preferences, id, preference);
-      transaction.put('crmMessagingChoiceHistory', randomUUID(), {
-        ...preference,
-        previous: previous?.allowed ?? null,
-      });
-      messagingAudit(transaction, context);
-    });
-  }
   async create(context: RequestContext, draft: CommunicationCampaignDraft, requestId: string) {
     await authorizeMessaging(this.database, context, true);
     if (
@@ -227,13 +122,14 @@ export class Communications {
     if (draft.citizenIds === null) {
       let after: string | undefined;
       do {
-        const page = await this.database.find<StoredPreference>(c.preferences, {
-          filters: [{ field: 'allowed', operator: 'equals', value: true }],
+        const page = await this.database.find<StateRecord>('crmRecords', {
+          filters: [{ field: 'group', operator: 'equals', value: 'crm.citizens' }],
           order: { field: '__name__', direction: 'ascending' },
           ...(after ? { startAfterId: after } : {}),
+          select: ['key', 'empty'],
           limit: 200,
         });
-        selected.push(...page.map(({ value }) => value.citizenId));
+        selected.push(...page.filter(({ value }) => !value.empty).map(({ value }) => value.key));
         after = page.length === 200 ? page[199].id : undefined;
       } while (after && selected.length <= 10000);
       selected = [...new Set(selected)];
@@ -242,7 +138,7 @@ export class Communications {
       throw new ApplicationError(
         422,
         'INVALID_RECIPIENTS',
-        'Selecione entre 1 e 10.000 munícipes com autorização registrada.',
+        'Selecione entre 1 e 10.000 munícipes para preparar o comunicado.',
       );
     if (Buffer.byteLength(JSON.stringify(selected)) > 600000)
       throw new ApplicationError(
@@ -317,16 +213,8 @@ export class Communications {
           excluded++;
           continue;
         }
-        const choices = await transaction.find<StoredPreference>(c.preferences, {
-          filters: [{ field: 'citizenId', operator: 'equals', value: citizenId }],
-          limit: 100,
-        });
-        const allowed = choices.map(({ value }) => value).filter((item) => item.allowed);
-        const preference = allowed.length === 1 ? allowed[0] : null;
-        if (
-          !preference ||
-          !person.phones.some((phone) => citizenPhoneIdentity(phone.number) === preference.phone)
-        ) {
+        const phone = citizenCommunicationPhone(person);
+        if (!phone || (await communicationIsExcluded(transaction, person))) {
           excluded++;
           continue;
         }
@@ -335,12 +223,17 @@ export class Communications {
           excluded++;
           continue;
         }
-        const taskId = messagingHash(`${campaign.id}:${preference.phone}`);
+        const taskId = messagingHash(`${campaign.id}:${phone}`);
+        const prior = await transaction.get<BrowserTask>(c.commands, taskId);
+        if (prior) {
+          excluded++;
+          continue;
+        }
         const item: BrowserTask = {
           id: taskId,
           kind: 'send',
           name: person.name,
-          phone: preference.phone,
+          phone,
           text: rendered,
           citizenId,
           deviceId: device.id,
@@ -598,13 +491,17 @@ export class Communications {
         ],
         limit: 1,
       });
-      const preference = await transaction.get<StoredPreference>(
-        c.preferences,
-        messagingHash(conversation.phone),
-      );
-      if (!incoming.length && !preference?.allowed)
+      const personRecord = conversation.citizenId
+        ? await transaction.get<StateRecord>(
+            'crmRecords',
+            recordId('crm.citizens', conversation.citizenId),
+          )
+        : null;
+      const person =
+        personRecord && !personRecord.empty ? (personRecord.value as CitizenDetail) : null;
+      if (!incoming.length && (!person || (await communicationIsExcluded(transaction, person))))
         messagingConflict(
-          'Aguarde uma mensagem do munícipe ou registre a autorização antes de iniciar este contato.',
+          'Aguarde o atendimento iniciado pelo munícipe para responder a este contato.',
         );
       const taskId = messagingHash(`${context.identity.id}:${requestId}`);
       const previous = await transaction.get<BrowserTask>(c.commands, taskId);
